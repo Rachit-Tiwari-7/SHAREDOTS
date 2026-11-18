@@ -1,0 +1,232 @@
+use super::{write_task_metadata, ExecutionOutput, ExecutorError, LogEvent, TaskRunContext};
+use crate::protocol::TaskManifest;
+use std::process::Stdio;
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+use tracing::{debug, info, warn};
+
+#[derive(Debug, Clone)]
+pub struct ContainerRuntimeInfo {
+    pub binary: String,
+    pub nvidia_toolkit_available: bool,
+}
+
+/// Probe host container runtime (docker or podman) honestly.
+/// Only reports available when the container daemon responds cleanly to `info`.
+pub fn probe_container_runtime() -> Option<ContainerRuntimeInfo> {
+    for bin in ["docker", "podman"] {
+        let out = std::process::Command::new(bin)
+            .args(["info", "--format", "{{json .Runtimes}}"])
+            .output();
+        if let Ok(res) = out {
+            if res.status.success() {
+                let stdout = String::from_utf8_lossy(&res.stdout).to_lowercase();
+                let nvidia_toolkit_available = stdout.contains("nvidia");
+                info!(
+                    binary = bin,
+                    nvidia_toolkit_available,
+                    "Verified host OCI container runtime"
+                );
+                return Some(ContainerRuntimeInfo {
+                    binary: bin.to_string(),
+                    nvidia_toolkit_available,
+                });
+            }
+        }
+    }
+    None
+}
+
+pub struct ContainerExecutor {
+    runtime: Option<ContainerRuntimeInfo>,
+}
+
+impl ContainerExecutor {
+    pub fn new(runtime: Option<ContainerRuntimeInfo>) -> Self {
+        Self { runtime }
+    }
+
+    pub async fn execute(
+        &self,
+        manifest: &TaskManifest,
+        mut ctx: TaskRunContext,
+    ) -> Result<ExecutionOutput, ExecutorError> {
+        let Some(rt) = &self.runtime else {
+            return Err(ExecutorError::NotImplemented(format!(
+                "No running OCI container daemon (docker/podman) detected on this worker for task {}",
+                manifest.task_id
+            )));
+        };
+
+        let image = manifest
+            .metadata
+            .as_ref()
+            .and_then(|m| m.get("image"))
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| {
+                ExecutorError::ExecutionFailed(
+                    "Container task must specify metadata.image (e.g. 'python:3.11-slim')".to_string(),
+                )
+            })?;
+
+        if manifest.resources.gpu == "required" && !rt.nvidia_toolkit_available {
+            return Err(ExecutorError::ExecutionFailed(
+                "Container task requires GPU, but host OCI runtime lacks NVIDIA Container Toolkit / CDI support".to_string(),
+            ));
+        }
+
+        let _ = write_task_metadata(manifest, &ctx);
+        let output_dir = ctx
+            .output_path
+            .parent()
+            .ok_or_else(|| ExecutorError::ExecutionFailed("invalid output path".to_string()))?;
+        std::fs::create_dir_all(output_dir).map_err(|e| {
+            ExecutorError::ExecutionFailed(format!("failed to create output dir: {e}"))
+        })?;
+
+        let container_name = format!(
+            "sharedots-{}",
+            manifest.task_id.replace(|c: char| !c.is_ascii_alphanumeric() && c != '-', "-")
+        );
+
+        let mem_bytes = match ctx.memory_limit_bytes {
+            Some(cap) => manifest.resources.memory_bytes.min(cap),
+            None => manifest.resources.memory_bytes,
+        }
+        .max(64 * 1024 * 1024);
+
+        let mut cmd = Command::new(&rt.binary);
+        cmd.args([
+            "run",
+            "--rm",
+            "--name",
+            &container_name,
+            "--network=none",
+            "--cpus",
+            &format!("{:.2}", manifest.resources.cpu.max(0.25)),
+            "--memory",
+            &format!("{}b", mem_bytes),
+            "-v",
+            &format!("{}:/workspace/input:ro", ctx.input_dir.display()),
+            "-v",
+            &format!("{}:/workspace/output:rw", output_dir.display()),
+            "-w",
+            "/workspace/input",
+            "-e",
+            "SHAREDOTS_INPUT_DIR=/workspace/input",
+            "-e",
+            &format!("SHAREDOTS_OUTPUT_PATH=/workspace/output/{}", manifest.output_filename),
+        ]);
+
+        if manifest.resources.gpu == "required" && rt.nvidia_toolkit_available {
+            cmd.args(["--gpus", "all"]);
+        }
+
+        for (k, v) in &manifest.env {
+            cmd.args(["-e", &format!("{}={}", k, v)]);
+        }
+
+        cmd.arg(image);
+        if !manifest.entrypoint.is_empty() {
+            cmd.arg(&manifest.entrypoint);
+        }
+        cmd.args(&manifest.args);
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+
+        let start = Instant::now();
+        let mut child = cmd.spawn().map_err(|e| {
+            ExecutorError::ExecutionFailed(format!("failed to spawn {} container: {e}", rt.binary))
+        })?;
+
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+        let log_out = ctx.log_tx.clone();
+        let out_task = tokio::spawn(async move {
+            if let Some(s) = stdout {
+                let mut reader = BufReader::new(s).lines();
+                while let Ok(Some(line)) = reader.next_line().await {
+                    let _ = log_out.send(LogEvent {
+                        stream: "stdout".to_string(),
+                        line,
+                    });
+                }
+            }
+        });
+        let log_err = ctx.log_tx.clone();
+        let err_task = tokio::spawn(async move {
+            if let Some(s) = stderr {
+                let mut reader = BufReader::new(s).lines();
+                while let Ok(Some(line)) = reader.next_line().await {
+                    let _ = log_err.send(LogEvent {
+                        stream: "stderr".to_string(),
+                        line,
+                    });
+                }
+            }
+        });
+
+        let timeout = Duration::from_secs(manifest.timeout_sec.max(1));
+        let sleep_timeout = tokio::time::sleep(timeout);
+        tokio::pin!(sleep_timeout);
+
+        let bin_for_kill = rt.binary.clone();
+        let wait_result = tokio::select! {
+            status = child.wait() => {
+                status.map_err(|e| ExecutorError::ExecutionFailed(format!("container wait error: {e}")))
+            }
+            _ = &mut sleep_timeout => {
+                warn!(task_id = %manifest.task_id, container = %container_name, "Container timed out; force-removing");
+                let _ = Command::new(&bin_for_kill).args(["rm", "-f", &container_name]).status().await;
+                let _ = child.kill().await;
+                Err(ExecutorError::Timeout(format!("container exceeded timeout of {}s", manifest.timeout_sec)))
+            }
+            _ = wait_for_cancel(&mut ctx.cancel_rx) => {
+                warn!(task_id = %manifest.task_id, container = %container_name, "Container cancelled; force-removing");
+                let _ = Command::new(&bin_for_kill).args(["rm", "-f", &container_name]).status().await;
+                let _ = child.kill().await;
+                Err(ExecutorError::Cancelled("container task cancelled".to_string()))
+            }
+        };
+
+        let _ = out_task.await;
+        let _ = err_task.await;
+        let compute_ms = start.elapsed().as_millis() as u64;
+
+        let status = wait_result?;
+        let exit_code = status.code().unwrap_or(-1);
+        if !status.success() {
+            return Err(ExecutorError::ExecutionFailed(format!(
+                "container exited with status {}",
+                exit_code
+            )));
+        }
+
+        debug!(task_id = %manifest.task_id, compute_ms, "Container task completed");
+        let output_path = if ctx.output_path.exists() {
+            Some(ctx.output_path)
+        } else {
+            None
+        };
+        Ok(ExecutionOutput {
+            exit_code,
+            output_path,
+            compute_ms,
+        })
+    }
+}
+
+async fn wait_for_cancel(rx: &mut tokio::sync::watch::Receiver<bool>) {
+    if *rx.borrow() {
+        return;
+    }
+    while rx.changed().await.is_ok() {
+        if *rx.borrow() {
+            return;
+        }
+    }
+    std::future::pending::<()>().await;
+}

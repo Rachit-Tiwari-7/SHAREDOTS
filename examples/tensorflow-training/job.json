@@ -1,0 +1,17 @@
+{
+  "specVersion": 1,
+  "name": "tensorflow-mirrored-training-future",
+  "runtime": "tensorflow",
+  "execution": {
+    "strategy": "data-parallel",
+    "workers": "auto"
+  },
+  "resources": {
+    "cpu": 4,
+    "memory": "8GB",
+    "gpu": "required",
+    "gpuBackend": "cuda"
+  },
+  "timeoutSec": 3600,
+  "entrypoint": "train.py"
+}

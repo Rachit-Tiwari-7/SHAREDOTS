@@ -1,0 +1,63 @@
+{
+  "$ref": "#/definitions/message-envelope",
+  "definitions": {
+    "message-envelope": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "worker.register",
+            "worker.heartbeat",
+            "worker.status",
+            "job.submit",
+            "job.accepted",
+            "job.cancel",
+            "job.completed",
+            "job.failed",
+            "job.log",
+            "task.assign",
+            "task.started",
+            "task.progress",
+            "task.completed",
+            "task.failed",
+            "artifact.request",
+            "artifact.response",
+            "error",
+            "ack"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "from",
+        "type",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

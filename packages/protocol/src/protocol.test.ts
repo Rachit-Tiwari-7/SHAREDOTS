@@ -1,0 +1,163 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  computeRequestSignature,
+  decodeEnvelope,
+  encodeEnvelope,
+  signTaskManifest,
+  verifyRequestSignature,
+  verifyTaskManifestSignature,
+} from "./codec.js";
+import { createEnvelope, validateEnvelope } from "./messages.js";
+import { JobSpecSchema, MAX_CONTROL_FRAME_BYTES, parseMemoryBytes } from "./schemas.js";
+import { SharedotsProtocolError, type TaskManifest } from "./types.js";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const fixturesDir = resolve(__dirname, "../fixtures");
+
+describe("@sharedots/protocol", () => {
+  it("parses human-readable and numeric memory specifications", () => {
+    expect(parseMemoryBytes("4GB")).toBe(4 * 1024 ** 3);
+    expect(parseMemoryBytes("512MB")).toBe(512 * 1024 ** 2);
+    expect(parseMemoryBytes("1.5 GB")).toBe(Math.floor(1.5 * 1024 ** 3));
+    expect(parseMemoryBytes(1048576)).toBe(1048576);
+    expect(() => parseMemoryBytes("invalid")).toThrow();
+  });
+
+  it("validates versioned JobSpec and enforces defaults", () => {
+    const parsed = JobSpecSchema.parse({
+      specVersion: 1,
+      name: "matrix-computation",
+      runtime: "python",
+      execution: { strategy: "task-parallel", workers: "auto" },
+      resources: { cpu: 4, memory: "4GB", gpu: "optional" },
+    });
+    expect(parsed.timeoutSec).toBe(600);
+    expect(parsed.retry.maxAttempts).toBe(3);
+    expect(parsed.priority).toBe(50);
+  });
+
+  it("round-trips MessagePack envelopes with useRecords: false and strips undefined extensions", () => {
+    const env = createEnvelope("error", "coordinator", {
+      code: "INVALID_MESSAGE",
+      message: "test",
+      refId: undefined,
+    });
+    const bytes = encodeEnvelope(env);
+    // Must not contain msgpackr undefined fixext1 (0xd4 0x00 0x00)
+    expect(Buffer.from(bytes).includes(Buffer.from([0xd4, 0x00, 0x00]))).toBe(false);
+    const decoded = decodeEnvelope(bytes);
+    expect(decoded.type).toBe("error");
+    expect((decoded.payload as Record<string, unknown>).code).toBe("INVALID_MESSAGE");
+  });
+
+  it("round-trips MessagePack envelopes with useRecords: false", () => {
+    const env = createEnvelope("worker.heartbeat", "w-1", {
+      workerId: "w-1",
+      roomId: "room-1",
+      status: "online",
+      cpuUtilization: 15.5,
+      memoryAvailable: 8_000_000_000,
+      memoryUtilization: 33.2,
+      gpuUtilizations: [],
+      activeTaskIds: [],
+    });
+    const bytes = encodeEnvelope(env);
+    const decoded = decodeEnvelope(bytes);
+    expect(decoded).toEqual(env);
+  });
+
+  it("enforces 256 KB max control-plane frame size on encode and decode", () => {
+    const hugeLine = "x".repeat(MAX_CONTROL_FRAME_BYTES + 1024);
+    const env = createEnvelope("job.log", "w-1", {
+      jobId: "j-1",
+      taskId: "t-1",
+      workerId: "w-1",
+      stream: "stdout",
+      line: hugeLine,
+      ts: Date.now(),
+    });
+    expect(() => encodeEnvelope(env)).toThrowError(SharedotsProtocolError);
+    try {
+      encodeEnvelope(env);
+    } catch (err) {
+      expect((err as SharedotsProtocolError).code).toBe("FRAME_TOO_LARGE");
+    }
+
+    const oversizedBuffer = new Uint8Array(MAX_CONTROL_FRAME_BYTES + 1);
+    expect(() => decodeEnvelope(oversizedBuffer)).toThrowError(SharedotsProtocolError);
+  });
+
+  it("rejects unsupported protocol versions explicitly", () => {
+    const bad = {
+      v: 99,
+      id: "id-1",
+      ts: Date.now(),
+      from: "worker-1",
+      type: "ack",
+      payload: { refId: "a", ok: true },
+    };
+    try {
+      validateEnvelope(bad);
+      expect.unreachable("should have thrown");
+    } catch (err) {
+      expect(err).toBeInstanceOf(SharedotsProtocolError);
+      expect((err as SharedotsProtocolError).code).toBe("UNSUPPORTED_PROTOCOL_VERSION");
+    }
+  });
+
+  it("signs and verifies HMAC-SHA256 requests and task manifests", () => {
+    const secret = "super-secret-room-key-0123456789";
+    const nowSec = Math.floor(Date.now() / 1000);
+    const sig = computeRequestSignature(secret, "POST", "/api/jobs", nowSec, "room-1");
+    expect(verifyRequestSignature(secret, "POST", "/api/jobs", nowSec, "room-1", sig)).toBe(true);
+    expect(verifyRequestSignature(secret, "GET", "/api/jobs", nowSec, "room-1", sig)).toBe(false);
+    expect(verifyRequestSignature(secret, "POST", "/api/jobs", nowSec - 999, "room-1", sig)).toBe(
+      false,
+    );
+
+    const manifest: TaskManifest = {
+      jobId: "j-1",
+      taskId: "t-1",
+      roomId: "room-1",
+      attempt: 1,
+      runtime: "python",
+      entrypoint: "main.py",
+      args: ["--n", "4"],
+      env: { FOO: "bar" },
+      inputs: [],
+      outputFilename: "out.npy",
+      timeoutSec: 120,
+      resources: { cpu: 2, memoryBytes: 1024 * 1024 * 512, gpu: "none" },
+    };
+    const mSig = signTaskManifest(secret, manifest);
+    expect(verifyTaskManifestSignature(secret, manifest, mSig)).toBe(true);
+    expect(
+      verifyTaskManifestSignature(secret, { ...manifest, entrypoint: "evil.py" }, mSig),
+    ).toBe(false);
+  });
+
+  it("round-trips all generated golden MessagePack fixtures", () => {
+    const names = [
+      "envelope-register",
+      "envelope-heartbeat",
+      "envelope-task-assign",
+      "envelope-task-completed",
+      "envelope-ack",
+      "envelope-error",
+    ];
+    for (const name of names) {
+      const msgpackPath = resolve(fixturesDir, `${name}.msgpack`);
+      const jsonPath = resolve(fixturesDir, `${name}.json`);
+      if (!existsSync(msgpackPath)) {
+        continue;
+      }
+      const bytes = readFileSync(msgpackPath);
+      const expected = JSON.parse(readFileSync(jsonPath, "utf8"));
+      const decoded = decodeEnvelope(bytes);
+      expect(decoded).toEqual(expected);
+    }
+  });
+});

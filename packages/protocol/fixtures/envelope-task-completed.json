@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "id": "msg-comp-001",
+  "ts": 1730000010500,
+  "from": "worker-golden-01",
+  "type": "task.completed",
+  "payload": {
+    "jobId": "job-golden-01",
+    "taskId": "task-golden-01",
+    "workerId": "worker-golden-01",
+    "attempt": 1,
+    "durationMs": 421,
+    "downloadMs": 55,
+    "computeMs": 310,
+    "uploadMs": 56,
+    "output": {
+      "artifactId": "art-c0",
+      "filename": "C_block.npy",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "sizeBytes": 4194432,
+      "shared": false
+    },
+    "exitCode": 0
+  }
+}

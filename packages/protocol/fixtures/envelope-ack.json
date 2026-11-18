@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "id": "msg-ack-001",
+  "ts": 1730000000100,
+  "from": "coordinator",
+  "type": "ack",
+  "payload": {
+    "refId": "msg-reg-001",
+    "ok": true,
+    "message": "registered"
+  }
+}

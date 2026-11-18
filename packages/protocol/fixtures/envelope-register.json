@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "id": "msg-reg-001",
+  "ts": 1730000000000,
+  "from": "worker-golden-01",
+  "type": "worker.register",
+  "payload": {
+    "roomId": "room-golden-01",
+    "capabilities": {
+      "workerId": "worker-golden-01",
+      "hostname": "compute-node-a",
+      "operatingSystem": "linux",
+      "architecture": "x86_64",
+      "cpu": {
+        "model": "AMD Ryzen 9 7950X",
+        "cores": 16,
+        "utilization": 12.5
+      },
+      "memory": {
+        "total": 34359738368,
+        "available": 25769803776,
+        "utilization": 25
+      },
+      "gpus": [
+        {
+          "vendor": "NVIDIA",
+          "model": "RTX 4090",
+          "memoryTotal": 25769803776,
+          "memoryAvailable": 24000000000,
+          "utilization": 4,
+          "supportedBackends": [
+            "cuda"
+          ]
+        }
+      ],
+      "supportedRuntimes": [
+        "python"
+      ],
+      "status": "online",
+      "limits": {
+        "cpuLimitPercent": 75,
+        "memoryLimitBytes": 17179869184,
+        "gpuEnabled": true
+      }
+    },
+    "daemonVersion": "0.1.0"
+  }
+}

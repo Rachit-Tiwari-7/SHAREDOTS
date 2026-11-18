@@ -1,0 +1,20 @@
+{
+  "specVersion": 1,
+  "name": "hello-compute",
+  "runtime": "python",
+  "execution": {
+    "strategy": "remote",
+    "workers": 1
+  },
+  "resources": {
+    "cpu": 1,
+    "memory": "512MB",
+    "gpu": "none"
+  },
+  "timeoutSec": 60,
+  "retry": {
+    "maxAttempts": 2
+  },
+  "input": "./examples/hello-compute/task.py",
+  "entrypoint": "task.py"
+}

@@ -1,0 +1,157 @@
+{
+  "$ref": "#/definitions/payload-task-assign",
+  "definitions": {
+    "payload-task-assign": {
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "type": "object",
+          "properties": {
+            "jobId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "roomId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "attempt": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "runtime": {
+              "type": "string",
+              "enum": [
+                "python",
+                "container",
+                "wasm",
+                "gpu",
+                "pytorch",
+                "tensorflow",
+                "jax"
+              ]
+            },
+            "entrypoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "artifactId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "sizeBytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "shared": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "artifactId",
+                  "filename",
+                  "sha256",
+                  "sizeBytes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "outputFilename": {
+              "type": "string",
+              "minLength": 1
+            },
+            "timeoutSec": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "resources": {
+              "type": "object",
+              "properties": {
+                "cpu": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "memoryBytes": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "gpu": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "optional",
+                    "required"
+                  ]
+                }
+              },
+              "required": [
+                "cpu",
+                "memoryBytes",
+                "gpu"
+              ],
+              "additionalProperties": false
+            },
+            "metadata": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "jobId",
+            "taskId",
+            "roomId",
+            "attempt",
+            "runtime",
+            "entrypoint",
+            "args",
+            "env",
+            "inputs",
+            "outputFilename",
+            "timeoutSec",
+            "resources"
+          ],
+          "additionalProperties": false
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "manifest",
+        "signature"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

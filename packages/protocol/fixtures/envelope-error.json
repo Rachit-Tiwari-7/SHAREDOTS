@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "id": "msg-err-001",
+  "ts": 1730000000200,
+  "from": "coordinator",
+  "type": "error",
+  "payload": {
+    "code": "NOT_IMPLEMENTED",
+    "message": "wasm runtime is not implemented yet",
+    "refId": "msg-submit-001"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "$ref": "#/definitions/worker-capabilities",
+  "definitions": {
+    "worker-capabilities": {
+      "type": "object",
+      "properties": {
+        "workerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostname": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operatingSystem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cpu": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cores": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "utilization": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "model",
+            "cores",
+            "utilization"
+          ],
+          "additionalProperties": false
+        },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "available": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "utilization": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "total",
+            "available",
+            "utilization"
+          ],
+          "additionalProperties": false
+        },
+        "gpus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vendor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1
+              },
+              "memoryTotal": {
+                "type": "number",
+                "minimum": 0
+              },
+              "memoryAvailable": {
+                "type": "number",
+                "minimum": 0
+              },
+              "utilization": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "supportedBackends": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "vendor",
+              "model",
+              "memoryTotal",
+              "memoryAvailable",
+              "supportedBackends"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "supportedRuntimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "online",
+            "busy",
+            "offline"
+          ]
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "cpuLimitPercent": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "memoryLimitBytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "gpuEnabled": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "workerId",
+        "hostname",
+        "operatingSystem",
+        "architecture",
+        "cpu",
+        "memory",
+        "gpus",
+        "supportedRuntimes",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
