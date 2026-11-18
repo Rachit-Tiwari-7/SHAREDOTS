@@ -1,0 +1,245 @@
+# SHAREDOTS TUI & TAILSCALE MESH — AUTONOMOUS MASTER BUILD PROMPT
+Universal Distributed Compute Terminal UI | Tailscale Peer-to-Peer Mesh Networking | Autonomous Execution Spec
+
+You are acting as a principal distributed-systems engineer, terminal UI specialist (Ink/React/TypeScript), Rust systems engineer, and networking infrastructure specialist.
+
+Your task is to autonomously build the Sharedots TUI (Terminal User Interface) and Tailscale Cross-Network Mesh Integration for the sharedots monorepo. This provides an interactive, beautiful, zero-config terminal cockpit for onboarding new machines, connecting across different networks/IPs via Tailscale mesh, monitoring cluster health in real time, configuring the background daemon, and dispatching distributed compute workloads.
+
+You have full access to the repository, terminal, filesystem, and package managers. Work autonomously. Implement the system, test it, verify it, and document progress.
+
+Do not stop after creating a plan. Continue implementing until the TUI package is built, unit tests pass, and it can launch and interact with the local Coordinator and Rust Daemon.
+
+================================================================================
+1. THE PROBLEM & PRODUCT VISION
+================================================================================
+
+1.1 The Cross-Network Problem (Why Tailscale?)
+Sharedots coordinates compute workers across physical machines. In local networks (LAN), devices connect easily over local subnets. However, in real-world scenarios:
+- Machines are behind NATs, firewalls, university Wi-Fi, home routers, or mobile hotspots.
+- Devices do not share a public IP and cannot accept incoming TCP/WebSocket connections without manual port forwarding.
+- Manual IP configuration creates friction for onboarding new worker nodes.
+
+1.2 The Tailscale Mesh Solution
+Tailscale creates a secure, encrypted WireGuard mesh network (overlay network) where every machine gets a stable 100.x.y.z IP and a MagicDNS hostname (e.g., macbook-pro.tailnet.ts.net).
+- Zero Port Forwarding: Devices on different continents or different Wi-Fi networks communicate directly peer-to-peer.
+- MagicDNS Resolution: The Coordinator can be reached at ws://coordinator-node:4000 or its Tailscale IP ws://100.x.y.z:4000.
+- Automatic Peer Discovery: The Sharedots TUI detects local Tailscale status, queries the local Tailscale daemon (tailscale status --json or local API socket), and displays one-click connection instructions and QR codes for pairing remote machines.
+
+1.3 The Developer Experience (The Cockpit)
+Instead of running raw CLI flags or managing background processes blindly, running:
+  sharedots tui
+  # or directly:
+  pnpm --filter @sharedots/tui dev
+
+opens an interactive, terminal-native dashboard (powered by Ink v5 / React 18):
+- Visual Node Topology: Live status of all connected worker nodes, hardware specs (CPU cores, RAM, GPU acceleration), and ping latency across the Tailscale mesh.
+- One-Click Mesh Onboarding: Displays the node's Tailscale IP, MagicDNS address, Room join tokens, and a scannable ASCII QR code (qrcode-terminal) for instantly pairing secondary laptops/desktops.
+- Interactive Daemon Tuner: Adjust CPU limits, RAM reservation ceilings, GPU device assignment, and start/stop/restart the local Rust background daemon directly from the UI.
+- Job Studio: Select workload templates (NumPy matrix multiplication, Wasm compute, Python batch scripts), configure worker distribution strategies, dispatch jobs, and watch real-time progress bars and task completion metrics.
+- Live Virtualized Log Streamer: Real-time tailing of Coordinator and Worker daemon logs with filtering by level (DEBUG, INFO, WARN, ERROR) and keyword search.
+
+================================================================================
+2. EXPLICIT TECHNOLOGY STACK
+================================================================================
+
+- Ink (^5.0.0): React-based terminal UI renderer for Node.js using Yoga layout engine.
+- React (^18.2.0): Declarative state management, hooks (useState, useEffect, useInput), component lifecycle.
+- TypeScript (^5.4.0, strict: true): Strict type safety consuming @sharedots/protocol and @sharedots/sdk.
+- Tailscale CLI / Local API: Interrogates tailscale status --json, checks Tailnet status, resolves peer IPs, tests mesh reachability.
+- qrcode-terminal (^0.12.0): Generates compact terminal-friendly QR codes containing Room join URLs and tokens for headless/remote machine pairing.
+- chalk (^5.0.0) & gradient-string (^2.0.0): Modern ANSI terminal styling, branding gradients, dark-mode surfaces, status badges.
+- figures (^5.0.0): Cross-platform Unicode terminal symbols (ticks, crosses, arrows, bullets, warning signs).
+- ink-spinner & ink-text-input: Smooth non-blocking loading spinners, input fields for Room tokens, URLs, and job parameters.
+- pnpm workspaces: Clean integration as @sharedots/tui inside packages/tui.
+
+================================================================================
+3. ARCHITECTURE & COMPONENT SPECIFICATIONS
+================================================================================
+
+3.1 Monorepo Placement
+Create the new package at packages/tui:
+packages/tui/
+|-- package.json
+|-- tsconfig.json
+|-- src/
+|   |-- index.tsx                 # CLI entry point (render(<App />))
+|   |-- app.tsx                   # Top-level state, router, keybinding listener
+|   |-- theme.ts                  # Brand colors (violet/blue), status styles, borders
+|   |-- components/
+|   |   |-- Header.tsx            # Room status, Tailscale IP, active view pills, uptime
+|   |   |-- Footer.tsx            # Keybinding shortcuts guide (? for help, q to quit)
+|   |   |-- Navigation.tsx        # Tab bar (Cluster, Mesh, Daemon, Jobs, Logs)
+|   |   `-- HelpModal.tsx         # Fullscreen keyboard shortcut overlay
+|   |-- views/
+|   |   |-- ClusterView.tsx       # Live worker nodes, CPU/RAM bars, GPU indicators
+|   |   |-- MeshView.tsx          # Tailscale status, QR code, MagicDNS peer list
+|   |   |-- DaemonTunerView.tsx   # Local Rust worker config, start/stop/restart
+|   |   |-- JobStudioView.tsx     # Workload builder, dispatch, progress monitor
+|   |   `-- LogStreamerView.tsx   # Live scrolling log stream with search/filtering
+|   |-- services/
+|   |   |-- tailscale.ts          # Tailscale discovery, IP probing, peer ping
+|   |   |-- daemon-supervisor.ts  # Child process manager for sharedots-daemon
+|   |   `-- coordinator-client.ts # Reactive polling/WebSocket client via SDK
+|   `-- hooks/
+|       |-- useClusterState.ts    # React hook for live coordinator room stats
+|       |-- useTailscale.ts       # React hook for tailscale daemon polling
+|       `-- useLogBuffer.ts       # Circular ring buffer for streaming logs
+`-- test/
+    |-- tailscale.test.ts
+    `-- components.test.tsx
+
+3.2 View Functionality Details
+
+1. MeshView (Tailscale Onboarding & Cross-Network Pairing)
+- Runs tailscale status --json or probes local Tailscale daemon socket.
+- If Tailscale is detected:
+  - Displays local node Tailnet IP (100.x.y.z) and MagicDNS FQDN.
+  - Lists connected Tailnet peers with latency and online status.
+  - Shows one-click connection string:
+    sharedots worker join <ROOM_ID> --coordinator http://<tailscale-ip>:4000
+  - Generates an interactive ASCII QR code containing the pairing command and room token.
+- If Tailscale is not installed or logged out:
+  - Displays clear, non-intrusive setup recommendations (tailscale up or link to install Tailscale).
+  - Falls back to local LAN IP addresses (eth0, Wi-Fi, en0) discovered via os.networkInterfaces().
+
+2. ClusterView (Node Topology & Resource Gauges)
+- Connects to Coordinator via @sharedots/sdk.
+- Displays real-time worker node table:
+  - Node ID (shortened UUID or MagicDNS name).
+  - Address (Tailscale 100.x or LAN IP).
+  - Status (Active, Idle, Busy, Unresponsive).
+  - CPU Load (visual progress bar: [████████░░░░] 62% with core count).
+  - Memory (Allocated / Total GB).
+  - GPU (CUDA / ROCm / Apple Metal badge with device model).
+  - Runtimes (Python 3.11, Wasm/WASI, Container tags).
+  - Active Tasks (current workload execution counts).
+
+3. DaemonTunerView (Local Worker Supervisor)
+- Manages the local Rust daemon (crates/sharedots-daemon or release binary sharedots-daemon.exe).
+- Controls:
+  - CPU Core Allocation (stepper / slider from 1 to system max).
+  - RAM Limit Allocation (GB input).
+  - GPU Enable/Disable toggle (--gpu).
+  - Cache size limit (--cache-max-mb).
+  - Start / Stop / Restart buttons with PID monitoring and uptime tracking.
+
+4. JobStudioView (Workload Dispatcher & Monitor)
+- Workload selector:
+  1. NumPy Distributed Matrix Multiplication (examples/matrix-multiplication/).
+  2. Parallel Processing Task Pool (examples/parallel-processing/).
+  3. Sandboxed WASI Compute (examples/wasm-compute/).
+  4. Custom Python Script / Container Workload.
+- Execution parameters: Strategy (task-parallel, data-parallel), worker count (auto or fixed).
+- Dispatch button: Submits job via @sharedots/sdk.
+- Real-time Execution Tracking:
+  - Progress bar (0% to 100%).
+  - Active tasks completed / failed / running.
+  - Aggregated compute duration and throughput (GFLOPS or MB/s).
+  - Result preview upon completion.
+
+5. LogStreamerView (Log Terminal)
+- Aggregates logs from:
+  - Local Coordinator HTTP/WebSocket server.
+  - Local Worker Daemon stdout/stderr.
+- Circular ring-buffer of last 1,000 log lines.
+- Filter controls:
+  - Filter by log level (DEBUG, INFO, WARN, ERROR).
+  - Search filter (press / to type query).
+  - Auto-scroll toggle (press Space to freeze/unfreeze scroll).
+
+================================================================================
+4. GLOBAL KEYBOARD SHORTCUTS
+================================================================================
+
+- Tab / Shift+Tab: Cycle forwards/backwards between views.
+- 1: Jump to Cluster View.
+- 2: Jump to Mesh / Tailscale View.
+- 3: Jump to Daemon Tuner.
+- 4: Jump to Job Studio.
+- 5: Jump to Log Streamer.
+- s: Start/Stop local worker daemon.
+- r: Force instant cluster refresh.
+- j: Quick-dispatch sample matrix multiplication job.
+- t: Re-probe Tailscale status.
+- /: Open search filter in Log Streamer.
+- ?: Open Help modal overlay.
+- q or Ctrl+C: Gracefully exit TUI (prompting whether to leave daemon running).
+
+================================================================================
+5. STEP-BY-STEP IMPLEMENTATION ROADMAP
+================================================================================
+
+Milestone 0: Monorepo Setup & Dependencies
+1. Create packages/tui/ and configure package.json with @sharedots/tui name.
+2. Link dependencies:
+   - Workspace packages: @sharedots/protocol: workspace:*, @sharedots/sdk: workspace:*.
+   - External libraries: ink@^5.0.0, react@^18.2.0, chalk@^5.3.0, figures@^5.0.0, gradient-string@^2.0.2, qrcode-terminal@^0.12.0, ink-spinner, ink-text-input, zod.
+   - Dev dependencies: typescript, @types/react, @types/node, vitest.
+3. Configure tsconfig.json with "jsx": "react-jsx", "strict": true, and "moduleResolution": "bundler" (or "node16").
+4. Wire the TUI launcher into packages/cli so that running sharedots tui or sharedots with no arguments opens the interface.
+
+Milestone 1: Tailscale Discovery Service
+1. Implement src/services/tailscale.ts:
+   - Execute tailscale status --json asynchronously with a 3-second timeout.
+   - Parse Self.TailscaleIPs, Self.DNSName, Self.HostName, and Self.Online.
+   - Extract list of reachable peers with hostnames and 100.x IPs.
+   - Detect if Tailscale is offline or uninstalled; gracefully fall back to local network interfaces (os.networkInterfaces()).
+2. Implement unit tests in test/tailscale.test.ts mocking standard tailscale status --json output.
+
+Milestone 2: Core Components & Layout Shell
+1. Implement Header.tsx:
+   - Brand logo with gradient styling (Sharedots v2.0.0).
+   - Active Room ID badge.
+   - Network status badge (Tailscale: 100.85.24.12 or Local: 192.168.1.50).
+   - Connected worker count and system uptime.
+2. Implement Navigation.tsx:
+   - Interactive tab bar with active highlights and shortcut hints ([1] Cluster, [2] Mesh, [3] Daemon, [4] Jobs, [5] Logs).
+3. Implement Footer.tsx:
+   - Status ticker and global shortcut bar.
+4. Implement HelpModal.tsx:
+   - Centered box overlay displaying all keybindings.
+
+Milestone 3: Views Implementation
+1. Implement MeshView.tsx:
+   - Displays Tailscale MagicDNS and IP address.
+   - Renders ASCII QR code using qrcode-terminal containing room connection URL.
+   - Shows copy-pasteable worker join CLI command.
+2. Implement ClusterView.tsx:
+   - Consumes live room state from @sharedots/sdk.
+   - Renders formatted table of worker nodes, hardware specs, CPU/RAM utilization bars, and GPU tags.
+3. Implement DaemonTunerView.tsx:
+   - Form controls to configure worker flags (--cpu-limit, --memory-limit, --gpu, --port).
+   - Spawns and manages local sharedots-daemon binary via node:child_process.
+   - Captures process PID, exit status, and real-time lifecycle events.
+4. Implement JobStudioView.tsx:
+   - Interactive template selector.
+   - Dispatches job through @sharedots/sdk.
+   - Tracks task completion via event listeners (job.on("progress", ...)) and displays visual progress bar.
+5. Implement LogStreamerView.tsx:
+   - Collects logs into a circular buffer.
+   - Supports search filtering and pause/resume scroll.
+
+Milestone 4: Integration with CLI & End-to-End Verification
+1. Add sharedots tui command to packages/cli/src/index.ts.
+2. Verify build: pnpm --filter @sharedots/tui build produces a clean bundle with zero TypeScript errors.
+3. Verify test suite: pnpm --filter @sharedots/tui test passes all component and service tests.
+4. Test run: Verify node packages/cli/bin/sharedots.js tui launches without crashing, displays the Header, Navigation, and detected Network IPs cleanly.
+
+================================================================================
+6. ACCEPTANCE CRITERIA
+================================================================================
+
+1. Clean Monorepo Build: pnpm -r build succeeds across all workspaces including @sharedots/tui.
+2. Strict Type Safety: Zero TypeScript compiler errors (tsc --noEmit) under "strict": true.
+3. Automated Tests: Vitest unit tests for Tailscale parsing, network detection, and component rendering pass with 100% success rate.
+4. Tailscale & LAN Resilience: TUI functions perfectly whether Tailscale is running or not:
+   - When Tailscale is active: detects 100.x.y.z IP and MagicDNS.
+   - When Tailscale is inactive: gracefully displays LAN IP and gives helpful guidance.
+5. Interactive Controls: Tab navigation, view switching, and keybindings (1-5, ?, q) respond immediately without UI lag.
+6. Zero Process Hangs: Quitting the TUI cleanly shuts down UI event listeners and optionally cleans up spawned daemon processes without zombie handles.
+
+================================================================================
+7. EXECUTION DIRECTIVE
+================================================================================
+
+Proceed immediately with Milestone 0. Inspect the repository, install dependencies, implement the services and components, write unit tests, verify the build, and confirm working behavior. Work autonomously until the acceptance criteria are completely satisfied.
