@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "id": "msg-assign-001",
+  "ts": 1730000010000,
+  "from": "coordinator",
+  "type": "task.assign",
+  "payload": {
+    "manifest": {
+      "jobId": "job-golden-01",
+      "taskId": "task-golden-01",
+      "roomId": "room-golden-01",
+      "attempt": 1,
+      "runtime": "python",
+      "entrypoint": "matrix_block.py",
+      "args": [
+        "--block",
+        "0"
+      ],
+      "env": {
+        "SHAREDOTS_MODE": "matmul"
+      },
+      "inputs": [
+        {
+          "artifactId": "art-b",
+          "filename": "B.npy",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 16777344,
+          "shared": true
+        },
+        {
+          "artifactId": "art-a0",
+          "filename": "A_block.npy",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sizeBytes": 4194432,
+          "shared": false
+        }
+      ],
+      "outputFilename": "C_block.npy",
+      "timeoutSec": 300,
+      "resources": {
+        "cpu": 2,
+        "memoryBytes": 2147483648,
+        "gpu": "optional"
+      },
+      "metadata": {
+        "rowStart": 0,
+        "rowEnd": 512
+      }
+    },
+    "signature": "5e1531ada79c52f2a49c74678f7f683094aae0803fbcc6bdab6f13a0b5cd7e48"
+  }
+}

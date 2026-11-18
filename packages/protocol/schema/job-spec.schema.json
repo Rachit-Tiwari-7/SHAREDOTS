@@ -1,0 +1,303 @@
+{
+  "$ref": "#/definitions/job-spec",
+  "definitions": {
+    "job-spec": {
+      "type": "object",
+      "properties": {
+        "specVersion": {
+          "type": "number",
+          "const": 1,
+          "default": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "python",
+            "container",
+            "wasm",
+            "gpu",
+            "pytorch",
+            "tensorflow",
+            "jax"
+          ]
+        },
+        "execution": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "enum": [
+                "task-parallel",
+                "remote",
+                "data-parallel",
+                "model-parallel",
+                "pipeline-parallel"
+              ]
+            },
+            "workers": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "auto"
+                },
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                }
+              ],
+              "default": "auto"
+            },
+            "partitions": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "strategy"
+          ],
+          "additionalProperties": false
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            },
+            "memory": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?\\s*(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)?$"
+                }
+              ],
+              "default": "512MB"
+            },
+            "gpu": {
+              "type": "string",
+              "enum": [
+                "none",
+                "optional",
+                "required"
+              ],
+              "default": "none"
+            },
+            "gpuBackend": {
+              "type": "string"
+            },
+            "gpuMemoryBytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "cpu": 1,
+            "memory": "512MB",
+            "gpu": "none"
+          }
+        },
+        "timeoutSec": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 600
+        },
+        "retry": {
+          "type": "object",
+          "properties": {
+            "maxAttempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 3
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "maxAttempts": 3
+          }
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "entrypoint": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "sharedArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "artifactId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "filename": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shared": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "artifactId",
+              "filename",
+              "sha256",
+              "sizeBytes"
+            ],
+            "additionalProperties": false
+          },
+          "default": []
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "taskId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "name": {
+                "type": "string"
+              },
+              "entrypoint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "default": {}
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "artifactId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "filename": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "sizeBytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "shared": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "artifactId",
+                    "filename",
+                    "sha256",
+                    "sizeBytes"
+                  ],
+                  "additionalProperties": false
+                },
+                "default": []
+              },
+              "outputFilename": {
+                "type": "string",
+                "default": "output.bin"
+              },
+              "metadata": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "index",
+              "entrypoint"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "aggregation": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "none",
+                "concat-npy-rows",
+                "collect-json"
+              ],
+              "default": "none"
+            },
+            "outputFilename": {
+              "type": "string"
+            },
+            "metadata": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "name",
+        "runtime",
+        "execution"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

@@ -1,0 +1,18 @@
+{
+  "specVersion": 1,
+  "name": "procedural-frame-batch",
+  "runtime": "python",
+  "execution": {
+    "strategy": "task-parallel",
+    "workers": "auto"
+  },
+  "resources": {
+    "cpu": 2,
+    "memory": "1GB",
+    "gpu": "optional"
+  },
+  "timeoutSec": 180,
+  "input": "./examples/video-rendering/render_frame_batch.py",
+  "entrypoint": "render_frame_batch.py",
+  "args": ["0", "8"]
+}

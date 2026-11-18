@@ -1,0 +1,71 @@
+{
+  "$ref": "#/definitions/payload-job-completed",
+  "definitions": {
+    "payload-job-completed": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "resultArtifactId": {
+          "type": "string"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "artifactId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "filename": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shared": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "artifactId",
+              "filename",
+              "sha256",
+              "sizeBytes"
+            ],
+            "additionalProperties": false
+          },
+          "default": []
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "jobId",
+        "roomId",
+        "durationMs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

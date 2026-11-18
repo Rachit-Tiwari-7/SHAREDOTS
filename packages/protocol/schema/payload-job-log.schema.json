@@ -1,0 +1,47 @@
+{
+  "$ref": "#/definitions/payload-job-log",
+  "definitions": {
+    "payload-job-log": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stream": {
+          "type": "string",
+          "enum": [
+            "stdout",
+            "stderr",
+            "system"
+          ]
+        },
+        "line": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "jobId",
+        "taskId",
+        "workerId",
+        "stream",
+        "line",
+        "ts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

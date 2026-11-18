@@ -1,0 +1,66 @@
+{
+  "$ref": "#/definitions/payload-worker-heartbeat",
+  "definitions": {
+    "payload-worker-heartbeat": {
+      "type": "object",
+      "properties": {
+        "workerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "online",
+            "busy",
+            "offline"
+          ]
+        },
+        "cpuUtilization": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "memoryAvailable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memoryUtilization": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "gpuUtilizations": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "default": []
+        },
+        "activeTaskIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "workerId",
+        "roomId",
+        "status",
+        "cpuUtilization",
+        "memoryAvailable",
+        "memoryUtilization"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

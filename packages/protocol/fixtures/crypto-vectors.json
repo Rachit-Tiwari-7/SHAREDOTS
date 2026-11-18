@@ -1,0 +1,55 @@
+{
+  "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "requestAuth": {
+    "method": "GET",
+    "path": "/ws",
+    "timestampSec": 1730000000,
+    "roomId": "room-golden-01",
+    "signature": "67a3777f305dcefdb2d6e3a6a4ed70bf4fee60853118d321b650b726c6ecef71"
+  },
+  "manifestAuth": {
+    "manifest": {
+      "jobId": "job-golden-01",
+      "taskId": "task-golden-01",
+      "roomId": "room-golden-01",
+      "attempt": 1,
+      "runtime": "python",
+      "entrypoint": "matrix_block.py",
+      "args": [
+        "--block",
+        "0"
+      ],
+      "env": {
+        "SHAREDOTS_MODE": "matmul"
+      },
+      "inputs": [
+        {
+          "artifactId": "art-b",
+          "filename": "B.npy",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sizeBytes": 16777344,
+          "shared": true
+        },
+        {
+          "artifactId": "art-a0",
+          "filename": "A_block.npy",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sizeBytes": 4194432,
+          "shared": false
+        }
+      ],
+      "outputFilename": "C_block.npy",
+      "timeoutSec": 300,
+      "resources": {
+        "cpu": 2,
+        "memoryBytes": 2147483648,
+        "gpu": "optional"
+      },
+      "metadata": {
+        "rowStart": 0,
+        "rowEnd": 512
+      }
+    },
+    "signature": "5e1531ada79c52f2a49c74678f7f683094aae0803fbcc6bdab6f13a0b5cd7e48"
+  }
+}

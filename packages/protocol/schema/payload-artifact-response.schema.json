@@ -1,0 +1,33 @@
+{
+  "$ref": "#/definitions/payload-artifact-response",
+  "definitions": {
+    "payload-artifact-response": {
+      "type": "object",
+      "properties": {
+        "artifactId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exists": {
+          "type": "boolean"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "downloadPath": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifactId",
+        "exists"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

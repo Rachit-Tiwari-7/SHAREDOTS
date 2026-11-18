@@ -1,0 +1,63 @@
+{
+  "$ref": "#/definitions/payload-task-failed",
+  "definitions": {
+    "payload-task-failed": {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "NOT_IMPLEMENTED",
+            "UNSUPPORTED_PROTOCOL_VERSION",
+            "FRAME_TOO_LARGE",
+            "INVALID_MESSAGE",
+            "AUTH_FAILED",
+            "INVALID_SIGNATURE",
+            "ROOM_NOT_FOUND",
+            "WORKER_NOT_FOUND",
+            "JOB_NOT_FOUND",
+            "NO_ELIGIBLE_WORKER",
+            "TIMEOUT",
+            "CANCELLED",
+            "ARTIFACT_CORRUPT",
+            "EXECUTION_FAILED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "required": [
+        "jobId",
+        "taskId",
+        "workerId",
+        "attempt",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

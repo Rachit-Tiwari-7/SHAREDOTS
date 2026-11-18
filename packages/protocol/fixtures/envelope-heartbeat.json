@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "id": "msg-hb-001",
+  "ts": 1730000005000,
+  "from": "worker-golden-01",
+  "type": "worker.heartbeat",
+  "payload": {
+    "workerId": "worker-golden-01",
+    "roomId": "room-golden-01",
+    "status": "busy",
+    "cpuUtilization": 48.25,
+    "memoryAvailable": 20000000000,
+    "memoryUtilization": 41.8,
+    "gpuUtilizations": [
+      35
+    ],
+    "activeTaskIds": [
+      "task-001"
+    ]
+  }
+}
