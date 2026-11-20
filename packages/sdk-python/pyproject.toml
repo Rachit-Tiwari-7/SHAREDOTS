@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sharedots"
+version = "0.1.0"
+description = "Universal Distributed Compute Network — Python SDK & Remote Execution"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Sharedots Team" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Distributed Computing",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "cloudpickle>=3.0.0",
+    "numpy>=1.24.0",
+    "pytest>=7.0.0",
+]
+
+[project.scripts]
+sharedots-runner = "sharedots.runner:main"

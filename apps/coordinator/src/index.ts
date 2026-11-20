@@ -1,6 +1,6 @@
 import { CoordinatorServer } from "./server.js";
 
-const host = process.env.HOST ?? "127.0.0.1";
+const host = process.env.HOST ?? process.env.SHAREDOTS_HOST ?? "0.0.0.0";
 const port = Number.parseInt(process.env.PORT ?? "4000", 10);
 const dataDir = process.env.SHAREDOTS_DATA_DIR ?? ".sharedots/coordinator";
 const benchResultsDir = process.env.SHAREDOTS_BENCH_DIR ?? "bench/results";

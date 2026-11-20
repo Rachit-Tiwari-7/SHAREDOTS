@@ -12,6 +12,7 @@ export interface RegisteredWorker {
   completedTasks: number;
   failedTasks: number;
   heartbeatJitterMs: number;
+  ip?: string;
 }
 
 export type WorkerLostHandler = (worker: RegisteredWorker, reason: string) => void;
@@ -67,7 +68,7 @@ export class WorkerRegistry {
     }
   }
 
-  register(roomId: string, capabilities: WorkerCapabilities): RegisteredWorker {
+  register(roomId: string, capabilities: WorkerCapabilities, ip?: string): RegisteredWorker {
     const now = Date.now();
     const existing = this.workers.get(capabilities.workerId);
     const updatedCaps: WorkerCapabilities = { ...capabilities, status: "online" };
@@ -82,6 +83,7 @@ export class WorkerRegistry {
       completedTasks: existing?.completedTasks ?? 0,
       failedTasks: existing?.failedTasks ?? 0,
       heartbeatJitterMs: 0,
+      ip: ip ?? existing?.ip,
     };
     this.workers.set(worker.workerId, worker);
     this.db.upsertWorker({

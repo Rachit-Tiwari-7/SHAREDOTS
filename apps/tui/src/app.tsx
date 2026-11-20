@@ -1,0 +1,229 @@
+import chalk from "chalk";
+import { Box, Text, useApp, useInput, useStdout } from "ink";
+import React, { useEffect, useState } from "react";
+import { Footer } from "./components/common/Footer.js";
+import { Header } from "./components/common/Header.js";
+import { ExitDialog } from "./components/overlays/ExitDialog.js";
+import { HelpOverlay } from "./components/overlays/HelpOverlay.js";
+import { ClusterView } from "./components/tabs/ClusterView.js";
+import { DaemonTunerView } from "./components/tabs/DaemonTunerView.js";
+import { JobStudioView } from "./components/tabs/JobStudioView.js";
+import { LogStreamerView } from "./components/tabs/LogStreamerView.js";
+import { OnboardingView } from "./components/tabs/OnboardingView.js";
+import { ClusterProvider, useCluster } from "./context/ClusterContext.js";
+import { DaemonProvider, useDaemon } from "./context/DaemonContext.js";
+import { LogProvider, useLogs } from "./context/LogContext.js";
+import { TailscaleProvider, useTailscale } from "./context/TailscaleContext.js";
+import type { DaemonSupervisor } from "./services/daemon-process.js";
+import type { CommandRunner, TailscaleStatus } from "./services/tailscale.js";
+
+const MIN_COLUMNS = 80;
+const MIN_ROWS = 24;
+
+export interface AppProps {
+  initialTab?: number;
+  tailscaleRunner?: CommandRunner;
+  initialTailscaleStatus?: TailscaleStatus;
+  daemonSupervisor?: DaemonSupervisor;
+  initialCoordinator?: string;
+  onExit?: () => void;
+}
+
+const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
+  initialTab = 1,
+  onExit: customExit,
+}) => {
+  const { exit } = useApp();
+  const { stdout } = useStdout();
+  const { refreshStatus } = useTailscale();
+  const { refreshWorkers } = useCluster();
+  const { stopDaemon, detachDaemon } = useDaemon();
+  const { addLog } = useLogs();
+
+  const [activeTab, setActiveTab] = useState<number>(initialTab);
+  const [showHelp, setShowHelp] = useState<boolean>(false);
+  const [showExitDialog, setShowExitDialog] = useState<boolean>(false);
+
+  // Terminal dimensions check
+  const [dims, setDims] = useState<{ columns: number; rows: number }>({
+    columns: stdout ? stdout.columns || 80 : 80,
+    rows: stdout ? stdout.rows || 24 : 24,
+  });
+
+  useEffect(() => {
+    if (!stdout) return;
+    const handleResize = () => {
+      setDims({
+        columns: stdout.columns || 80,
+        rows: stdout.rows || 24,
+      });
+    };
+    stdout.on("resize", handleResize);
+    return () => {
+      stdout.off("resize", handleResize);
+    };
+  }, [stdout]);
+
+  const handleExit = async (stopWorker: boolean) => {
+    try {
+      if (stopWorker) {
+        addLog({ source: "system", level: "INFO", message: "Stopping daemon prior to exit..." });
+        await stopDaemon();
+      } else {
+        addLog({ source: "system", level: "INFO", message: "Detaching daemon in background..." });
+        detachDaemon();
+      }
+    } catch {
+      // ignore
+    }
+
+    if (customExit) {
+      customExit();
+    } else {
+      exit();
+    }
+  };
+
+  useInput((input, key) => {
+    // Overlays take precedence
+    if (showHelp) {
+      if (key.escape || input === "?") {
+        setShowHelp(false);
+      }
+      return;
+    }
+
+    if (showExitDialog) {
+      if (key.escape || input === "c" || input === "C") {
+        setShowExitDialog(false);
+      } else if (input === "s" || input === "S") {
+        void handleExit(true);
+      } else if (input === "d" || input === "D") {
+        void handleExit(false);
+      } else if (input === "y" || input === "Y" || key.return) {
+        void handleExit(true);
+      }
+      return;
+    }
+
+    // Global Help toggle
+    if (input === "?") {
+      setShowHelp(true);
+      return;
+    }
+
+    // Global Exit dialog
+    if (input === "q" || (key.ctrl && input === "c")) {
+      setShowExitDialog(true);
+      return;
+    }
+
+    // Global instant refresh
+    if (input === "r") {
+      void refreshStatus();
+      void refreshWorkers();
+      addLog({ source: "system", level: "INFO", message: "Instant metrics and peer refresh triggered" });
+      return;
+    }
+
+    // Tab hotkeys 1-5
+    const isF1 = input === "\u001bOP" || (key as Record<string, unknown>).f1;
+    const isF2 = input === "\u001bOQ" || (key as Record<string, unknown>).f2;
+    const isF3 = input === "\u001bOR" || (key as Record<string, unknown>).f3;
+    const isF4 = input === "\u001bOS" || (key as Record<string, unknown>).f4;
+    const isF5 = input === "\u001b[15~" || (key as Record<string, unknown>).f5;
+
+    if (input === "1" || isF1) {
+      setActiveTab(1);
+    } else if (input === "2" || isF2) {
+      setActiveTab(2);
+    } else if (input === "3" || isF3) {
+      setActiveTab(3);
+    } else if (input === "4" || isF4) {
+      setActiveTab(4);
+    } else if (input === "5" || isF5) {
+      setActiveTab(5);
+    } else if (key.tab && !key.shift) {
+      // Sequential tab cycle forward (only when not in form sub-views or shift)
+      // Note: OnboardingView handles internal tab switching when join mode is active
+      if (activeTab !== 1) {
+        setActiveTab((prev) => (prev < 5 ? prev + 1 : 1));
+      }
+    } else if (key.tab && key.shift) {
+      setActiveTab((prev) => (prev > 1 ? prev - 1 : 5));
+    }
+  });
+
+  // Size guard
+  if (dims.columns < MIN_COLUMNS || dims.rows < MIN_ROWS) {
+    return (
+      <Box
+        flexDirection="column"
+        borderStyle="single"
+        borderColor="yellowBright"
+        padding={1}
+        alignItems="center"
+        justifyContent="center"
+      >
+        <Text bold color="yellowBright">
+          Terminal window too small
+        </Text>
+        <Text color="white">
+          Current: {chalk.red(`${dims.columns}x${dims.rows}`)} │ Required:{" "}
+          {chalk.green(`${MIN_COLUMNS}x${MIN_ROWS}`)}
+        </Text>
+        <Text color="gray">Please expand or resize your terminal window to proceed.</Text>
+      </Box>
+    );
+  }
+
+  return (
+    <Box flexDirection="column" width="100%">
+      <Header activeTab={activeTab} />
+
+      <Box marginY={0} flexDirection="column">
+        {showHelp ? (
+          <HelpOverlay onClose={() => setShowHelp(false)} />
+        ) : showExitDialog ? (
+          <ExitDialog
+            onConfirmExit={(stop) => void handleExit(stop)}
+            onCancel={() => setShowExitDialog(false)}
+          />
+        ) : (
+          <>
+            {activeTab === 1 && <OnboardingView />}
+            {activeTab === 2 && <DaemonTunerView />}
+            {activeTab === 3 && <ClusterView />}
+            {activeTab === 4 && <JobStudioView />}
+            {activeTab === 5 && <LogStreamerView />}
+          </>
+        )}
+      </Box>
+
+      <Footer />
+    </Box>
+  );
+};
+
+export const App: React.FC<AppProps> = ({
+  initialTab = 1,
+  tailscaleRunner,
+  initialTailscaleStatus,
+  daemonSupervisor,
+  initialCoordinator = "http://127.0.0.1:4000",
+  onExit,
+}) => {
+  return (
+    <LogProvider>
+      <TailscaleProvider runner={tailscaleRunner} initialStatus={initialTailscaleStatus}>
+        <DaemonProvider supervisor={daemonSupervisor}>
+          <ClusterProvider initialCoordinator={initialCoordinator}>
+            <AppContent initialTab={initialTab} onExit={onExit} />
+          </ClusterProvider>
+        </DaemonProvider>
+      </TailscaleProvider>
+    </LogProvider>
+  );
+};
+
+export default App;

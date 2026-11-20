@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@sharedots/protocol": "workspace:*",
+    "@sharedots/tui": "workspace:*",
     "sharedots": "workspace:*"
   },
   "devDependencies": {

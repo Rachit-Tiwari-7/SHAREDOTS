@@ -61,6 +61,23 @@ struct Cli {
     worker_id: Option<String>,
 }
 
+fn normalize_path(path: PathBuf) -> PathBuf {
+    let abs = if path.is_absolute() {
+        path
+    } else {
+        std::env::current_dir()
+            .map(|cwd| cwd.join(&path))
+            .unwrap_or(path)
+    };
+    let canonical = std::fs::canonicalize(&abs).unwrap_or(abs);
+    let s = canonical.to_string_lossy();
+    if let Some(stripped) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(stripped)
+    } else {
+        canonical
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
@@ -70,16 +87,18 @@ async fn main() -> Result<()> {
         .init();
 
     let cli = Cli::parse();
-    let worker_id = load_or_create_worker_id(&cli.state_dir, cli.worker_id)?;
-    let cache_dir = cli.work_dir.join("cache");
+    let work_dir = normalize_path(cli.work_dir);
+    let state_dir = normalize_path(cli.state_dir);
+    let worker_id = load_or_create_worker_id(&state_dir, cli.worker_id)?;
+    let cache_dir = work_dir.join("cache");
 
     let config = WorkerConfig {
         worker_id,
         coordinator_url: cli.coordinator,
         room_id: cli.room_id,
         room_secret: cli.token,
-        state_dir: cli.state_dir,
-        work_dir: cli.work_dir,
+        state_dir,
+        work_dir,
         cache_dir,
         cpu_limit_percent: cli.cpu_limit,
         memory_limit_bytes: cli.memory_limit.map(|mb| mb * 1024 * 1024),
