@@ -108,9 +108,9 @@ impl ContainerExecutor {
             "--memory",
             &format!("{}b", mem_bytes),
             "-v",
-            &format!("{}:/workspace/input:ro", ctx.input_dir.display()),
+            &format!("{}:/workspace/input:ro", normalize_volume_mount_path(&ctx.input_dir)),
             "-v",
-            &format!("{}:/workspace/output:rw", output_dir.display()),
+            &format!("{}:/workspace/output:rw", normalize_volume_mount_path(output_dir)),
             "-w",
             "/workspace/input",
             "-e",
@@ -229,4 +229,52 @@ async fn wait_for_cancel(rx: &mut tokio::sync::watch::Receiver<bool>) {
         }
     }
     std::future::pending::<()>().await;
+}
+
+fn normalize_volume_mount_path(path: &std::path::Path) -> String {
+    let raw = path.to_string_lossy();
+    let s = raw.strip_prefix(r"\\?\").unwrap_or(&raw);
+    #[cfg(windows)]
+    {
+        let normalized = s.replace('\\', "/");
+        let bytes = normalized.as_bytes();
+        if bytes.len() >= 2 && bytes[1] == b':' && (bytes[0] as char).is_ascii_alphabetic() {
+            let drive = (bytes[0] as char).to_ascii_lowercase();
+            let rest = &normalized[2..];
+            if rest.starts_with('/') {
+                format!("/{drive}{rest}")
+            } else {
+                format!("/{drive}/{rest}")
+            }
+        } else {
+            normalized
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        s.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn test_normalize_volume_mount_path() {
+        #[cfg(windows)]
+        {
+            let p1 = Path::new(r"D:\Sharedots V2\inputs");
+            assert_eq!(normalize_volume_mount_path(p1), "/d/Sharedots V2/inputs");
+
+            let p2 = Path::new(r"\\?\C:\Users\app\outputs");
+            assert_eq!(normalize_volume_mount_path(p2), "/c/Users/app/outputs");
+        }
+        #[cfg(not(windows))]
+        {
+            let p = Path::new("/var/run/sharedots/inputs");
+            assert_eq!(normalize_volume_mount_path(p), "/var/run/sharedots/inputs");
+        }
+    }
 }

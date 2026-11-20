@@ -21,6 +21,7 @@ interface ConnectedSocket {
   roomId: string;
   role: "worker" | "client";
   workerId?: string;
+  remoteAddress?: string;
 }
 
 export class CoordinatorWsServer {
@@ -85,11 +86,17 @@ export class CoordinatorWsServer {
       return;
     }
 
+    const rawIp =
+      (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() ||
+      req.socket.remoteAddress;
+    const remoteAddress = rawIp?.startsWith("::ffff:") ? rawIp.slice(7) : rawIp;
+
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       const conn: ConnectedSocket = {
         ws,
         roomId: auth.room.roomId,
         role: role === "client" ? "client" : "worker",
+        remoteAddress,
       };
       if (conn.role === "client") {
         let set = this.clientSockets.get(conn.roomId);
@@ -164,7 +171,7 @@ export class CoordinatorWsServer {
           }
           conn.workerId = payload.capabilities.workerId;
           this.workerSockets.set(conn.workerId, conn.ws);
-          this.workers.register(conn.roomId, payload.capabilities);
+          this.workers.register(conn.roomId, payload.capabilities, conn.remoteAddress);
           this.sendEnvelope(
             conn.ws,
             createEnvelope("ack", "coordinator", {

@@ -110,6 +110,7 @@ function printHelp(): void {
   console.log(`Sharedots CLI v0.1.0 — Universal Distributed Compute Network
 
 Usage:
+  sharedots tui [--coordinator URL]
   sharedots room create [--name NAME] [--coordinator URL]
   sharedots worker join <ROOM_ID> --token <SECRET> [--coordinator URL]
   sharedots worker start [--cpu-limit N] [--memory-limit MB] [--gpu] [--foreground]
@@ -135,6 +136,37 @@ async function main(): Promise<void> {
     (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
     process.env.SHAREDOTS_COORDINATOR ??
     "http://localhost:4000";
+
+  if (group === "tui") {
+    try {
+      const tui = await import("@sharedots/tui");
+      if (typeof tui.runTui === "function") {
+        await tui.runTui({
+          initialCoordinator: defaultCoord,
+        });
+        return;
+      }
+    } catch {
+      // Fallback to relative path lookup
+      const repoRoot = resolve(__dirname, "../../..");
+      const candidates = [
+        join(repoRoot, "apps", "tui", "dist", "index.js"),
+        join(process.cwd(), "apps", "tui", "dist", "index.js"),
+      ];
+      for (const cand of candidates) {
+        if (existsSync(cand)) {
+          const mod = await import(`file://${cand.replace(/\\/g, "/")}`);
+          if (typeof mod.runTui === "function") {
+            await mod.runTui({ initialCoordinator: defaultCoord });
+            return;
+          }
+        }
+      }
+      console.error("Failed to load @sharedots/tui. Please build apps/tui first.");
+      process.exit(1);
+    }
+    return;
+  }
 
   if (group === "room" && sub === "create") {
     const client = new Sharedots({ coordinator: defaultCoord });

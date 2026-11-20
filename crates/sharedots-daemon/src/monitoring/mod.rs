@@ -1,4 +1,4 @@
-use crate::hardware::probe_nvidia_gpus;
+use crate::hardware::discover_all_gpus;
 use sysinfo::System;
 
 #[derive(Debug, Clone)]
@@ -31,7 +31,7 @@ impl ResourceMonitor {
         let mem_util = (((total - avail) as f64 / total as f64) * 100.0).clamp(0.0, 100.0);
 
         let gpu_utilizations = if self.gpu_enabled {
-            probe_nvidia_gpus()
+            discover_all_gpus(total, avail)
                 .into_iter()
                 .map(|g| g.utilization.unwrap_or(0.0))
                 .collect()

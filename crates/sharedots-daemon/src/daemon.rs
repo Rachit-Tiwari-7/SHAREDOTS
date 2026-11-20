@@ -20,6 +20,28 @@ use tokio::sync::{mpsc, watch, Mutex};
 use tokio_tungstenite::tungstenite::Message;
 use tracing::{error, info, warn};
 
+type TaskCancelEntry = (String, watch::Sender<bool>);
+type CancelMap = Arc<Mutex<HashMap<String, TaskCancelEntry>>>;
+
+async fn wait_for_shutdown() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        if let Ok(mut term) = signal(SignalKind::terminate()) {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {},
+                _ = term.recv() => {},
+            }
+        } else {
+            let _ = tokio::signal::ctrl_c().await;
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
+}
+
 pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
     fs::create_dir_all(&config.state_dir)?;
     fs::create_dir_all(&config.work_dir)?;
@@ -80,8 +102,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
     )?;
 
     // Track cancel channels keyed by (job_id, task_id)
-    let cancel_map: Arc<Mutex<HashMap<String, (String, watch::Sender<bool>)>>> =
-        Arc::new(Mutex::new(HashMap::new()));
+    let cancel_map: CancelMap = Arc::new(Mutex::new(HashMap::new()));
 
     let mut reconnect_attempt: u32 = 0;
 
@@ -100,7 +121,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
                 &config.room_secret,
                 &config.worker_id,
             ) => res,
-            _ = tokio::signal::ctrl_c() => {
+            _ = wait_for_shutdown() => {
                 info!("Shutdown signal received before connection; exiting cleanly");
                 return Ok(());
             }
@@ -118,7 +139,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
                 warn!(error = %err, delay_ms = delay.as_millis() as u64, "Connection failed; backing off");
                 tokio::select! {
                     _ = tokio::time::sleep(delay) => continue,
-                    _ = tokio::signal::ctrl_c() => {
+                    _ = wait_for_shutdown() => {
                         info!("Shutdown signal received during backoff; exiting");
                         return Ok(());
                     }
@@ -191,7 +212,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
         let mut should_exit = false;
         loop {
             tokio::select! {
-                _ = tokio::signal::ctrl_c() => {
+                _ = wait_for_shutdown() => {
                     info!("Shutdown signal received; terminating active tasks and exiting");
                     let map = cancel_map.lock().await;
                     for (_tid, (_jid, tx)) in map.iter() {
@@ -285,7 +306,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
         warn!(delay_ms = delay.as_millis() as u64, "Disconnected; scheduling reconnect");
         tokio::select! {
             _ = tokio::time::sleep(delay) => {}
-            _ = tokio::signal::ctrl_c() => {
+            _ = wait_for_shutdown() => {
                 info!("Shutdown signal received during reconnect wait; exiting");
                 return Ok(());
             }
@@ -300,7 +321,7 @@ fn spawn_task_execution(
     resource_guard: Arc<LocalResourceGuard>,
     artifact_client: ArtifactClient,
     out_tx: mpsc::UnboundedSender<Vec<u8>>,
-    cancel_map: Arc<Mutex<HashMap<String, (String, watch::Sender<bool>)>>>,
+    cancel_map: CancelMap,
 ) {
     tokio::spawn(async move {
         let manifest = assign.manifest;
@@ -535,7 +556,7 @@ fn spawn_task_execution(
 
 async fn cleanup_task(
     resource_guard: &LocalResourceGuard,
-    cancel_map: &Mutex<HashMap<String, (String, watch::Sender<bool>)>>,
+    cancel_map: &CancelMap,
     task_id: &str,
     task_dir: &std::path::Path,
 ) {

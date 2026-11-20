@@ -49,6 +49,10 @@ export async function POST(req: NextRequest, context: { params: { path: string[]
   return proxy(req, context.params);
 }
 
+export async function PUT(req: NextRequest, context: { params: { path: string[] } }) {
+  return proxy(req, context.params);
+}
+
 export async function DELETE(req: NextRequest, context: { params: { path: string[] } }) {
   return proxy(req, context.params);
 }

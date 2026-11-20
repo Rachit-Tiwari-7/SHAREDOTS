@@ -88,6 +88,7 @@ impl ArtifactClient {
             .create(true)
             .write(true)
             .read(true)
+            .truncate(false)
             .open(&part_path)?;
 
         if total == 0 {

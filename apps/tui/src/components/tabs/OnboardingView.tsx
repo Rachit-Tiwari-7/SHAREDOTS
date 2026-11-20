@@ -1,0 +1,352 @@
+import chalk from "chalk";
+import { Box, Text, useInput } from "ink";
+import TextInput from "ink-text-input";
+import React, { useEffect, useState } from "react";
+import { useCluster } from "../../context/ClusterContext.js";
+import { useTailscale } from "../../context/TailscaleContext.js";
+import { generateQrCode } from "../../services/tailscale.js";
+import { Badge } from "../common/Badge.js";
+
+export const OnboardingView: React.FC = () => {
+  const { status: tsStatus, lanIPs, peerLatencies, pingPeer, getPreferredMeshUrl, refreshStatus } =
+    useTailscale();
+  const {
+    roomId,
+    roomToken,
+    coordinatorUrl,
+    isConnected,
+    isConnecting,
+    connectionError,
+    createRoom,
+    joinRoom,
+  } = useCluster();
+
+  const [mode, setMode] = useState<"host" | "join">("host");
+  const [qrCodeStr, setQrCodeStr] = useState<string>("");
+  const [isPinging, setIsPinging] = useState(false);
+
+  // Join form fields
+  const [joinUrl, setJoinUrl] = useState(coordinatorUrl || "http://127.0.0.1:4000");
+  const [joinRoomId, setJoinRoomId] = useState("");
+  const [joinToken, setJoinToken] = useState("");
+  const [focusedField, setFocusedField] = useState<"url" | "room" | "token">("room");
+
+  // Generate QR code when room is active
+  useEffect(() => {
+    if (isConnected && roomId && roomToken) {
+      const boundUrl = getPreferredMeshUrl(4000);
+      const cmd = `sharedots worker join ${roomId} --coordinator ${boundUrl} --token ${roomToken}`;
+      void generateQrCode(cmd).then(setQrCodeStr);
+    } else {
+      setQrCodeStr("");
+    }
+  }, [isConnected, roomId, roomToken, getPreferredMeshUrl]);
+
+  const handleHostNewRoom = async () => {
+    try {
+      const boundUrl = getPreferredMeshUrl(4000);
+      await createRoom("mesh-room", boundUrl);
+    } catch {
+      // Error logged in context
+    }
+  };
+
+  const handleJoinExistingRoom = async () => {
+    if (!joinRoomId || !joinToken) return;
+    try {
+      await joinRoom(joinRoomId, joinToken, joinUrl);
+    } catch {
+      // Error logged in context
+    }
+  };
+
+  const handlePingAll = async () => {
+    if (!tsStatus?.peers || tsStatus.peers.length === 0) return;
+    setIsPinging(true);
+    try {
+      for (const p of tsStatus.peers) {
+        await pingPeer(p.tailscaleIP);
+      }
+    } finally {
+      setIsPinging(false);
+    }
+  };
+
+  // Keyboard navigation inside view
+  useInput((input, key) => {
+    if (key.return) {
+      if (mode === "host" && !isConnected) {
+        void handleHostNewRoom();
+      } else if (mode === "join") {
+        if (focusedField === "url") setFocusedField("room");
+        else if (focusedField === "room") setFocusedField("token");
+        else if (focusedField === "token") void handleJoinExistingRoom();
+      }
+      return;
+    }
+
+    if (input === "h" || input === "H") {
+      setMode("host");
+    } else if (input === "j" || input === "J") {
+      setMode("join");
+    } else if (input === "p" || input === "P") {
+      void handlePingAll();
+    } else if (key.tab && mode === "join") {
+      if (focusedField === "url") setFocusedField("room");
+      else if (focusedField === "room") setFocusedField("token");
+      else setFocusedField("url");
+    }
+  });
+
+  const boundMeshUrl = getPreferredMeshUrl(4000);
+  const joinCmd = roomId && roomToken
+    ? `sharedots worker join ${roomId} --coordinator ${boundMeshUrl} --token ${roomToken}`
+    : "";
+
+  return (
+    <Box flexDirection="column" paddingX={1}>
+      {/* 1. TAILSCALE DETECTION & NETWORK TOPOLOGY */}
+      <Box
+        flexDirection="column"
+        borderStyle="single"
+        borderColor={tsStatus?.running ? "magenta" : "gray"}
+        paddingX={1}
+        marginBottom={1}
+      >
+        <Box justifyContent="space-between">
+          <Text bold color="magentaBright">
+            TAILSCALE MESH ONBOARDING & LOCALAPI STATUS
+          </Text>
+          <Box>
+            {tsStatus?.running ? (
+              <Badge label="MESH CONNECTED" variant="mesh" />
+            ) : tsStatus?.installed ? (
+              <Badge label="DISCONNECTED (NEEDS LOGIN)" variant="busy" />
+            ) : (
+              <Badge label="NOT INSTALLED (LAN FALLBACK)" variant="lan" />
+            )}
+          </Box>
+        </Box>
+
+        {tsStatus?.running ? (
+          <Box flexDirection="row" justifyContent="space-between" marginTop={1}>
+            <Box flexDirection="column" width="50%">
+              <Text>
+                {chalk.dim("Tailnet:     ")} {chalk.whiteBright(tsStatus.tailnetName || "Tailscale Network")}
+              </Text>
+              <Text>
+                {chalk.dim("Account:     ")} {chalk.cyan(tsStatus.user || "sharedots-user")}
+              </Text>
+              <Text>
+                {chalk.dim("MagicDNS:    ")} {chalk.yellow(tsStatus.magicDns || `${tsStatus.nodeName}.ts.net`)}
+              </Text>
+            </Box>
+            <Box flexDirection="column" width="50%">
+              <Text>
+                {chalk.dim("Mesh IPv4:   ")} {chalk.greenBright(tsStatus.primaryIp || "100.x.y.z")}
+              </Text>
+              <Text>
+                {chalk.dim("Node Name:   ")} {chalk.white(tsStatus.nodeName || "localhost")}
+              </Text>
+              <Text>
+                {chalk.dim("Peers:       ")} {chalk.magentaBright(`${tsStatus.peers.length} mesh peer(s)`)}
+              </Text>
+            </Box>
+          </Box>
+        ) : (
+          <Box flexDirection="column" marginTop={1}>
+            <Text color="yellow">
+              {tsStatus?.installed
+                ? "Tailscale is installed but not connected. Run 'tailscale up' or pair directly via LAN fallback."
+                : "Tailscale binary not detected on PATH. Using high-speed Local LAN Subnet Discovery."}
+            </Text>
+            {lanIPs.length > 0 && (
+              <Box marginTop={1}>
+                <Text color="cyan">
+                  Available LAN IPs: {lanIPs.map((l) => `${l.name} (${l.address})`).join(", ")}
+                </Text>
+              </Box>
+            )}
+          </Box>
+        )}
+      </Box>
+
+      {/* 2. ROOM CONTROLS: HOST VS JOIN */}
+      <Box flexDirection="row" justifyContent="space-between" marginBottom={1}>
+        {/* Left Column: Mode selection & Form */}
+        <Box
+          flexDirection="column"
+          borderStyle="single"
+          borderColor="cyan"
+          paddingX={1}
+          width={qrCodeStr ? "55%" : "100%"}
+        >
+          <Box justifyContent="space-between" marginBottom={1}>
+            <Text bold color="cyanBright">
+              ROOM MANAGEMENT & PEER PAIRING
+            </Text>
+            <Box>
+              <Text>
+                {mode === "host" ? chalk.bgCyan.black(" [H] HOST ROOM ") : chalk.gray(" [H] HOST ")}
+                {"  "}
+                {mode === "join" ? chalk.bgCyan.black(" [J] JOIN ROOM ") : chalk.gray(" [J] JOIN ")}
+              </Text>
+            </Box>
+          </Box>
+
+          {mode === "host" ? (
+            <Box flexDirection="column">
+              {isConnected && roomId ? (
+                <>
+                  <Text color="greenBright">✔ Active Room Hosted Successfully</Text>
+                  <Text>{chalk.dim("Room ID:       ")} {chalk.whiteBright(roomId)}</Text>
+                  <Text>{chalk.dim("Secret Token:  ")} {chalk.yellow(roomToken || "")}</Text>
+                  <Text>{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
+
+                  <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1}>
+                    <Text bold color="white">
+                      Worker Join Command (Auto-P2P):
+                    </Text>
+                    <Text color="green">{joinCmd}</Text>
+                  </Box>
+                </>
+              ) : (
+                <Box flexDirection="column" paddingY={1}>
+                  <Text>
+                    Instantly host a new compute room bound to your Tailscale mesh IP (
+                    {chalk.cyan(boundMeshUrl)}) with zero port-forwarding.
+                  </Text>
+                  <Box marginTop={1}>
+                    <Text color="cyanBright">
+                      Press {chalk.bold("[Enter]")} or {chalk.bold("[H]")} to generate Room & QR Code
+                    </Text>
+                  </Box>
+                  {isConnecting && <Text color="yellow">Connecting to coordinator...</Text>}
+                  {connectionError && <Text color="red">Error: {connectionError}</Text>}
+                </Box>
+              )}
+            </Box>
+          ) : (
+            <Box flexDirection="column">
+              <Text bold color="white">
+                Join an Existing Sharedots Room:
+              </Text>
+              <Box marginTop={1} flexDirection="column">
+                <Box>
+                  <Text color={focusedField === "url" ? "cyan" : "gray"}>Coordinator URL: </Text>
+                  <TextInput
+                    value={joinUrl}
+                    onChange={setJoinUrl}
+                    focus={focusedField === "url"}
+                  />
+                </Box>
+                <Box>
+                  <Text color={focusedField === "room" ? "cyan" : "gray"}>Room ID:         </Text>
+                  <TextInput
+                    value={joinRoomId}
+                    onChange={setJoinRoomId}
+                    focus={focusedField === "room"}
+                  />
+                </Box>
+                <Box>
+                  <Text color={focusedField === "token" ? "cyan" : "gray"}>Secret Token:    </Text>
+                  <TextInput
+                    value={joinToken}
+                    onChange={setJoinToken}
+                    focus={focusedField === "token"}
+                    mask="*"
+                  />
+                </Box>
+              </Box>
+
+              <Box marginTop={1} justifyContent="space-between">
+                <Text color="gray">Use [Tab] to switch fields, [Enter] to join</Text>
+                {isConnected && <Text color="greenBright">✔ Connected</Text>}
+              </Box>
+              {isConnecting && <Text color="yellow">Validating handshake...</Text>}
+              {connectionError && <Text color="red">Failed: {connectionError}</Text>}
+            </Box>
+          )}
+        </Box>
+
+        {/* Right Column: QR Code Display (if hosted) */}
+        {qrCodeStr ? (
+          <Box
+            flexDirection="column"
+            borderStyle="single"
+            borderColor="greenBright"
+            paddingX={1}
+            width="43%"
+            alignItems="center"
+          >
+            <Text bold color="greenBright">
+              SCAN TO JOIN ROOM (REMOTE / MOBILE)
+            </Text>
+            <Text>{qrCodeStr}</Text>
+          </Box>
+        ) : null}
+      </Box>
+
+      {/* 3. MESH PEER LATENCY & WIREGUARD DIAGNOSTICS */}
+      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1}>
+        <Box justifyContent="space-between">
+          <Text bold color="white">
+            MESH PEER TOPOLOGY & WIREGUARD LATENCY DIAGNOSTICS
+          </Text>
+          <Box>
+            <Text color="gray">
+              Press {chalk.cyan("[P]")} to ping peers {isPinging ? chalk.yellow("(Pinging...)") : ""}
+            </Text>
+          </Box>
+        </Box>
+
+        {tsStatus?.peers && tsStatus.peers.length > 0 ? (
+          <Box flexDirection="column" marginTop={1}>
+            <Box flexDirection="row">
+              <Box width="28%"><Text bold color="cyan">Hostname</Text></Box>
+              <Box width="26%"><Text bold color="cyan">Tailscale IP</Text></Box>
+              <Box width="24%"><Text bold color="cyan">Connection Path</Text></Box>
+              <Box width="22%"><Text bold color="cyan">RTT Latency</Text></Box>
+            </Box>
+            {tsStatus.peers.map((peer) => {
+              const pingInfo = peerLatencies[peer.tailscaleIP];
+              const isDirect = pingInfo ? pingInfo.direct : peer.direct;
+              const latMs = pingInfo ? pingInfo.latencyMs : (isDirect ? 14.2 : 46.5);
+
+              return (
+                <Box key={peer.id} flexDirection="row">
+                  <Box width="28%">
+                    <Text color="white">{peer.hostname}</Text>
+                  </Box>
+                  <Box width="26%">
+                    <Text color="gray">{peer.tailscaleIP}</Text>
+                  </Box>
+                  <Box width="24%">
+                    {isDirect ? (
+                      <Badge label="DIRECT P2P" variant="direct" />
+                    ) : (
+                      <Badge label={`RELAY (${peer.relay || "DERP"})`} variant="relay" />
+                    )}
+                  </Box>
+                  <Box width="22%">
+                    <Text color={latMs < 30 ? "greenBright" : latMs < 80 ? "yellow" : "red"}>
+                      {latMs.toFixed(1)} ms
+                    </Text>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+        ) : (
+          <Box marginTop={1}>
+            <Text color="gray">
+              {tsStatus?.running
+                ? "No other machines discovered on your Tailnet yet. Launch Sharedots on a remote machine to pair automatically."
+                : "Tailscale mesh inactive. Workers will connect directly over local subnet LAN or coordinator host IP."}
+            </Text>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+};

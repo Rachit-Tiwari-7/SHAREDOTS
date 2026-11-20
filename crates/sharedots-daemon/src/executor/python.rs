@@ -21,14 +21,24 @@ impl PythonExecutor {
         manifest: &TaskManifest,
         mut ctx: TaskRunContext,
     ) -> Result<ExecutionOutput, ExecutorError> {
-        let script_path = ctx.input_dir.join(&manifest.entrypoint);
-        if !script_path.exists() {
+        let script_raw = ctx.input_dir.join(&manifest.entrypoint);
+        if !script_raw.exists() {
             return Err(ExecutorError::ExecutionFailed(format!(
                 "entrypoint script '{}' not found in task input dir '{}'",
                 manifest.entrypoint,
                 ctx.input_dir.display()
             )));
         }
+
+        let script_path = std::fs::canonicalize(&script_raw).unwrap_or(script_raw);
+        let script_path = {
+            let s = script_path.to_string_lossy();
+            if let Some(stripped) = s.strip_prefix(r"\\?\") {
+                PathBuf::from(stripped)
+            } else {
+                script_path
+            }
+        };
 
         let meta_path = write_task_metadata(manifest, &ctx)
             .map_err(|e| ExecutorError::ExecutionFailed(format!("failed to write task meta: {e}")))?;
