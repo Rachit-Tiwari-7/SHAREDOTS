@@ -53,47 +53,51 @@
 
 ```mermaid
 flowchart LR
-    subgraph IN["🖥️ Your Machines"]
-        direction TB
-        DEV["Developer\nSDK · CLI · TUI"]
-        PY["Python\n@client.remote"]
-    end
+    subgraph CLUSTER["🌐 SHAREDOTS DISTRIBUTED COMPUTE NETWORK"]
+        direction LR
 
-    subgraph COORD["🧭 Coordinator  :4000"]
-        direction TB
-        SCH["⚖️ Resource Scheduler\nfilter · score · reserve"]
-        JM["📋 Job Manager\npartition · retry · aggregate"]
-        AS["📦 Artifact Store\nSHA-256 · Range resume · TTL"]
-        DB[("🗄️ SQLite")]
-        SCH --> JM --> AS --> DB
-    end
+        subgraph CLIENTS["🖥️ Client Environment"]
+            direction TB
+            DEV["Developer\nSDK · CLI · TUI"]
+            PY["Python\n@client.remote"]
+            DASH["📊 Dashboard :3000\nNext.js + Recharts"]
+        end
 
-    subgraph DASH["📊 Dashboard  :3000"]
-        UI["Next.js + Recharts\nLive Observability"]
-    end
+        subgraph COORD["🧭 Coordinator Control Plane (:4000)"]
+            direction TB
+            SCH["⚖️ Resource Scheduler\nfilter · score · reserve"]
+            JM["📋 Job Manager\npartition · retry · aggregate"]
+            AS["📦 Artifact Store\nSHA-256 · Range resume · TTL"]
+            DB[("🗄️ SQLite\nState Store")]
+            SCH --> JM --> AS --> DB
+        end
 
-    subgraph W1["⚙️ Worker 1"]
-        direction TB
-        HW1["sysinfo · GPU probe"] --> G1["Resource Guard"]
-        G1 --> E1["Python · WASM · OCI"]
-        E1 --> C1["SHA-256 LRU Cache"]
-    end
+        subgraph WORKERS["⚙️ Distributed Worker Fleet"]
+            direction TB
+            subgraph W1["⚙️ Worker 1"]
+                direction TB
+                HW1["sysinfo · GPU probe"] --> G1["Resource Guard"]
+                G1 --> E1["Python · WASM · OCI"]
+                E1 --> C1["SHA-256 LRU Cache"]
+            end
 
-    subgraph W2["⚙️ Worker 2"]
-        direction TB
-        HW2["sysinfo · GPU probe"] --> G2["Resource Guard"]
-        G2 --> E2["Python · WASM · OCI"]
-        E2 --> C2["SHA-256 LRU Cache"]
-    end
+            subgraph W2["⚙️ Worker 2"]
+                direction TB
+                HW2["sysinfo · GPU probe"] --> G2["Resource Guard"]
+                G2 --> E2["Python · WASM · OCI"]
+                E2 --> C2["SHA-256 LRU Cache"]
+            end
 
-    subgraph WN["⚙️ Worker N"]
-        WN1["Any OS · Rust stable"]
-    end
+            subgraph WN["⚙️ Worker N"]
+                WN1["Any OS · Rust stable"]
+            end
+        end
 
-    DEV & PY -->|"HTTP REST\nHMAC-SHA256"| COORD
-    COORD -->|"Binary MsgPack WS\n≤ 256 KB frames"| W1 & W2 & WN
-    COORD -->|"Chunked HTTP\nArtifact plane"| C1 & C2
-    DASH -->|"REST polling"| COORD
+        DEV & PY -->|"HTTP REST\nHMAC-SHA256"| COORD
+        DASH -->|"REST polling"| COORD
+        COORD -->|"Binary MsgPack WS\n≤ 256 KB frames"| W1 & W2 & WN
+        COORD -->|"Chunked HTTP\nArtifact plane"| C1 & C2
+    end
 ```
 
 <br/>
@@ -102,12 +106,19 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    actor Dev as 👨‍💻 Developer
-    participant SDK as TypeScript / Python SDK
-    participant Coord as 🧭 Coordinator
-    participant Sched as ⚖️ Scheduler
-    participant Worker as ⚙️ Rust Daemon
-    participant Exec as 🐍 Executor
+    autonumber
+    box "Client Layer"
+        actor Dev as 👨‍💻 Developer
+        participant SDK as TypeScript / Python SDK
+    end
+    box "Coordinator Plane"
+        participant Coord as 🧭 Coordinator
+        participant Sched as ⚖️ Scheduler
+    end
+    box "Worker Fleet"
+        participant Worker as ⚙️ Rust Daemon
+        participant Exec as 🐍 Executor
+    end
 
     Dev->>SDK: submit(jobSpec) or @remote(fn)(args)
     SDK->>Coord: POST /rooms/:id/jobs (HMAC-SHA256)
@@ -130,69 +141,79 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-    subgraph CLIENT["🖥️  Client Layer"]
-        direction LR
-        SDK["<b>TypeScript SDK</b><br/>sharedots npm"]
-        PYSDK["<b>Python SDK</b><br/>@client.remote · .map()"]
-        CLI["<b>CLI</b><br/>sharedots"]
-        TUI["<b>Terminal UI</b><br/>Ink v5 · Tailscale"]
-    end
-
-    subgraph COORD["🧭  Coordinator  ·  Node.js  ·  :4000"]
+    subgraph NETWORK["🌐 SHAREDOTS MULTI-NODE TOPOLOGY & DATA PLANE"]
         direction TB
-        RM["🏠 Room Manager<br/>rooms · secrets · membership"]
-        WR["📡 Worker Registry<br/>capabilities · heartbeats · health"]
-        SCH["⚖️ Resource Scheduler<br/>filter → score → reservation ledger"]
-        JM["📋 Job & Task Manager<br/>partition · retry · recovery · .npy aggregate"]
-        AS["📦 Artifact Store<br/>chunked HTTP · Range resume · SHA-256 · TTL"]
-        DB[("🗄️ SQLite<br/>better-sqlite3<br/>persistent state")]
 
-        RM --> WR --> SCH --> JM --> AS --> DB
-    end
-
-    subgraph DASH["📊  Dashboard  ·  Next.js  ·  :3000"]
-        UI["React + Tailwind + Recharts<br/>Live Observability Console"]
-    end
-
-    subgraph W1["⚙️  Worker Daemon — Machine 1"]
-        direction TB
-        HW1["🔍 Hardware Discovery<br/>sysinfo · nvidia-smi · Python probe"]
-        GD1["🛡️ Resource Guard<br/>CPU · RAM · GPU limits"]
-        CA1["💾 Artifact Cache<br/>SHA-256 · LRU · --cache-max-mb"]
-        subgraph EX1["Pluggable Executors"]
+        subgraph CLIENT["🖥️ Client Environment (Local Host / Remote Dev)"]
             direction LR
-            P1["🐍 Python"] --- W1W["🧊 WASM"] --- O1["🐳 OCI"]
+            SDK["<b>TypeScript SDK</b><br/>sharedots npm"]
+            PYSDK["<b>Python SDK</b><br/>@client.remote · .map()"]
+            CLI["<b>CLI</b><br/>sharedots"]
+            TUI["<b>Terminal UI</b><br/>Ink v5 · Tailscale"]
         end
-        HW1 --> GD1 --> EX1
-        CA1 --> EX1
-    end
 
-    subgraph W2["⚙️  Worker Daemon — Machine 2"]
-        direction TB
-        HW2["🔍 Hardware Discovery<br/>sysinfo · nvidia-smi · Python probe"]
-        GD2["🛡️ Resource Guard<br/>CPU · RAM · GPU limits"]
-        CA2["💾 Artifact Cache<br/>SHA-256 · LRU · --cache-max-mb"]
-        subgraph EX2["Pluggable Executors"]
+        subgraph CORE["🧭 Core Orchestration & Observability Plane"]
             direction LR
-            P2["🐍 Python"] --- W2W["🧊 WASM"] --- O2["🐳 OCI"]
+            subgraph COORD["🧭 Coordinator · Node.js (:4000)"]
+                direction TB
+                RM["🏠 Room Manager<br/>rooms · secrets · membership"]
+                WR["📡 Worker Registry<br/>capabilities · heartbeats · health"]
+                SCH["⚖️ Resource Scheduler<br/>filter → score → reservation ledger"]
+                JM["📋 Job & Task Manager<br/>partition · retry · recovery · .npy aggregate"]
+                AS["📦 Artifact Store<br/>chunked HTTP · Range resume · SHA-256 · TTL"]
+                DB[("🗄️ SQLite<br/>better-sqlite3<br/>persistent state")]
+
+                RM --> WR --> SCH --> JM --> AS --> DB
+            end
+
+            subgraph DASH["📊 Dashboard · Next.js (:3000)"]
+                UI["React + Tailwind + Recharts<br/>Live Observability Console"]
+            end
         end
-        HW2 --> GD2 --> EX2
-        CA2 --> EX2
+
+        subgraph FLEET["⚙️ Distributed Worker Fleet (Physical / Virtual Hosts)"]
+            direction LR
+            subgraph W1["⚙️ Worker Daemon — Machine 1"]
+                direction TB
+                HW1["🔍 Hardware Discovery<br/>sysinfo · nvidia-smi · Python probe"]
+                GD1["🛡️ Resource Guard<br/>CPU · RAM · GPU limits"]
+                CA1["💾 Artifact Cache<br/>SHA-256 · LRU · --cache-max-mb"]
+                subgraph EX1["Pluggable Executors"]
+                    direction LR
+                    P1["🐍 Python"] --- W1W["🧊 WASM"] --- O1["🐳 OCI"]
+                end
+                HW1 --> GD1 --> EX1
+                CA1 --> EX1
+            end
+
+            subgraph W2["⚙️ Worker Daemon — Machine 2"]
+                direction TB
+                HW2["🔍 Hardware Discovery<br/>sysinfo · nvidia-smi · Python probe"]
+                GD2["🛡️ Resource Guard<br/>CPU · RAM · GPU limits"]
+                CA2["💾 Artifact Cache<br/>SHA-256 · LRU · --cache-max-mb"]
+                subgraph EX2["Pluggable Executors"]
+                    direction LR
+                    P2["🐍 Python"] --- W2W["🧊 WASM"] --- O2["🐳 OCI"]
+                end
+                HW2 --> GD2 --> EX2
+                CA2 --> EX2
+            end
+
+            subgraph WN["⚙️ Worker Daemon — Machine N"]
+                WNX["Any OS with Rust stable<br/>GPU · ML engines 🔜"]
+            end
+        end
+
+        SDK & PYSDK & CLI & TUI -->|"HTTP REST\nHMAC-SHA256"| COORD
+        DASH -->|"REST polling"| COORD
+
+        COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| W1
+        COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| W2
+        COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| WN
+
+        COORD -->|"Chunked HTTP\nArtifact Data Plane"| CA1
+        COORD -->|"Chunked HTTP\nArtifact Data Plane"| CA2
     end
-
-    subgraph WN["⚙️  Worker Daemon — Machine N"]
-        WNX["Any OS with Rust stable<br/>GPU · ML engines 🔜"]
-    end
-
-    SDK & PYSDK & CLI & TUI -->|"HTTP REST\nHMAC-SHA256"| COORD
-    DASH -->|"REST polling"| COORD
-
-    COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| W1
-    COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| W2
-    COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| WN
-
-    COORD -->|"Chunked HTTP\nArtifact Data Plane"| CA1
-    COORD -->|"Chunked HTTP\nArtifact Data Plane"| CA2
 ```
 
 <br/>
@@ -201,19 +222,25 @@ flowchart TB
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Connecting: daemon start
-    Connecting --> Registering: WS handshake OK
-    Connecting --> Connecting: backoff + jitter retry
-    Registering --> Online: WORKER_REGISTERED ack
-    Registering --> Connecting: auth failure
-    Online --> Busy: TASK_ASSIGN\nresources reserved
-    Online --> Offline: disconnect / SIGTERM
-    Online --> Online: 5 s PING/PONG heartbeat
-    Busy --> Online: task done\nreservation released
-    Busy --> Online: retryable error\nreservation released
-    Busy --> Offline: disconnect\nCoordinator re-queues task
-    Offline --> Connecting: auto-reconnect
-    Offline --> [*]: worker leave
+    state "SHAREDOTS WORKER DAEMON LIFECYCLE" as WorkerLifecycle {
+        [*] --> Connecting: daemon start
+        Connecting --> Registering: WS handshake OK
+        Connecting --> Connecting: backoff + jitter retry
+        Registering --> Online: WORKER_REGISTERED ack
+        Registering --> Connecting: auth failure
+
+        state "Active Operational State" as ActiveState {
+            Online --> Busy: TASK_ASSIGN\nresources reserved
+            Busy --> Online: task done\nreservation released
+            Busy --> Online: retryable error\nreservation released
+            Online --> Online: 5 s PING/PONG heartbeat
+        }
+
+        Busy --> Offline: disconnect\nCoordinator re-queues task
+        Online --> Offline: disconnect / SIGTERM
+        Offline --> Connecting: auto-reconnect
+        Offline --> [*]: worker leave
+    }
 ```
 
 ---
