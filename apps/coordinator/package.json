@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@sharedots/protocol": "workspace:*",
-    "better-sqlite3": "^11.7.0",
+    "better-sqlite3": "12.11.1",
     "msgpackr": "^1.11.2",
     "pino": "^9.6.0",
     "ws": "^8.18.0",
