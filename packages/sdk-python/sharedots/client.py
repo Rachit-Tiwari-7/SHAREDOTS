@@ -27,6 +27,14 @@ class Client:
         if room_id and token:
             self.active_room = Room(self.coordinator_url, room_id, token)
 
+    def _check_render_notice(self, reason: Any) -> str:
+        if "onrender.com" in self.coordinator_url:
+            return (
+                f"\n💡 [Render Free Tier Notice] The coordinator at {self.coordinator_url} appears to be sleeping.\n"
+                "   Render's free tier spins down after 15 min of inactivity. Please give it ~30-50 seconds to wake up and retry!"
+            )
+        return ""
+
     def health(self) -> Dict[str, Any]:
         """Queries coordinator health status and protocol version."""
         url = f"{self.coordinator_url}/api/health"
@@ -35,7 +43,8 @@ class Client:
             with urllib.request.urlopen(req) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.URLError as e:
-            raise SharedotsError(f"Failed to reach coordinator at {self.coordinator_url}: {e.reason}")
+            notice = self._check_render_notice(e.reason)
+            raise SharedotsError(f"Failed to reach coordinator at {self.coordinator_url}: {e.reason}{notice}")
 
     def overview(self) -> Dict[str, Any]:
         """Queries overall cluster telemetry (total workers, cores, memory)."""
@@ -45,7 +54,8 @@ class Client:
             with urllib.request.urlopen(req) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.URLError as e:
-            raise SharedotsError(f"Failed to reach coordinator at {self.coordinator_url}: {e.reason}")
+            notice = self._check_render_notice(e.reason)
+            raise SharedotsError(f"Failed to reach coordinator at {self.coordinator_url}: {e.reason}{notice}")
 
     def create_room(self, name: Optional[str] = None) -> Room:
         """Creates a new authenticated room on the coordinator."""
