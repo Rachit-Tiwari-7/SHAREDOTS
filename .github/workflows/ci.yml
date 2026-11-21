@@ -23,8 +23,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install NumPy
-        run: python -m pip install --upgrade pip numpy
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip numpy pytest pytest-xdist
 
       - uses: dtolnay/rust-toolchain@stable
 
