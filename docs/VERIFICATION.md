@@ -14,7 +14,7 @@ Verified on `2026-11-18` on host `Rachit_ka_Lappy` (Windows `x86_64`, 12th Gen I
 | `cargo build --release --manifest-path Cargo.toml` | **PASS (0 warnings)** | Built optimized standalone daemon binary `target/release/sharedots-daemon.exe` |
 | `bash ./scripts/e2e.sh` | **PASS (exit 0)** | All 8 E2E checks passed: Coordinator startup, CLI room creation, 2 Rust workers advertising `python,wasm`, 2048×2048 matmul `np.allclose` accuracy check, real benchmark report, mid-execution SIGKILL worker-loss recovery, zero leaked reservations, and live sandboxed Wasmtime WASI job (`25ms`, verified `sum_squares(1..100) = 338350`) |
 
-## Real Benchmark Snapshot (`bench/results/2026-11-18T05-49-36-724Z-matmul-2048.json`)
+## Real Benchmark Snapshot (`scripts/bench/results/2026-11-18T05-49-36-724Z-matmul-2048.json`)
 - **Workload**: Dense `2048 × 2048` float32 matrix multiplication partitioned into 4 row blocks across 2 independent Rust worker daemons (`worker-e2e-1`, `worker-e2e-2`, each capped at `--cpu-limit 50 --memory-limit 4096`).
 - **Numerical Accuracy**: `np.allclose = true`, `shape = [2048, 2048]`, `maxAbsError = 1.068e-4`, `meanAbsError = 1.461e-6`.
 - **Single-Machine Local NumPy Baseline**: `53.94 ms`
