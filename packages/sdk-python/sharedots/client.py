@@ -134,3 +134,12 @@ class Client:
         if fn is not None:
             return decorator(fn)
         return decorator
+
+
+def connect(
+    room: str,
+    token: str,
+    coordinator: str = "http://127.0.0.1:4000",
+) -> Client:
+    """Connects directly to an existing room and returns an authenticated Client instance."""
+    return Client(coordinator=coordinator, room_id=room, token=token)
