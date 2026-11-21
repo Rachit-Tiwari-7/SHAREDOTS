@@ -9,7 +9,14 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "vitest run",
+    "test:workspace": "pnpm -r test",
+    "test:python": "pytest",
+    "test:rust": "cargo test --manifest-path Cargo.toml",
+    "test:all": "vitest run && pytest && cargo test --manifest-path Cargo.toml",
+    "test:shuffle": "vitest run --sequence.shuffle",
+    "test:shard1": "vitest run --shard=1/2",
+    "test:shard2": "vitest run --shard=2/2",
     "typecheck": "pnpm -r typecheck",
     "clean": "pnpm -r clean",
     "coordinator:dev": "pnpm --filter @sharedots/coordinator dev",
@@ -20,7 +27,7 @@
     "daemon:test": "cargo test --manifest-path Cargo.toml",
     "protocol:schema": "pnpm --filter @sharedots/protocol generate:schema",
     "protocol:fixtures": "pnpm --filter @sharedots/protocol generate:fixtures",
-    "bench": "node bench/run-matrix-bench.mjs",
+    "bench": "node scripts/bench/run-matrix-bench.mjs",
     "e2e": "bash ./scripts/e2e.sh"
   },
   "devDependencies": {
