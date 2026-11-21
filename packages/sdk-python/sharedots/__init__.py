@@ -1,6 +1,6 @@
 """Sharedots Python SDK — Universal Distributed Compute & Remote Execution."""
 
-from .client import Client
+from .client import Client, connect
 from .exceptions import (
     ArtifactError,
     AuthenticationError,
@@ -16,6 +16,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "Client",
+    "connect",
     "Room",
     "remote",
     "RemoteFunction",
