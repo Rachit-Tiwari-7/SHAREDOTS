@@ -9,6 +9,8 @@ build/
 out/
 .next/
 *.tsbuildinfo
+tsconfig.tsbuildinfo
+**/*.tsbuildinfo
 
 # Rust / Cargo
 target/
