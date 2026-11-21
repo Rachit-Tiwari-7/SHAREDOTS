@@ -1,7 +1,6 @@
 """Room client handling authenticated artifact transfer and job management."""
 
 import json
-import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 import urllib.error
