@@ -83,7 +83,7 @@ echo "[e2e] Step 1: Starting Coordinator on ${COORDINATOR_URL}..."
 HOST="127.0.0.1" \
 PORT="${E2E_PORT}" \
 SHAREDOTS_DATA_DIR="${COORD_DIR}" \
-SHAREDOTS_BENCH_DIR="${REPO_ROOT}/bench/results" \
+SHAREDOTS_BENCH_DIR="${REPO_ROOT}/scripts/bench/results" \
 SHAREDOTS_HEARTBEAT_TIMEOUT_MS="4000" \
 LOG_LEVEL="info" \
 node "${REPO_ROOT}/apps/coordinator/dist/index.js" > "${TMP_DIR}/coordinator.log" 2>&1 &
@@ -175,7 +175,7 @@ node "${REPO_ROOT}/examples/matrix-multiplication/run.mjs" \
   --token "${ROOM_SECRET}" \
   --size 2048 \
   --partitions 4 \
-  --bench-dir "${REPO_ROOT}/bench/results" \
+  --bench-dir "${REPO_ROOT}/scripts/bench/results" \
   --require-multi-worker
 
 # 5. Verify Coordinator /api/benchmarks returns real recorded benchmark

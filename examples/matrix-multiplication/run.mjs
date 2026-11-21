@@ -33,7 +33,7 @@ function parseArgs(argv) {
     token: process.env.SHAREDOTS_TOKEN ?? "",
     size: 2048,
     partitions: 0,
-    benchOutDir: resolve(repoRoot, "bench/results"),
+    benchOutDir: resolve(repoRoot, "scripts/bench/results"),
     requireMultiWorker: false,
   };
   for (let i = 0; i < argv.length; i++) {

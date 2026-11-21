@@ -21,7 +21,7 @@ export function BenchmarksPanel({ benchmarks }: Props) {
   if (benchmarks.length === 0) {
     return (
       <div className="rounded-lg border border-slate-800/90 bg-navy-900 p-8 text-center text-sm text-slate-400">
-        No real benchmark reports found in <code className="font-mono text-blue-300">bench/results/*.json</code>.
+        No real benchmark reports found in <code className="font-mono text-blue-300">scripts/bench/results/*.json</code>.
         Run <code className="font-mono text-blue-300">./scripts/e2e.sh</code> or{" "}
         <code className="font-mono text-blue-300">sharedots bench</code> to generate real measurements.
       </div>
@@ -61,7 +61,7 @@ export function BenchmarksPanel({ benchmarks }: Props) {
           Single-Machine vs. Distributed Execution (ms)
         </h2>
         <p className="mb-4 text-xs text-slate-400">
-          Loaded directly from real JSON reports in <code className="font-mono">bench/results/</code>
+          Loaded directly from real JSON reports in <code className="font-mono">scripts/bench/results/</code>
         </p>
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
