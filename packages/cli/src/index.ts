@@ -6,6 +6,7 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -394,9 +395,17 @@ async function main(): Promise<void> {
   process.exit(1);
 }
 
-const isMain =
-  process.argv[1] &&
-  resolve(process.argv[1]).toLowerCase() === resolve(fileURLToPath(import.meta.url)).toLowerCase();
+const checkIsMain = () => {
+  if (!process.argv[1]) return false;
+  const target = resolve(fileURLToPath(import.meta.url)).toLowerCase();
+  if (resolve(process.argv[1]).toLowerCase() === target) return true;
+  try {
+    if (realpathSync(process.argv[1]).toLowerCase() === target) return true;
+  } catch {}
+  return false;
+};
+
+const isMain = checkIsMain();
 
 if (isMain) {
   main().catch((err) => {
