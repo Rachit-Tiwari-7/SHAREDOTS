@@ -378,7 +378,7 @@ async function main(): Promise<void> {
 
   if (group === "bench") {
     const repoRoot = resolve(__dirname, "../../..");
-    const benchScript = join(repoRoot, "bench", "run-matrix-bench.mjs");
+    const benchScript = join(repoRoot, "scripts", "bench", "run-matrix-bench.mjs");
     if (!existsSync(benchScript)) {
       console.error(`Benchmark script not found at ${benchScript}`);
       process.exit(1);

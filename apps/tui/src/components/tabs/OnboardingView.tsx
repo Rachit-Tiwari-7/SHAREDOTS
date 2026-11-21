@@ -8,7 +8,7 @@ import { generateQrCode } from "../../services/tailscale.js";
 import { Badge } from "../common/Badge.js";
 
 export const OnboardingView: React.FC = () => {
-  const { status: tsStatus, lanIPs, peerLatencies, pingPeer, getPreferredMeshUrl, refreshStatus } =
+  const { status: tsStatus, lanIPs, peerLatencies, pingPeer, getPreferredMeshUrl } =
     useTailscale();
   const {
     roomId,
