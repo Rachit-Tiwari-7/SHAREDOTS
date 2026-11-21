@@ -162,6 +162,29 @@ export class CoordinatorServer {
     const pathname = url.pathname;
 
     try {
+      // Root info endpoint (GET or HEAD on /)
+      if ((method === "GET" || method === "HEAD") && pathname === "/") {
+        if (method === "HEAD") {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end();
+          return;
+        }
+        return sendJson(res, 200, {
+          name: "Sharedots Cluster Coordinator",
+          version: "0.1.0",
+          status: "online",
+          docs: "https://github.com/Rachit-Tiwari-7/SHAREDOTS",
+          endpoints: {
+            health: "/api/health",
+            overview: "/api/overview",
+            rooms: "/api/rooms",
+            jobs: "/api/jobs",
+            benchmarks: "/api/benchmarks",
+          },
+          ts: Date.now(),
+        });
+      }
+
       // Health (always public, supports GET and HEAD for UptimeRobot / pingers)
       if ((method === "GET" || method === "HEAD") && pathname === "/api/health") {
         if (method === "HEAD") {
