@@ -44,7 +44,7 @@ export class CoordinatorServer {
   constructor(options: CoordinatorOptions = {}) {
     const dataDir = resolve(options.dataDir ?? ".sharedots/coordinator");
     const dbPath = options.dbPath ?? join(dataDir, "coordinator.db");
-    this.benchResultsDir = resolve(options.benchResultsDir ?? "bench/results");
+    this.benchResultsDir = resolve(options.benchResultsDir ?? "scripts/bench/results");
     this.apiKey = options.apiKey?.trim() || undefined;
 
     this.logger =
@@ -421,7 +421,7 @@ export class CoordinatorServer {
         }
       }
 
-      // Benchmarks (reads real JSON benchmark reports from bench/results/*.json)
+      // Benchmarks (reads real JSON benchmark reports from scripts/bench/results/*.json)
       if (method === "GET" && pathname === "/api/benchmarks") {
         const results: unknown[] = [];
         if (existsSync(this.benchResultsDir)) {
