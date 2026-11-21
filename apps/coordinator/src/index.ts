@@ -3,7 +3,7 @@ import { CoordinatorServer } from "./server.js";
 const host = process.env.HOST ?? process.env.SHAREDOTS_HOST ?? "0.0.0.0";
 const port = Number.parseInt(process.env.PORT ?? "4000", 10);
 const dataDir = process.env.SHAREDOTS_DATA_DIR ?? ".sharedots/coordinator";
-const benchResultsDir = process.env.SHAREDOTS_BENCH_DIR ?? "bench/results";
+const benchResultsDir = process.env.SHAREDOTS_BENCH_DIR ?? "scripts/bench/results";
 const heartbeatTimeoutMs = Number.parseInt(
   process.env.SHAREDOTS_HEARTBEAT_TIMEOUT_MS ?? "15000",
   10,
