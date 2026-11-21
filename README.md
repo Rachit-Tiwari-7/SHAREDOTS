@@ -126,6 +126,77 @@ sequenceDiagram
 
 <br/>
 
+### Cluster Topology
+
+```mermaid
+flowchart TB
+    subgraph CLIENT["🖥️  Client Layer"]
+        direction LR
+        SDK["<b>TypeScript SDK</b><br/>sharedots npm"]
+        PYSDK["<b>Python SDK</b><br/>@client.remote · .map()"]
+        CLI["<b>CLI</b><br/>sharedots"]
+        TUI["<b>Terminal UI</b><br/>Ink v5 · Tailscale"]
+    end
+
+    subgraph COORD["🧭  Coordinator  ·  Node.js  ·  :4000"]
+        direction TB
+        RM["🏠 Room Manager<br/>rooms · secrets · membership"]
+        WR["📡 Worker Registry<br/>capabilities · heartbeats · health"]
+        SCH["⚖️ Resource Scheduler<br/>filter → score → reservation ledger"]
+        JM["📋 Job & Task Manager<br/>partition · retry · recovery · .npy aggregate"]
+        AS["📦 Artifact Store<br/>chunked HTTP · Range resume · SHA-256 · TTL"]
+        DB[("🗄️ SQLite<br/>better-sqlite3<br/>persistent state")]
+
+        RM --> WR --> SCH --> JM --> AS --> DB
+    end
+
+    subgraph DASH["📊  Dashboard  ·  Next.js  ·  :3000"]
+        UI["React + Tailwind + Recharts<br/>Live Observability Console"]
+    end
+
+    subgraph W1["⚙️  Worker Daemon — Machine 1"]
+        direction TB
+        HW1["🔍 Hardware Discovery<br/>sysinfo · nvidia-smi · Python probe"]
+        GD1["🛡️ Resource Guard<br/>CPU · RAM · GPU limits"]
+        CA1["💾 Artifact Cache<br/>SHA-256 · LRU · --cache-max-mb"]
+        subgraph EX1["Pluggable Executors"]
+            direction LR
+            P1["🐍 Python"] --- W1W["🧊 WASM"] --- O1["🐳 OCI"]
+        end
+        HW1 --> GD1 --> EX1
+        CA1 --> EX1
+    end
+
+    subgraph W2["⚙️  Worker Daemon — Machine 2"]
+        direction TB
+        HW2["🔍 Hardware Discovery<br/>sysinfo · nvidia-smi · Python probe"]
+        GD2["🛡️ Resource Guard<br/>CPU · RAM · GPU limits"]
+        CA2["💾 Artifact Cache<br/>SHA-256 · LRU · --cache-max-mb"]
+        subgraph EX2["Pluggable Executors"]
+            direction LR
+            P2["🐍 Python"] --- W2W["🧊 WASM"] --- O2["🐳 OCI"]
+        end
+        HW2 --> GD2 --> EX2
+        CA2 --> EX2
+    end
+
+    subgraph WN["⚙️  Worker Daemon — Machine N"]
+        WNX["Any OS with Rust stable<br/>GPU · ML engines 🔜"]
+    end
+
+    SDK & PYSDK & CLI & TUI -->|"HTTP REST\nHMAC-SHA256"| COORD
+    DASH -->|"REST polling"| COORD
+
+    COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| W1
+    COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| W2
+    COORD -->|"Binary MsgPack WS\nControl Plane ≤ 256 KB"| WN
+
+    COORD -->|"Chunked HTTP\nArtifact Data Plane"| CA1
+    COORD -->|"Chunked HTTP\nArtifact Data Plane"| CA2
+```
+
+<br/>
+
 ### Worker Lifecycle
 
 ```mermaid
