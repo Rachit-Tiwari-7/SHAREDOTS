@@ -240,7 +240,10 @@ export const ClusterProvider: React.FC<{
 
         return { roomId: room.roomId, token: room.secret };
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
+        let msg = err instanceof Error ? err.message : String(err);
+        if (targetUrl.includes("onrender.com")) {
+          msg += " (Note: Render free tier spins down on inactivity. Waking up container, please retry in ~30s...)";
+        }
         setConnectionError(msg);
         addLog({
           source: "coordinator",

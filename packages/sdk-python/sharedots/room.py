@@ -46,7 +46,13 @@ class Room:
                 raise AuthenticationError(f"Authentication failed for room {self.room_id}: {err_body}")
             raise SharedotsError(f"HTTP {e.code} for {req.get_full_url()}: {err_body}")
         except urllib.error.URLError as e:
-            raise SharedotsError(f"Failed to reach coordinator at {self.coordinator_url}: {e.reason}")
+            notice = ""
+            if "onrender.com" in self.coordinator_url:
+                notice = (
+                    f"\n💡 [Render Free Tier Notice] The coordinator at {self.coordinator_url} appears to be sleeping.\n"
+                    "   Render's free tier spins down after 15 min of inactivity. Please give it ~30-50 seconds to wake up and retry!"
+                )
+            raise SharedotsError(f"Failed to reach coordinator at {self.coordinator_url}: {e.reason}{notice}")
 
     def upload_artifact(
         self,
