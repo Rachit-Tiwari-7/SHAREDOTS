@@ -4,7 +4,8 @@
   "private": true,
   "description": "Sharedots Python SDK & Remote Function Execution",
   "scripts": {
-    "test": "node -e \"const { spawnSync } = require('child_process'); process.exit(spawnSync('python', ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py'], { stdio: 'inherit', env: { ...process.env, PYTHONPATH: '.' } }).status ?? 0)\"",
+    "test": "pytest -o pythonpath=.",
+    "test:parallel": "pytest -o pythonpath=. -n auto",
     "build": "python -c \"print('Python SDK ready')\"",
     "typecheck": "python -c \"print('Python syntax check ok')\""
   }

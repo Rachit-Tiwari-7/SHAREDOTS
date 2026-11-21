@@ -1,9 +1,8 @@
 """Remote function decorator and distributed task dispatch abstractions."""
 
-import functools
 import inspect
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Union
+from typing import Any, Callable, Iterable, List, Optional, Union
 
 try:
     import cloudpickle as serializer

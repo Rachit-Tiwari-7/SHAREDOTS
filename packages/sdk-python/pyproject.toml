@@ -21,7 +21,13 @@ dev = [
     "cloudpickle>=3.0.0",
     "numpy>=1.24.0",
     "pytest>=7.0.0",
+    "pytest-xdist>=3.5.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--import-mode=importlib -ra -q"
 
 [project.scripts]
 sharedots-runner = "sharedots.runner:main"
