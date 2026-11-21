@@ -16,9 +16,9 @@ export const JobStudioView: React.FC = () => {
   const { isConnected, submitJob, activeJobs, workers } = useCluster();
 
   const [selectedPresetIdx, setSelectedPresetIdx] = useState<number>(0);
-  const [matrixSize, setMatrixSize] = useState<number>(1000);
+  const [matrixSize] = useState<number>(1000);
   const [partitions, setPartitions] = useState<number>(4);
-  const [trials, setTrials] = useState<number>(10000);
+  const [trials] = useState<number>(10000);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
 
