@@ -146,7 +146,7 @@ export class CoordinatorServer {
   private async handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
     // Permissive CORS for local Next.js dashboard & SDK usage
     res.setHeader("access-control-allow-origin", "*");
-    res.setHeader("access-control-allow-methods", "GET,POST,PUT,DELETE,OPTIONS");
+    res.setHeader("access-control-allow-methods", "GET,HEAD,POST,PUT,DELETE,OPTIONS");
     res.setHeader(
       "access-control-allow-headers",
       "content-type,authorization,x-sharedots-api-key,x-sharedots-room,x-sharedots-ts,x-sharedots-sig,x-chunk-sha256,x-sha256,range",
@@ -162,8 +162,13 @@ export class CoordinatorServer {
     const pathname = url.pathname;
 
     try {
-      // Health (always public)
-      if (method === "GET" && pathname === "/api/health") {
+      // Health (always public, supports GET and HEAD for UptimeRobot / pingers)
+      if ((method === "GET" || method === "HEAD") && pathname === "/api/health") {
+        if (method === "HEAD") {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end();
+          return;
+        }
         return sendJson(res, 200, {
           status: "ok",
           protocolVersion: 1,
