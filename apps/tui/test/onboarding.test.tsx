@@ -97,11 +97,13 @@ describe("OnboardingView Component", () => {
     expect(frame).toContain("tailscale up");
   });
 
-  it("switches to Join mode when pressing 'j'", () => {
+  it("switches to Join mode when pressing 'j'", async () => {
     const { lastFrame, stdin } = renderWithProviders(mockConnectedStatus);
+    await new Promise((r) => setTimeout(r, 50));
     expect(lastFrame()).toContain("[H] HOST ROOM");
 
     stdin.write("j");
+    await new Promise((r) => setTimeout(r, 50));
     const frame = lastFrame() || "";
     expect(frame).toContain("Join an Existing Sharedots Room");
     expect(frame).toContain("Coordinator URL");
