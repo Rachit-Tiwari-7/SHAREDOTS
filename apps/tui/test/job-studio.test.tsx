@@ -5,7 +5,6 @@ import { JobStudioView } from "../src/components/tabs/JobStudioView.js";
 import { ClusterProvider } from "../src/context/ClusterContext.js";
 import { LogProvider } from "../src/context/LogContext.js";
 import {
-  AVAILABLE_PRESETS,
   buildCustomPythonJobSpec,
   buildMatrixMultJobSpec,
   buildMonteCarloJobSpec,
