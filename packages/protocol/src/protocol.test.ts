@@ -10,6 +10,7 @@ import {
   verifyRequestSignature,
   verifyTaskManifestSignature,
 } from "./codec.js";
+import { decodeInviteCode, encodeInviteCode } from "./invite.js";
 import { createEnvelope, validateEnvelope } from "./messages.js";
 import { JobSpecSchema, MAX_CONTROL_FRAME_BYTES, parseMemoryBytes } from "./schemas.js";
 import { SharedotsProtocolError, type TaskManifest } from "./types.js";
@@ -159,5 +160,42 @@ describe("@sharedots/protocol", () => {
       const decoded = decodeEnvelope(bytes);
       expect(decoded).toEqual(expected);
     }
+  });
+
+  describe("Unified Invite Code", () => {
+    it("encodes and decodes invite code correctly", () => {
+      const code = encodeInviteCode("http://100.84.12.9:4000", "room_test123", "sec_token456");
+      expect(code.startsWith("sd_join_")).toBe(true);
+
+      const decoded = decodeInviteCode(code);
+      expect(decoded).toEqual({
+        coordinatorUrl: "http://100.84.12.9:4000",
+        roomId: "room_test123",
+        token: "sec_token456",
+      });
+    });
+
+    it("handles trailing slashes, surrounding whitespace and URL embedding", () => {
+      const code = encodeInviteCode("http://localhost:4000///", " room_abc ", " sec_xyz ");
+      expect(code.startsWith("sd_join_")).toBe(true);
+
+      // Embedded in URL
+      const embedded = `https://dashboard.sharedots.net/#/join?code=${code}`;
+      const decoded = decodeInviteCode(`  ${embedded}  \n`);
+      expect(decoded).toEqual({
+        coordinatorUrl: "http://localhost:4000",
+        roomId: "room_abc",
+        token: "sec_xyz",
+      });
+    });
+
+    it("returns null on malformed or invalid invite codes", () => {
+      expect(decodeInviteCode("")).toBeNull();
+      expect(decodeInviteCode("invalid_code")).toBeNull();
+      expect(decodeInviteCode("sd_join_!@#$%")).toBeNull();
+      // Valid base64 but invalid JSON structure
+      const invalidJsonB64 = Buffer.from(JSON.stringify({ c: "http://localhost:4000" })).toString("base64url");
+      expect(decodeInviteCode(`sd_join_${invalidJsonB64}`)).toBeNull();
+    });
   });
 });

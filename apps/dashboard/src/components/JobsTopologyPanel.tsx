@@ -1,8 +1,10 @@
 "use client";
 
+import { AlertCircle, CheckCircle2, Clock, Play, RotateCcw, StopCircle, Terminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatDuration } from "@/lib/format";
 import type { LiveJob, LiveJobLog, LiveWorker } from "@/lib/types";
+import { JobLogsViewer } from "./JobLogsViewer";
 
 interface Props {
   workers: LiveWorker[];
@@ -12,6 +14,7 @@ interface Props {
 export function JobsTopologyPanel({ workers, jobs }: Props) {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [logs, setLogs] = useState<LiveJobLog[]>([]);
+  const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedJobId) {
@@ -38,6 +41,26 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
     };
   }, [selectedJobId]);
 
+  const handleCancel = async (jobId: string, roomId?: string) => {
+    setCancellingJobId(jobId);
+    try {
+      await fetch(`/api/coordinator/jobs/${encodeURIComponent(jobId)}/cancel`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          roomId: roomId ?? "default-room",
+          reason: "User cancelled from Dashboard",
+        }),
+      });
+    } catch {
+      // ignore
+    } finally {
+      setCancellingJobId(null);
+    }
+  };
+
+  const selectedJob = jobs.find((j) => j.jobId === selectedJobId);
+
   const width = 680;
   const height = 240;
   const cx = width / 2;
@@ -46,6 +69,7 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
 
   return (
     <div className="space-y-6">
+      {/* Topology Canvas */}
       <div className="rounded-lg border border-slate-800/90 bg-navy-900 p-5">
         <div className="mb-3 flex items-center justify-between">
           <div>
@@ -140,11 +164,12 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
         </div>
       </div>
 
+      {/* Jobs Table & Actions */}
       <div className="rounded-lg border border-slate-800/90 bg-navy-900 p-5">
         <h2 className="mb-3 text-sm font-semibold text-slate-100">Jobs Execution History</h2>
         {jobs.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No jobs submitted yet. Submit a job via the SDK or{" "}
+            No jobs submitted yet. Submit a job via the Job Studio tab, SDK, or{" "}
             <code className="font-mono text-blue-300">sharedots job submit</code>.
           </p>
         ) : (
@@ -157,7 +182,7 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                   <th className="py-2 pr-3 font-medium">Status</th>
                   <th className="py-2 pr-3 font-medium">Progress</th>
                   <th className="py-2 pr-3 font-medium">Duration</th>
-                  <th className="py-2 font-medium">Logs</th>
+                  <th className="py-2 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -176,6 +201,8 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                         : j.status === "running"
                           ? "text-blue-300"
                           : "text-slate-400";
+
+                  const isRunning = j.status === "running" || j.status === "pending";
 
                   return (
                     <tr key={j.jobId} className="hover:bg-navy-850/60">
@@ -201,15 +228,34 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                         {formatDuration(duration)}
                       </td>
                       <td className="py-2.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedJobId(selectedJobId === j.jobId ? null : j.jobId)
-                          }
-                          className="rounded border border-slate-700 bg-navy-850 px-2 py-1 text-[11px] text-blue-300 hover:border-blue-500"
-                        >
-                          {selectedJobId === j.jobId ? "Hide" : "Inspect"}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedJobId(selectedJobId === j.jobId ? null : j.jobId)
+                            }
+                            className={`rounded border px-2 py-1 text-[11px] transition ${
+                              selectedJobId === j.jobId
+                                ? "border-blue-500 bg-blue-500/20 text-blue-300"
+                                : "border-slate-700 bg-navy-850 text-slate-300 hover:border-slate-500 hover:text-white"
+                            }`}
+                          >
+                            {selectedJobId === j.jobId ? "Hide DAG" : "Inspect DAG"}
+                          </button>
+
+                          {isRunning && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancel(j.jobId, j.roomId)}
+                              disabled={cancellingJobId === j.jobId}
+                              className="rounded border border-rose-800/80 bg-rose-950/40 px-2 py-1 text-[11px] text-rose-300 hover:border-rose-500 disabled:opacity-50"
+                              title="Cancel Job"
+                            >
+                              <StopCircle className="h-3 w-3 inline mr-1" />
+                              Cancel
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -219,34 +265,59 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
           </div>
         )}
 
-        {selectedJobId && (
-          <div className="mt-4 rounded border border-slate-800 bg-navy-950 p-3">
-            <div className="mb-2 flex items-center justify-between text-xs">
-              <span className="font-mono text-slate-300">Live Logs — {selectedJobId}</span>
-              <span className="font-mono text-[11px] text-slate-500">{logs.length} line(s)</span>
+        {/* Selected Job DAG Visualization & Live Log Streamer */}
+        {selectedJobId && selectedJob && (
+          <div className="mt-6 rounded-lg border border-slate-800 bg-navy-950 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <span className="font-semibold text-xs text-white">
+                  Partition DAG Topology: {selectedJob.name}
+                </span>
+                <span className="font-mono text-[11px] text-slate-400 ml-2">
+                  ({selectedJob.jobId})
+                </span>
+              </div>
+              <div className="text-xs text-slate-400 font-mono">
+                Strategy: <strong className="text-white">{selectedJob.strategy}</strong> │ Tasks:{" "}
+                <strong className="text-white">
+                  {selectedJob.progress.completedTasks}/{selectedJob.progress.totalTasks}
+                </strong>
+              </div>
             </div>
-            <div className="max-h-56 overflow-y-auto font-mono text-[11px] leading-relaxed">
-              {logs.length === 0 ? (
-                <div className="text-slate-500">No log lines recorded for this job.</div>
-              ) : (
-                logs.map((l) => (
-                  <div key={l.id} className="text-slate-300">
-                    <span className="text-slate-500">[{l.workerId.slice(0, 12)}]</span>{" "}
-                    <span
-                      className={
-                        l.stream === "stderr"
-                          ? "text-rose-400"
-                          : l.stream === "system"
-                            ? "text-amber-300"
-                            : "text-slate-200"
-                      }
+
+            {/* Live DAG Partition Matrix */}
+            <div>
+              <div className="text-[11px] font-medium text-slate-400 mb-2">Partition Allocations:</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                {Array.from({ length: Math.max(1, selectedJob.progress.totalTasks) }).map((_, idx) => {
+                  const isDone = idx < selectedJob.progress.completedTasks;
+                  const isRunning = !isDone && selectedJob.status === "running";
+                  const assignedWorker = workers[idx % Math.max(1, workers.length)]?.workerId?.slice(0, 8) || "auto";
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded border p-2 text-center text-[10px] font-mono transition ${
+                        isDone
+                          ? "border-emerald-500/50 bg-emerald-950/20 text-emerald-300"
+                          : isRunning
+                            ? "border-blue-500/60 bg-blue-950/30 text-blue-300 animate-pulse"
+                            : "border-slate-800 bg-navy-900 text-slate-500"
+                      }`}
                     >
-                      {l.line}
-                    </span>
-                  </div>
-                ))
-              )}
+                      <div className="font-semibold">Shard #{idx + 1}</div>
+                      <div className="text-[9px] text-slate-400 mt-0.5">Node: {assignedWorker}</div>
+                      <div className="mt-1">
+                        {isDone ? "✔ Completed" : isRunning ? "⟳ Computing" : "Queued"}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Embedded Live Terminal Log Streamer */}
+            <JobLogsViewer logs={logs} jobId={selectedJobId} />
           </div>
         )}
       </div>

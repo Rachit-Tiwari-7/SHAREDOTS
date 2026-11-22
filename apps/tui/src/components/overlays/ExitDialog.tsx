@@ -22,7 +22,7 @@ export const ExitDialog: React.FC<ExitDialogProps> = ({ onConfirmExit: _onConfir
     >
       <Box justifyContent="center" marginBottom={1}>
         <Text bold color="yellowBright">
-          GRACEFUL SHUTDOWN
+          GRACEFUL SHUTDOWN & DETACHMENT
         </Text>
       </Box>
 
@@ -30,7 +30,7 @@ export const ExitDialog: React.FC<ExitDialogProps> = ({ onConfirmExit: _onConfir
         <Text>Are you sure you want to exit Sharedots TUI?</Text>
         {isRunning ? (
           <Text color="gray">
-            Local daemon is currently active {chalk.greenBright(`(PID ${pid ?? "?"})`)}.
+            Local daemon is currently computing {chalk.greenBright(`(PID ${pid ?? "?"})`)}.
           </Text>
         ) : (
           <Text color="gray">No local daemon is running.</Text>
@@ -42,12 +42,14 @@ export const ExitDialog: React.FC<ExitDialogProps> = ({ onConfirmExit: _onConfir
           <>
             <Box marginBottom={1}>
               <Text>
-                {chalk.redBright("[S]")} {chalk.bold("Stop daemon and exit")} (tears down worker process)
+                {chalk.cyanBright.bold("[D]")} or {chalk.cyanBright.bold("[Enter]")}{" "}
+                {chalk.bold.underline("Detach & Run in Background (Worker keeps computing)")}{" "}
+                {chalk.bgGreen.black(" RECOMMENDED ")}
               </Text>
             </Box>
             <Box marginBottom={1}>
               <Text>
-                {chalk.cyanBright("[D]")} {chalk.bold("Detach daemon and exit")} (keeps worker running in background)
+                {chalk.redBright("[S]")} {chalk.bold("Stop Worker & Exit")} (terminates compute daemon)
               </Text>
             </Box>
           </>
@@ -63,6 +65,13 @@ export const ExitDialog: React.FC<ExitDialogProps> = ({ onConfirmExit: _onConfir
             Press {chalk.white("[Esc]")} or {chalk.white("[C]")} to cancel and resume
           </Text>
         </Box>
+        {isRunning && pid && (
+          <Box marginTop={1}>
+            <Text color="dim">
+              Tip: Re-attach anytime with 'sharedots tui' or check logs with 'sharedots worker logs'.
+            </Text>
+          </Box>
+        )}
       </Box>
     </Box>
   );

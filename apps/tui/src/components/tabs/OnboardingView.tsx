@@ -2,6 +2,7 @@ import chalk from "chalk";
 import { Box, Text, useInput } from "ink";
 import TextInput from "ink-text-input";
 import React, { useEffect, useState } from "react";
+import { decodeInviteCode, encodeInviteCode } from "@sharedots/protocol";
 import { useCluster } from "../../context/ClusterContext.js";
 import { useTailscale } from "../../context/TailscaleContext.js";
 import { generateQrCode } from "../../services/tailscale.js";
@@ -26,10 +27,11 @@ export const OnboardingView: React.FC = () => {
   const [isPinging, setIsPinging] = useState(false);
 
   // Join form fields
+  const [inviteCode, setInviteCode] = useState("");
   const [joinUrl, setJoinUrl] = useState(coordinatorUrl || "http://127.0.0.1:4000");
   const [joinRoomId, setJoinRoomId] = useState("");
   const [joinToken, setJoinToken] = useState("");
-  const [focusedField, setFocusedField] = useState<"url" | "room" | "token">("room");
+  const [focusedField, setFocusedField] = useState<"code" | "url" | "room" | "token">("code");
 
   // Generate QR code when room is active
   useEffect(() => {
@@ -60,6 +62,16 @@ export const OnboardingView: React.FC = () => {
     }
   };
 
+  const handleInviteCodeInput = (val: string) => {
+    setInviteCode(val);
+    const decoded = decodeInviteCode(val);
+    if (decoded) {
+      setJoinUrl(decoded.coordinatorUrl);
+      setJoinRoomId(decoded.roomId);
+      setJoinToken(decoded.token);
+    }
+  };
+
   const handlePingAll = async () => {
     if (!tsStatus?.peers || tsStatus.peers.length === 0) return;
     setIsPinging(true);
@@ -78,9 +90,17 @@ export const OnboardingView: React.FC = () => {
       if (mode === "host" && !isConnected) {
         void handleHostNewRoom();
       } else if (mode === "join") {
-        if (focusedField === "url") setFocusedField("room");
-        else if (focusedField === "room") setFocusedField("token");
-        else if (focusedField === "token") void handleJoinExistingRoom();
+        if (focusedField === "code" && joinRoomId && joinToken) {
+          void handleJoinExistingRoom();
+        } else if (focusedField === "code") {
+          setFocusedField("url");
+        } else if (focusedField === "url") {
+          setFocusedField("room");
+        } else if (focusedField === "room") {
+          setFocusedField("token");
+        } else if (focusedField === "token") {
+          void handleJoinExistingRoom();
+        }
       }
       return;
     }
@@ -92,15 +112,19 @@ export const OnboardingView: React.FC = () => {
     } else if (input === "p" || input === "P") {
       void handlePingAll();
     } else if (key.tab && mode === "join") {
-      if (focusedField === "url") setFocusedField("room");
+      if (focusedField === "code") setFocusedField("url");
+      else if (focusedField === "url") setFocusedField("room");
       else if (focusedField === "room") setFocusedField("token");
-      else setFocusedField("url");
+      else setFocusedField("code");
     }
   });
 
   const boundMeshUrl = getPreferredMeshUrl(4000);
   const joinCmd = roomId && roomToken
     ? `sharedots worker join ${roomId} --coordinator ${boundMeshUrl} --token ${roomToken}`
+    : "";
+  const hostInviteCode = roomId && roomToken
+    ? encodeInviteCode(boundMeshUrl, roomId, roomToken)
     : "";
 
   return (
@@ -203,6 +227,18 @@ export const OnboardingView: React.FC = () => {
                   <Text>{chalk.dim("Secret Token:  ")} {chalk.yellow(roomToken || "")}</Text>
                   <Text>{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
 
+                  {hostInviteCode && (
+                    <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
+                      <Text bold color="yellowBright">
+                        Unified Invite Code (1-Click Join):
+                      </Text>
+                      <Text color="whiteBright">{hostInviteCode}</Text>
+                      <Box marginTop={1}>
+                        <Text color="cyan">1-Line CLI: sharedots join {hostInviteCode}</Text>
+                      </Box>
+                    </Box>
+                  )}
+
                   <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1}>
                     <Text bold color="white">
                       Worker Join Command (Auto-P2P):
@@ -231,7 +267,28 @@ export const OnboardingView: React.FC = () => {
               <Text bold color="white">
                 Join an Existing Sharedots Room:
               </Text>
+
+              {/* Unified 1-field Invite Code Input */}
+              <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
+                <Text bold color="yellowBright">
+                  Single-Field Invite Code (Fast Join):
+                </Text>
+                <Box>
+                  <Text color={focusedField === "code" ? "yellow" : "gray"}>Invite Code: </Text>
+                  <TextInput
+                    value={inviteCode}
+                    onChange={handleInviteCodeInput}
+                    focus={focusedField === "code"}
+                    placeholder="sd_join_... or full join URL"
+                  />
+                </Box>
+                {joinRoomId && joinToken && (
+                  <Text color="greenBright">✔ Decoded: Room {joinRoomId} on {joinUrl}</Text>
+                )}
+              </Box>
+
               <Box marginTop={1} flexDirection="column">
+                <Text color="gray">Or configure manually:</Text>
                 <Box>
                   <Text color={focusedField === "url" ? "cyan" : "gray"}>Coordinator URL: </Text>
                   <TextInput

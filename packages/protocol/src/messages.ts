@@ -1,4 +1,15 @@
-import { randomUUID } from "node:crypto";
+function generateUuid(): string {
+  if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (
+      Number(c) ^
+      ((typeof crypto !== "undefined" ? crypto.getRandomValues(new Uint8Array(1))[0]! : Math.random() * 16) &
+        (15 >> (Number(c) / 4)))
+    ).toString(16),
+  );
+}
 import {
   MessageEnvelopeSchema,
   PAYLOAD_SCHEMAS,
@@ -20,7 +31,7 @@ export function createEnvelope<T extends MessageType>(
   const parsedPayload = schema.parse(payload);
   return {
     v: options?.v ?? PROTOCOL_VERSION,
-    id: options?.id ?? randomUUID(),
+    id: options?.id ?? generateUuid(),
     ts: options?.ts ?? Date.now(),
     from,
     type,

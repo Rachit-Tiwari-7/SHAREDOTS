@@ -1,17 +1,9 @@
-mod daemon;
-mod executor;
-mod hardware;
-mod monitoring;
-mod networking;
-mod protocol;
-mod scheduler;
-mod worker;
-
 use anyhow::Result;
 use clap::Parser;
+use sharedots_daemon::daemon;
+use sharedots_daemon::worker::{load_or_create_worker_id, WorkerConfig};
 use std::path::PathBuf;
 use tracing_subscriber::EnvFilter;
-use worker::{load_or_create_worker_id, WorkerConfig};
 
 #[derive(Parser, Debug)]
 #[command(name = "sharedots-daemon", version, about = "Sharedots background compute worker daemon")]

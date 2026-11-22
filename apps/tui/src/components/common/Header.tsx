@@ -1,3 +1,4 @@
+import os from "node:os";
 import chalk from "chalk";
 import { Box, Text } from "ink";
 import React, { useEffect, useState } from "react";
@@ -32,12 +33,18 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // Format network badge
-  let netBadge = chalk.gray("● OFFLINE");
-  if (status?.running && status.primaryIp) {
-    netBadge = chalk.magentaBright(`⚡ MESH: ${status.primaryIp} (${status.nodeName || "node"})`);
+  const cpuCores = os.cpus()?.length || 4;
+  const memGb = Math.round((os.totalmem() || 16 * 1024 ** 3) / (1024 ** 3));
+  const activeIp = status?.primaryIp || (lanIPs.length > 0 && lanIPs[0] ? lanIPs[0].address : "127.0.0.1");
+
+  // Format network badge & prominent connection pill
+  let netBadge = chalk.gray(`● IDLE | ${cpuCores} Cores | ${memGb} GB`);
+  if (isConnected) {
+    netBadge = chalk.bgGreen.black(" ● ONLINE ") + chalk.greenBright(` (${activeIp}) | ${cpuCores} Cores | ${memGb} GB`);
+  } else if (status?.running && status.primaryIp) {
+    netBadge = chalk.magentaBright(`⚡ MESH (${status.primaryIp}) | ${cpuCores} Cores | ${memGb} GB`);
   } else if (lanIPs.length > 0 && lanIPs[0]) {
-    netBadge = chalk.blueBright(`● LAN: ${lanIPs[0].address}`);
+    netBadge = chalk.blueBright(`● LAN (${lanIPs[0].address}) | ${cpuCores} Cores | ${memGb} GB`);
   }
 
   const roomDisplay = isConnected && roomId
