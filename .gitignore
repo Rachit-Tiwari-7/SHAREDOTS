@@ -48,6 +48,11 @@ wheels/
 
 # Sharedots runtime & local state
 .sharedots/
+DEPLOYMENT_MAP.md
+PLAN_*.md
+docs/plans/
+plans/
+
 .e2e-tmp/
 
 # Databases & Local persistence

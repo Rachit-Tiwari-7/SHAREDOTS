@@ -1,116 +1,34 @@
 #!/usr/bin/env node
-import { spawn, spawnSync } from "node:child_process";
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodeInviteCode, encodeInviteCode } from "@sharedots/protocol";
 import { Sharedots } from "sharedots";
+import {
+  configPath,
+  getHomeDir,
+  isProcessRunning,
+  logPath,
+  pidPath,
+  readConfig,
+  startDaemonProcess,
+  stopDaemonProcess,
+  writeConfig,
+} from "./daemon-runner.js";
+import { runUpWizard } from "./up-wizard.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-interface LocalWorkerConfig {
-  coordinator: string;
-  roomId: string;
-  token: string;
-  joinedAt: string;
-}
-
-function getHomeDir(): string {
-  const dir = process.env.SHAREDOTS_HOME
-    ? resolve(process.env.SHAREDOTS_HOME)
-    : join(homedir(), ".sharedots");
-  mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function configPath(): string {
-  return join(getHomeDir(), "worker-config.json");
-}
-
-function pidPath(): string {
-  return join(getHomeDir(), "worker.pid");
-}
-
-function logPath(): string {
-  return join(getHomeDir(), "worker.log");
-}
-
-function readConfig(): LocalWorkerConfig | null {
-  const p = configPath();
-  if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8")) as LocalWorkerConfig;
-}
-
-function writeConfig(cfg: LocalWorkerConfig): void {
-  writeFileSync(configPath(), `${JSON.stringify(cfg, null, 2)}\n`, "utf8");
-}
-
-function resolveDaemonBinary(): string {
-  if (process.env.SHAREDOTS_DAEMON_BIN && existsSync(process.env.SHAREDOTS_DAEMON_BIN)) {
-    return process.env.SHAREDOTS_DAEMON_BIN;
-  }
-  const exe = process.platform === "win32" ? "sharedots-daemon.exe" : "sharedots-daemon";
-  const repoRoot = resolve(__dirname, "../../..");
-  const candidates = [
-    join(repoRoot, "target", "release", exe),
-    join(repoRoot, "target", "debug", exe),
-    join(process.cwd(), "target", "release", exe),
-    join(process.cwd(), "target", "debug", exe),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c)) return c;
-  }
-  return exe; // fallback to PATH
-}
-
-function isProcessRunning(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function parseFlags(argv: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
-  const positional: string[] = [];
-  const flags: Record<string, string | boolean> = {};
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]!;
-    if (arg.startsWith("--")) {
-      const key = arg.slice(2);
-      const eq = key.indexOf("=");
-      if (eq !== -1) {
-        flags[key.slice(0, eq)] = key.slice(eq + 1);
-      } else {
-        const next = argv[i + 1];
-        if (next && !next.startsWith("--")) {
-          flags[key] = next;
-          i++;
-        } else {
-          flags[key] = true;
-        }
-      }
-    } else {
-      positional.push(arg);
-    }
-  }
-  return { positional, flags };
-}
+export { parseFlags } from "./parser.js";
+import { parseFlags } from "./parser.js";
 
 function printHelp(): void {
   console.log(`Sharedots CLI v0.1.0 — Universal Distributed Compute Network
 
 Usage:
+  sharedots up [--join CODE] [--cluster] [--contributor] [--yes]
+  sharedots join <INVITE_CODE_OR_URL> [--foreground]
   sharedots tui [--coordinator URL]
   sharedots room create [--name NAME] [--coordinator URL]
   sharedots worker join <ROOM_ID> --token <SECRET> [--coordinator URL]
@@ -137,6 +55,66 @@ async function main(): Promise<void> {
     (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
     process.env.SHAREDOTS_COORDINATOR ??
     "http://localhost:4000";
+
+  if (group === "up") {
+    await runUpWizard({
+      cluster: Boolean(flags.cluster),
+      contributor: Boolean(flags.contributor),
+      joinCode: typeof flags.join === "string" ? flags.join : sub?.startsWith("sd_join_") ? sub : undefined,
+      coordinator: typeof flags.coordinator === "string" ? flags.coordinator : undefined,
+      yes: Boolean(flags.yes || flags.y),
+      foreground: Boolean(flags.foreground),
+    });
+    return;
+  }
+
+  if (group === "join") {
+    const rawInput = sub ?? rest[0] ?? (typeof flags.code === "string" ? flags.code : undefined);
+    if (!rawInput) {
+      console.error("Usage: sharedots join <INVITE_CODE_OR_URL> [--foreground]");
+      process.exit(1);
+    }
+    const decoded = decodeInviteCode(rawInput);
+    if (!decoded) {
+      console.error("✖ Invalid invite code format. Expected 'sd_join_...' or URL containing it.");
+      process.exit(1);
+    }
+
+    console.log(`Verifying connection to coordinator at ${decoded.coordinatorUrl}...`);
+    try {
+      const res = await fetch(`${decoded.coordinatorUrl}/api/overview`, { signal: AbortSignal.timeout(3000) });
+      if (!res.ok && res.status !== 401 && res.status !== 403) {
+        console.warn(`Warning: Coordinator returned status ${res.status}`);
+      }
+    } catch (err) {
+      console.warn(`Notice: Could not ping ${decoded.coordinatorUrl} (${err instanceof Error ? err.message : String(err)}). Continuing with configuration.`);
+    }
+
+    writeConfig({
+      coordinator: decoded.coordinatorUrl,
+      roomId: decoded.roomId,
+      token: decoded.token,
+      joinedAt: new Date().toISOString(),
+    });
+    console.log(`Saved worker configuration for room ${decoded.roomId} (${decoded.coordinatorUrl})`);
+
+    const started = startDaemonProcess({
+      coordinator: decoded.coordinatorUrl,
+      roomId: decoded.roomId,
+      token: decoded.token,
+      cpuLimit: typeof flags["cpu-limit"] === "string" ? flags["cpu-limit"] : undefined,
+      memoryLimit: typeof flags["memory-limit"] === "string" ? flags["memory-limit"] : undefined,
+      gpu: flags.gpu === true,
+      foreground: flags.foreground === true,
+    });
+
+    if (started.pid) {
+      console.log(`Started sharedots-daemon (PID ${started.pid}) for room ${decoded.roomId}`);
+      console.log(`Logs: ${logPath()}`);
+      console.log(`Run 'sharedots tui' or 'sharedots worker status' to monitor.`);
+    }
+    return;
+  }
 
   if (group === "tui") {
     try {
@@ -173,14 +151,19 @@ async function main(): Promise<void> {
     const client = new Sharedots({ coordinator: defaultCoord });
     const name = typeof flags.name === "string" ? flags.name : undefined;
     const room = await client.createRoom(name);
+    const inviteCode = encodeInviteCode(defaultCoord, room.roomId, room.secret);
+
     if (flags.json) {
-      console.log(JSON.stringify(room, null, 2));
+      console.log(JSON.stringify({ ...room, inviteCode }, null, 2));
     } else {
       console.log(`Room created successfully`);
       console.log(`  ROOM_ID:     ${room.roomId}`);
       console.log(`  ROOM_SECRET: ${room.secret}`);
       console.log(`  COORDINATOR: ${defaultCoord}`);
-      console.log(`\nJoin a worker with:`);
+      console.log(`  INVITE_CODE: ${inviteCode}`);
+      console.log(`\nJoin a worker with 1-command:`);
+      console.log(`  sharedots join ${inviteCode}`);
+      console.log(`Or classic style:`);
       console.log(`  sharedots worker join ${room.roomId} --coordinator ${defaultCoord} --token ${room.secret}`);
     }
     return;
@@ -188,11 +171,28 @@ async function main(): Promise<void> {
 
   if (group === "worker") {
     if (sub === "join") {
-      const roomId = rest[0];
+      const firstArg = rest[0];
+      // If first argument is an invite code, decode it directly
+      if (firstArg && (firstArg.startsWith("sd_join_") || firstArg.includes("sd_join_"))) {
+        const decoded = decodeInviteCode(firstArg);
+        if (decoded) {
+          writeConfig({
+            coordinator: decoded.coordinatorUrl,
+            roomId: decoded.roomId,
+            token: decoded.token,
+            joinedAt: new Date().toISOString(),
+          });
+          console.log(`Saved worker configuration for room ${decoded.roomId} (${decoded.coordinatorUrl})`);
+          console.log(`Start the background daemon with: sharedots worker start`);
+          return;
+        }
+      }
+
+      const roomId = firstArg;
       const token =
         (typeof flags.token === "string" ? flags.token : undefined) ?? process.env.SHAREDOTS_TOKEN;
       if (!roomId || !token) {
-        console.error("Usage: sharedots worker join <ROOM_ID> --token <SECRET> [--coordinator URL]");
+        console.error("Usage: sharedots worker join <ROOM_ID> --token <SECRET> [--coordinator URL] OR sharedots join <CODE>");
         process.exit(1);
       }
       writeConfig({
@@ -216,55 +216,23 @@ async function main(): Promise<void> {
         defaultCoord;
 
       if (!roomId || !token) {
-        console.error("Worker is not joined to a room. Run `sharedots worker join <ROOM_ID> --token <SECRET>` first.");
+        console.error("Worker is not joined to a room. Run `sharedots join <INVITE_CODE>` or `sharedots worker join <ROOM_ID> --token <SECRET>` first.");
         process.exit(1);
       }
 
-      const bin = resolveDaemonBinary();
-      const home = getHomeDir();
-      const args = [
-        "--coordinator",
+      const started = startDaemonProcess({
         coordinator,
-        "--room-id",
         roomId,
-        "--token",
         token,
-        "--state-dir",
-        join(home, "state"),
-        "--work-dir",
-        join(home, "work"),
-      ];
-      if (typeof flags["cpu-limit"] === "string") {
-        args.push("--cpu-limit", flags["cpu-limit"]);
-      }
-      if (typeof flags["memory-limit"] === "string") {
-        args.push("--memory-limit", flags["memory-limit"]);
-      }
-      if (flags.gpu === true) {
-        args.push("--gpu");
-      }
-
-      if (flags.foreground === true) {
-        const child = spawn(bin, args, { stdio: "inherit" });
-        child.on("exit", (code) => process.exit(code ?? 0));
-        return;
-      }
-
-      const logFd = openSync(logPath(), "a");
-      const child = spawn(bin, args, {
-        detached: true,
-        stdio: ["ignore", logFd, logFd],
+        cpuLimit: typeof flags["cpu-limit"] === "string" ? flags["cpu-limit"] : undefined,
+        memoryLimit: typeof flags["memory-limit"] === "string" ? flags["memory-limit"] : undefined,
+        gpu: flags.gpu === true,
+        foreground: flags.foreground === true,
       });
-      child.unref();
-      closeSync(logFd);
 
-      if (child.pid) {
-        writeFileSync(pidPath(), String(child.pid), "utf8");
-        console.log(`Started sharedots-daemon (PID ${child.pid}) for room ${roomId}`);
+      if (started.pid) {
+        console.log(`Started sharedots-daemon (PID ${started.pid}) for room ${roomId}`);
         console.log(`Logs: ${logPath()}`);
-      } else {
-        console.error(`Failed to start daemon binary: ${bin}`);
-        process.exit(1);
       }
       return;
     }
@@ -288,39 +256,17 @@ async function main(): Promise<void> {
     }
 
     if (sub === "stop") {
-      const pidFile = pidPath();
-      if (!existsSync(pidFile)) {
-        console.log("Worker daemon is not running.");
-        return;
-      }
-      const pid = Number.parseInt(readFileSync(pidFile, "utf8").trim(), 10);
-      if (Number.isFinite(pid) && isProcessRunning(pid)) {
-        try {
-          process.kill(pid, "SIGTERM");
-        } catch {
-          // ignore
-        }
-        console.log(`Stopped worker daemon (PID ${pid})`);
+      const res = stopDaemonProcess();
+      if (res.stopped) {
+        console.log(`Stopped worker daemon (PID ${res.pid})`);
       } else {
         console.log("Worker daemon was already stopped.");
       }
-      rmSync(pidFile, { force: true });
       return;
     }
 
     if (sub === "leave") {
-      const pidFile = pidPath();
-      if (existsSync(pidFile)) {
-        const pid = Number.parseInt(readFileSync(pidFile, "utf8").trim(), 10);
-        if (Number.isFinite(pid) && isProcessRunning(pid)) {
-          try {
-            process.kill(pid, "SIGTERM");
-          } catch {
-            // ignore
-          }
-        }
-        rmSync(pidFile, { force: true });
-      }
+      stopDaemonProcess();
       rmSync(configPath(), { force: true });
       console.log("Worker left room and cleared local room configuration.");
       return;

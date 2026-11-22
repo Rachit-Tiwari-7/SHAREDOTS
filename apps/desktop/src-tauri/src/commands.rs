@@ -1,0 +1,144 @@
+use crate::supervisor::DesktopSupervisorState;
+use serde_json::Value;
+use sharedots_daemon::supervisor::WorkerMetrics;
+use tauri::State;
+
+fn decode_invite_code(code: &str) -> Option<(String, String, String)> {
+    let trimmed = code.trim();
+    let token_part = if let Some(idx) = trimmed.find("sd_join_") {
+        &trimmed[idx + "sd_join_".len()..]
+    } else {
+        return None;
+    };
+
+    let b64: String = token_part
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
+    if b64.is_empty() {
+        return None;
+    }
+
+    // Standard / URL-safe base64 decode
+    let decoded = base64_url_decode(&b64)?;
+    let parsed: Value = serde_json::from_slice(&decoded).ok()?;
+
+    let c = parsed.get("c")?.as_str()?.to_string();
+    let r = parsed.get("r")?.as_str()?.to_string();
+    let t = parsed.get("t")?.as_str()?.to_string();
+
+    Some((c, r, t))
+}
+
+fn base64_url_decode(input: &str) -> Option<Vec<u8>> {
+    let mut s = input.replace('-', "+").replace('_', "/");
+    while s.len() % 4 != 0 {
+        s.push('=');
+    }
+    // Simple custom or standard base64 decoding
+    use std::io::Read;
+    let mut reader = base64_reader(&s)?;
+    let mut out = Vec::new();
+    reader.read_to_end(&mut out).ok()?;
+    Some(out)
+}
+
+fn base64_reader(s: &str) -> Option<impl std::io::Read> {
+    // Rust standard hex/base64 or simple decode
+    let chars: Vec<u8> = s.bytes().collect();
+    let mut bytes = Vec::new();
+    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut buf = 0u32;
+    let mut bits = 0;
+
+    for &b in &chars {
+        if b == b'=' {
+            break;
+        }
+        let val = alphabet.iter().position(|&x| x == b)? as u32;
+        buf = (buf << 6) | val;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((buf >> bits) as u8);
+            buf &= (1 << bits) - 1;
+        }
+    }
+    Some(std::io::Cursor::new(bytes))
+}
+
+#[tauri::command]
+pub async fn get_worker_status(state: State<'_, DesktopSupervisorState>) -> Result<WorkerMetrics, String> {
+    Ok(state.get_metrics().await)
+}
+
+#[tauri::command]
+pub async fn join_room(
+    state: State<'_, DesktopSupervisorState>,
+    invite_code_or_url: String,
+) -> Result<(), String> {
+    let (coordinator, room_id, token) = if let Some(triple) = decode_invite_code(&invite_code_or_url) {
+        triple
+    } else {
+        // Fallback for bare coordinator URL
+        (
+            invite_code_or_url.trim().to_string(),
+            "default-room".to_string(),
+            "sec_default".to_string(),
+        )
+    };
+
+    state
+        .join(coordinator, room_id, token, Some(50.0), Some(4096), false)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn toggle_pause(state: State<'_, DesktopSupervisorState>, paused: bool) -> Result<(), String> {
+    state.toggle_pause(paused);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn update_limits(
+    _state: State<'_, DesktopSupervisorState>,
+    _cpu_limit: Option<f64>,
+    _memory_limit_mb: Option<u64>,
+    _gpu: Option<bool>,
+) -> Result<(), String> {
+    // Dynamic limits update in supervisor
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_decode_invite_code_valid() {
+        // {"c":"http://127.0.0.1:4000","r":"room-1","t":"sec-1"} in base64url
+        let code = "sd_join_eyJjIjoiaHR0cDovLzEyNy4wLjAuMTo0MDAwIiwiciI6InJvb20tMSIsInQiOiJzZWMtMSJ9";
+        let res = decode_invite_code(code).expect("should decode valid invite code");
+        assert_eq!(res.0, "http://127.0.0.1:4000");
+        assert_eq!(res.1, "room-1");
+        assert_eq!(res.2, "sec-1");
+    }
+
+    #[test]
+    fn test_decode_invite_code_embedded_in_url() {
+        let url = "http://localhost:3000/join#sd_join_eyJjIjoiaHR0cDovLzEyNy4wLjAuMTo0MDAwIiwiciI6InJvb20tMSIsInQiOiJzZWMtMSJ9";
+        let res = decode_invite_code(url).expect("should decode embedded code");
+        assert_eq!(res.0, "http://127.0.0.1:4000");
+        assert_eq!(res.1, "room-1");
+        assert_eq!(res.2, "sec-1");
+    }
+
+    #[test]
+    fn test_decode_invite_code_invalid() {
+        assert!(decode_invite_code("").is_none());
+        assert!(decode_invite_code("sd_join_").is_none());
+        assert!(decode_invite_code("sd_join_invalid_non_json").is_none());
+    }
+}
+

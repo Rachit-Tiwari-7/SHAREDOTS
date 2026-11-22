@@ -23,7 +23,7 @@ use tracing::{error, info, warn};
 type TaskCancelEntry = (String, watch::Sender<bool>);
 type CancelMap = Arc<Mutex<HashMap<String, TaskCancelEntry>>>;
 
-async fn wait_for_shutdown() {
+async fn wait_for_os_shutdown() {
     #[cfg(unix)]
     {
         use tokio::signal::unix::{signal, SignalKind};
@@ -42,7 +42,25 @@ async fn wait_for_shutdown() {
     }
 }
 
+async fn wait_for_shutdown(shutdown_rx: &mut Option<watch::Receiver<bool>>) {
+    if let Some(ref mut rx) = shutdown_rx {
+        tokio::select! {
+            _ = wait_for_os_shutdown() => {},
+            _ = rx.changed() => {},
+        }
+    } else {
+        wait_for_os_shutdown().await;
+    }
+}
+
 pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
+    run_daemon_with_shutdown(config, None).await
+}
+
+pub async fn run_daemon_with_shutdown(
+    config: WorkerConfig,
+    mut shutdown_rx: Option<watch::Receiver<bool>>,
+) -> Result<()> {
     fs::create_dir_all(&config.state_dir)?;
     fs::create_dir_all(&config.work_dir)?;
     fs::create_dir_all(&config.cache_dir)?;
@@ -121,7 +139,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
                 &config.room_secret,
                 &config.worker_id,
             ) => res,
-            _ = wait_for_shutdown() => {
+            _ = wait_for_shutdown(&mut shutdown_rx) => {
                 info!("Shutdown signal received before connection; exiting cleanly");
                 return Ok(());
             }
@@ -139,7 +157,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
                 warn!(error = %err, delay_ms = delay.as_millis() as u64, "Connection failed; backing off");
                 tokio::select! {
                     _ = tokio::time::sleep(delay) => continue,
-                    _ = wait_for_shutdown() => {
+                    _ = wait_for_shutdown(&mut shutdown_rx) => {
                         info!("Shutdown signal received during backoff; exiting");
                         return Ok(());
                     }
@@ -212,7 +230,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
         let mut should_exit = false;
         loop {
             tokio::select! {
-                _ = wait_for_shutdown() => {
+                _ = wait_for_shutdown(&mut shutdown_rx) => {
                     info!("Shutdown signal received; terminating active tasks and exiting");
                     let map = cancel_map.lock().await;
                     for (_tid, (_jid, tx)) in map.iter() {
@@ -306,7 +324,7 @@ pub async fn run_daemon(config: WorkerConfig) -> Result<()> {
         warn!(delay_ms = delay.as_millis() as u64, "Disconnected; scheduling reconnect");
         tokio::select! {
             _ = tokio::time::sleep(delay) => {}
-            _ = wait_for_shutdown() => {
+            _ = wait_for_shutdown(&mut shutdown_rx) => {
                 info!("Shutdown signal received during reconnect wait; exiting");
                 return Ok(());
             }

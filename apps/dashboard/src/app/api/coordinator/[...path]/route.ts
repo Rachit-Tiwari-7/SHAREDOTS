@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { computeRequestSignature } from "@sharedots/protocol";
 
 const COORDINATOR_URL = (process.env.COORDINATOR_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
 const COORDINATOR_API_KEY = process.env.SHAREDOTS_API_KEY?.trim() || undefined;
@@ -15,10 +16,58 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
     if (COORDINATOR_API_KEY) {
       headers["x-sharedots-api-key"] = COORDINATOR_API_KEY;
     }
+
+    let bodyStr: string | undefined;
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      bodyStr = await req.text();
+    }
+
+    // Transparent HMAC signing for room-authenticated endpoints (jobs submission & cancellation)
+    let roomId = req.headers.get("x-sharedots-room") ?? undefined;
+    let roomToken = req.headers.get("x-sharedots-token") ?? undefined;
+
+    if (bodyStr && (!roomId || !roomToken)) {
+      try {
+        const parsedBody = JSON.parse(bodyStr) as Record<string, unknown>;
+        if (typeof parsedBody.roomId === "string" && !roomId) {
+          roomId = parsedBody.roomId;
+        }
+        if (typeof parsedBody.token === "string" && !roomToken) {
+          roomToken = parsedBody.token;
+        } else if (typeof parsedBody.roomSecret === "string" && !roomToken) {
+          roomToken = parsedBody.roomSecret;
+        }
+      } catch {
+        // Not JSON or empty body
+      }
+    }
+
+    // Default room fallback if not explicitly provided
+    if (!roomId) {
+      roomId = process.env.SHAREDOTS_ROOM_ID ?? "default-room";
+    }
+    if (!roomToken) {
+      roomToken = process.env.SHAREDOTS_TOKEN ?? "sec_default";
+    }
+
+    // If client hasn't pre-signed the request, generate HMAC signature transparently
+    if (roomId && roomToken && !req.headers.get("x-sharedots-sig")) {
+      const tsSec = Math.floor(Date.now() / 1000);
+      const sig = computeRequestSignature(roomToken, req.method, targetPath, tsSec, roomId);
+      headers["x-sharedots-room"] = roomId;
+      headers["x-sharedots-ts"] = String(tsSec);
+      headers["x-sharedots-sig"] = sig;
+    } else {
+      // Forward any explicit client auth headers
+      if (req.headers.get("x-sharedots-room")) headers["x-sharedots-room"] = req.headers.get("x-sharedots-room")!;
+      if (req.headers.get("x-sharedots-ts")) headers["x-sharedots-ts"] = req.headers.get("x-sharedots-ts")!;
+      if (req.headers.get("x-sharedots-sig")) headers["x-sharedots-sig"] = req.headers.get("x-sharedots-sig")!;
+    }
+
     const upstream = await fetch(targetUrl, {
       method: req.method,
       headers,
-      body: req.method !== "GET" && req.method !== "HEAD" ? await req.text() : undefined,
+      body: bodyStr,
       cache: "no-store",
     });
 

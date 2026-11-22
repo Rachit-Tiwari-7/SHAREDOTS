@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BarChart3, Network, Server } from "lucide-react";
+import { Activity, BarChart3, Cpu, Network, PlusCircle, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   BenchmarkReport,
@@ -10,11 +10,13 @@ import type {
   RoomSummary,
 } from "@/lib/types";
 import { BenchmarksPanel } from "./BenchmarksPanel";
+import { JobStudioPanel } from "./JobStudioPanel";
 import { JobsTopologyPanel } from "./JobsTopologyPanel";
+import { NodeOnboardingModal } from "./NodeOnboardingModal";
 import { OverviewPanel } from "./OverviewPanel";
 import { WorkersPanel } from "./WorkersPanel";
 
-type Tab = "overview" | "workers" | "jobs" | "benchmarks";
+type Tab = "overview" | "workers" | "jobs" | "jobstudio" | "benchmarks";
 
 export function DashboardShell() {
   const [tab, setTab] = useState<Tab>("overview");
@@ -25,6 +27,7 @@ export function DashboardShell() {
   const [workers, setWorkers] = useState<LiveWorker[]>([]);
   const [jobs, setJobs] = useState<LiveJob[]>([]);
   const [benchmarks, setBenchmarks] = useState<BenchmarkReport[]>([]);
+  const [showOnboardModal, setShowOnboardModal] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -76,6 +79,7 @@ export function DashboardShell() {
     { id: "overview", label: "Overview", icon: Activity },
     { id: "workers", label: "Rooms & Workers", icon: Server },
     { id: "jobs", label: "Jobs & Topology", icon: Network },
+    { id: "jobstudio", label: "Job Studio", icon: Cpu },
     { id: "benchmarks", label: "Benchmarks", icon: BarChart3 },
   ];
 
@@ -98,6 +102,15 @@ export function DashboardShell() {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowOnboardModal(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-500"
+            >
+              <PlusCircle className="h-4 w-4" />
+              + Add Compute Node
+            </button>
+
             <span
               className={`flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs ${
                 online
@@ -150,8 +163,22 @@ export function DashboardShell() {
         {tab === "overview" && <OverviewPanel overview={overview} workers={workers} />}
         {tab === "workers" && <WorkersPanel rooms={rooms} workers={workers} />}
         {tab === "jobs" && <JobsTopologyPanel workers={workers} jobs={jobs} />}
+        {tab === "jobstudio" && (
+          <JobStudioPanel
+            rooms={rooms}
+            workers={workers}
+            onJobSubmitted={() => setTab("jobs")}
+          />
+        )}
         {tab === "benchmarks" && <BenchmarksPanel benchmarks={benchmarks} />}
       </main>
+
+      <NodeOnboardingModal
+        isOpen={showOnboardModal}
+        onClose={() => setShowOnboardModal(false)}
+        rooms={rooms}
+        workers={workers}
+      />
     </div>
   );
 }

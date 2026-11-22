@@ -37,7 +37,7 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
   const { stdout } = useStdout();
   const { refreshStatus } = useTailscale();
   const { refreshWorkers } = useCluster();
-  const { stopDaemon, detachDaemon } = useDaemon();
+  const { stopDaemon, detachDaemon, status: daemonStatus, pid: daemonPid } = useDaemon();
   const { addLog } = useLogs();
 
   const [activeTab, setActiveTab] = useState<number>(initialTab);
@@ -72,6 +72,11 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
       } else {
         addLog({ source: "system", level: "INFO", message: "Detaching daemon in background..." });
         detachDaemon();
+        if (daemonPid) {
+          process.stdout.write(
+            `\n\x1b[32m✔ Daemon running in background (PID ${daemonPid}). Run 'sharedots worker status' or 'sharedots tui' to re-attach.\x1b[0m\n\n`,
+          );
+        }
       }
     } catch {
       // ignore
@@ -101,7 +106,8 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
       } else if (input === "d" || input === "D") {
         void handleExit(false);
       } else if (input === "y" || input === "Y" || key.return) {
-        void handleExit(true);
+        // Detach (keep computing) is default when running
+        void handleExit(daemonStatus !== "RUNNING");
       }
       return;
     }
