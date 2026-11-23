@@ -119,7 +119,8 @@ export class CoordinatorServer {
     const addr = this.httpServer.address();
     const actualPort = typeof addr === "object" && addr ? addr.port : port;
     const scheme = this.isTls ? "https" : "http";
-    const url = `${scheme}://${host}:${actualPort}`;
+    const displayHost = host === "0.0.0.0" ? "localhost" : host;
+    const url = `${scheme}://${displayHost}:${actualPort}`;
     if (!this.isTls) {
       this.logger.warn(
         { url },

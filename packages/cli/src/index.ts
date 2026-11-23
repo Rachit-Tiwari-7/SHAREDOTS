@@ -54,7 +54,7 @@ async function main(): Promise<void> {
   const defaultCoord =
     (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
     process.env.SHAREDOTS_COORDINATOR ??
-    "http://localhost:4000";
+    "https://sharedots.onrender.com";
 
   if (group === "up") {
     await runUpWizard({
