@@ -36,17 +36,22 @@ export const OnboardingView: React.FC = () => {
   // Generate QR code when room is active
   useEffect(() => {
     if (isConnected && roomId && roomToken) {
-      const boundUrl = getPreferredMeshUrl(4000);
-      const cmd = `sharedots worker join ${roomId} --coordinator ${boundUrl} --token ${roomToken}`;
+      const boundUrl = coordinatorUrl && !coordinatorUrl.includes("127.0.0.1") && !coordinatorUrl.includes("localhost")
+        ? coordinatorUrl
+        : getPreferredMeshUrl(4000);
+      const inviteCode = encodeInviteCode(boundUrl, roomId, roomToken);
+      const cmd = `sharedots join ${inviteCode} --foreground`;
       void generateQrCode(cmd).then(setQrCodeStr);
     } else {
       setQrCodeStr("");
     }
-  }, [isConnected, roomId, roomToken, getPreferredMeshUrl]);
+  }, [isConnected, roomId, roomToken, coordinatorUrl, getPreferredMeshUrl]);
 
   const handleHostNewRoom = async () => {
     try {
-      const boundUrl = getPreferredMeshUrl(4000);
+      const boundUrl = coordinatorUrl && !coordinatorUrl.includes("127.0.0.1") && !coordinatorUrl.includes("localhost")
+        ? coordinatorUrl
+        : getPreferredMeshUrl(4000);
       await createRoom("mesh-room", boundUrl);
     } catch {
       // Error logged in context
@@ -119,12 +124,14 @@ export const OnboardingView: React.FC = () => {
     }
   });
 
-  const boundMeshUrl = getPreferredMeshUrl(4000);
-  const joinCmd = roomId && roomToken
-    ? `sharedots worker join ${roomId} --coordinator ${boundMeshUrl} --token ${roomToken}`
-    : "";
+  const boundMeshUrl = coordinatorUrl && !coordinatorUrl.includes("127.0.0.1") && !coordinatorUrl.includes("localhost")
+    ? coordinatorUrl
+    : getPreferredMeshUrl(4000);
   const hostInviteCode = roomId && roomToken
     ? encodeInviteCode(boundMeshUrl, roomId, roomToken)
+    : "";
+  const joinCmd = roomId && roomToken
+    ? `sharedots join ${hostInviteCode} --foreground`
     : "";
 
   return (

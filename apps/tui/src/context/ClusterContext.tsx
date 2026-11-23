@@ -92,7 +92,7 @@ const ClusterContext = createContext<ClusterContextType | null>(null);
 export const ClusterProvider: React.FC<{
   children: React.ReactNode;
   initialCoordinator?: string;
-}> = ({ children, initialCoordinator = "http://127.0.0.1:4000" }) => {
+}> = ({ children, initialCoordinator = process.env.SHAREDOTS_COORDINATOR || "https://sharedots.onrender.com" }) => {
   const { addLog } = useLogs();
   const [coordinatorUrl, setCoordinatorUrl] = useState<string>(initialCoordinator);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -355,7 +355,79 @@ export const ClusterProvider: React.FC<{
       const client = new Sharedots({ coordinator: coordinatorUrl, token: roomToken });
       const room = await client.connect(roomId);
 
-      const jobHandle = await room.submit(spec);
+      // Auto-bundle script artifacts if needed for presets
+      const resolvedSpec = JSON.parse(JSON.stringify(spec)) as JobSpecInput;
+      const tasksList = resolvedSpec.tasks || [];
+      const entrypoints = new Set(tasksList.map((t) => t.entrypoint).filter(Boolean));
+
+      const defaultScripts: Record<string, string> = {
+        "monte_carlo.py": `import argparse, json, os, random, time
+parser = argparse.ArgumentParser()
+parser.add_argument("--trials", type=int, default=2500)
+parser.add_argument("--seed", type=int, default=1000)
+args, _ = parser.parse_known_args()
+random.seed(args.seed)
+start = time.time()
+inside = sum(1 for _ in range(args.trials) if random.random()**2 + random.random()**2 <= 1.0)
+duration = time.time() - start
+output = {"trials": args.trials, "seed": args.seed, "pi": 4.0 * inside / max(1, args.trials), "duration": round(duration, 4)}
+output_path = os.environ.get("SHAREDOTS_OUTPUT_PATH")
+if output_path:
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    with open(output_path, "w") as f: json.dump(output, f)
+print(json.dumps(output))
+`,
+        "workload.py": `import argparse, json, math, os, time
+parser = argparse.ArgumentParser()
+parser.add_argument("--partition", type=int, default=0)
+args, _ = parser.parse_known_args()
+start = time.time()
+total = sum(math.sin(i + args.partition) * math.cos(i - args.partition) for i in range(1_000_000))
+output = {"partition": args.partition, "sample": round(total % 1000, 4), "duration": round(time.time() - start, 4)}
+output_path = os.environ.get("SHAREDOTS_OUTPUT_PATH")
+if output_path:
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    with open(output_path, "w") as f: json.dump(output, f)
+print(json.dumps(output))
+`,
+        "matrix_block.py": `import argparse, json, os, time
+import numpy as np
+parser = argparse.ArgumentParser()
+parser.add_argument("--row-start", type=int, default=0)
+parser.add_argument("--row-end", type=int, default=250)
+parser.add_argument("--size", type=int, default=1000)
+args, _ = parser.parse_known_args()
+rows = args.row_end - args.row_start
+A = np.ones((rows, args.size), dtype=np.float32)
+B = np.ones((args.size, args.size), dtype=np.float32)
+C = np.matmul(A, B)
+output_path = os.environ.get("SHAREDOTS_OUTPUT_PATH")
+if output_path:
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    np.save(output_path, C)
+print(f"Computed block {rows}x{args.size}")
+`,
+      };
+
+      for (const entry of entrypoints) {
+        if (defaultScripts[entry]) {
+          try {
+            const uploadedArt = await room.uploadArtifact(Buffer.from(defaultScripts[entry], "utf8"), entry, { shared: true });
+            for (const t of tasksList) {
+              if (t.entrypoint === entry) {
+                t.inputs = t.inputs || [];
+                if (!t.inputs.some((inp) => inp.filename === entry)) {
+                  t.inputs.push(uploadedArt);
+                }
+              }
+            }
+          } catch (e) {
+            addLog({ source: "task", level: "WARN", message: `Failed to bundle ${entry}: ${e instanceof Error ? e.message : String(e)}` });
+          }
+        }
+      }
+
+      const jobHandle = await room.submit(resolvedSpec);
 
       // Create initial task progress states
       const tasks: ActiveTaskProgress[] = (spec.tasks || []).map((t, idx) => {

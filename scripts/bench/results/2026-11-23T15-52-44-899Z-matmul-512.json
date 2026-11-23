@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-11-23T15:52:44.898Z",
+  "workload": "matrix-multiplication-float32",
+  "jobId": "job-39f2bd6c-3",
+  "matrixSize": 512,
+  "partitions": 4,
+  "workerCount": 1,
+  "participatingWorkers": [
+    "worker-93a101b9-de6c-4b95-b419-93e675ab47d6"
+  ],
+  "singleMachineMs": 1.05,
+  "distributedWallClockMs": 5892.48,
+  "coordinatorJobDurationMs": 2638,
+  "transferOverheadMs": 3917,
+  "computeTotalMs": 752,
+  "speedup": 0,
+  "parallelEfficiency": 0,
+  "verifiedAccurate": true,
+  "verification": {
+    "ok": true,
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "float32",
+    "maxAbsError": 0.00006103515625,
+    "meanAbsError": 0.0000011853094292746391
+  },
+  "perWorker": {
+    "worker-93a101b9-de6c-4b95-b419-93e675ab47d6": {
+      "tasks": 4,
+      "totalDurationMs": 4685,
+      "computeMs": 752,
+      "transferMs": 3917
+    }
+  },
+  "notes": "Honest measurement including artifact upload/download, SHA-256 verification, subprocess spawn, and row-block aggregation. On a single physical host running multiple worker daemons, HTTP/disk transfer and shared-CPU contention can make small/medium matrices slower than in-memory local NumPy; multi-machine clusters amortize transfer on larger workloads."
+}

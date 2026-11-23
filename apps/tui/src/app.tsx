@@ -216,7 +216,7 @@ export const App: React.FC<AppProps> = ({
   tailscaleRunner,
   initialTailscaleStatus,
   daemonSupervisor,
-  initialCoordinator = "http://127.0.0.1:4000",
+  initialCoordinator = process.env.SHAREDOTS_COORDINATOR || "https://sharedots.onrender.com",
   onExit,
 }) => {
   return (
