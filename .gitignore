@@ -49,6 +49,7 @@ wheels/
 # Sharedots runtime & local state
 .sharedots/
 DEPLOYMENT_MAP.md
+USAGE_GUIDE.md
 PLAN_*.md
 docs/plans/
 plans/
