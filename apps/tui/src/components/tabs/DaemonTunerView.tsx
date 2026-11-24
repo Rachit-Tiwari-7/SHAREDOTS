@@ -34,7 +34,7 @@ export const DaemonTunerView: React.FC = () => {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const getEffectiveRoomConfig = () => ({
-    coordinator: coordinatorUrl || "http://127.0.0.1:4000",
+    coordinator: coordinatorUrl || "https://sharedots.onrender.com",
     roomId: roomId || "room-mesh-alpha",
     token: roomToken || "token-secret-alpha",
   });

@@ -28,7 +28,7 @@ async function tauriInvoke<T>(cmd: string, args: Record<string, unknown> = {}): 
       is_running: true,
       is_paused: false,
       worker_id: "w-desktop-mock",
-      coordinator_url: "http://127.0.0.1:4000",
+      coordinator_url: "https://sharedots.onrender.com",
       room_id: "mesh-alpha",
       cpu_usage: 18.4,
       memory_used_bytes: 4 * 1024 ** 3,

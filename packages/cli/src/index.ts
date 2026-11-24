@@ -16,6 +16,12 @@ import {
   stopDaemonProcess,
   writeConfig,
 } from "./daemon-runner.js";
+import {
+  constructDashboardUrl,
+  openDashboardBridge,
+  runInteractiveJobRunner,
+  runScript,
+} from "./job-runner.js";
 import { runUpWizard } from "./up-wizard.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -29,6 +35,8 @@ function printHelp(): void {
 Usage:
   sharedots up [--join CODE] [--cluster] [--contributor] [--yes]
   sharedots join <INVITE_CODE_OR_URL> [--foreground]
+  sharedots run [script.py] [--partitions N] [--coordinator URL] [--room ROOM_ID] [--token SECRET]
+  sharedots dashboard [--coordinator URL] [--port N] [--hosted]
   sharedots tui [--coordinator URL]
   sharedots room create [--name NAME] [--coordinator URL]
   sharedots worker join <ROOM_ID> --token <SECRET> [--coordinator URL]
@@ -37,7 +45,7 @@ Usage:
   sharedots worker stop
   sharedots worker leave
   sharedots worker logs [--lines N]
-  sharedots job submit <job.json> [--coordinator URL] [--room ROOM_ID] [--token SECRET]
+  sharedots job [submit <job.json> | run [script.py]] [--coordinator URL] [--room ROOM_ID] [--token SECRET]
   sharedots bench [--size N] [--partitions P] [--coordinator URL] [--room ROOM_ID] [--token SECRET]
 `);
 }
@@ -285,15 +293,77 @@ async function main(): Promise<void> {
     }
   }
 
-  if (group === "job" && sub === "submit") {
-    const jobFile = rest[0];
-    if (!jobFile || !existsSync(resolve(jobFile))) {
-      console.error("Usage: sharedots job submit <job.json> [--coordinator URL] [--room ROOM_ID] [--token SECRET]");
-      process.exit(1);
+  if (group === "run") {
+    const cfg = readConfig();
+    const targetScript = sub ?? (typeof flags.file === "string" ? flags.file : undefined);
+    const partitions = typeof flags.partitions === "number"
+      ? flags.partitions
+      : typeof flags.partitions === "string"
+        ? parseInt(flags.partitions, 10)
+        : typeof flags.p === "string" || typeof flags.p === "number"
+          ? Number(flags.p)
+          : undefined;
+
+    const roomId =
+      (typeof flags.room === "string" ? flags.room : undefined) ??
+      process.env.SHAREDOTS_ROOM_ID ??
+      cfg?.roomId;
+    const token =
+      (typeof flags.token === "string" ? flags.token : undefined) ??
+      process.env.SHAREDOTS_TOKEN ??
+      (flags.room && flags.room !== cfg?.roomId ? undefined : cfg?.token);
+    const coordinator =
+      (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
+      process.env.SHAREDOTS_COORDINATOR ??
+      cfg?.coordinator ??
+      defaultCoord;
+
+    if (targetScript) {
+      const scriptArgs: string[] = [];
+      for (const r of rest) {
+        scriptArgs.push(r);
+      }
+      const reserved = new Set(["coordinator", "room", "token", "partitions", "p", "cpu", "memory", "gpu", "timeout", "json", "help", "h"]);
+      for (const [k, v] of Object.entries(flags)) {
+        if (reserved.has(k)) continue;
+        if (typeof v === "boolean" && v) {
+          scriptArgs.push(`--${k}`);
+        } else if (typeof v === "string" || typeof v === "number") {
+          scriptArgs.push(`--${k}`, String(v));
+        }
+      }
+
+      await runScript({
+        scriptPath: targetScript,
+        coordinator,
+        roomId,
+        token,
+        partitions,
+        args: scriptArgs,
+        cpu: typeof flags.cpu === "string" ? parseInt(flags.cpu, 10) : typeof flags.cpu === "number" ? flags.cpu : undefined,
+        memory: typeof flags.memory === "string" ? flags.memory : undefined,
+        gpu: flags.gpu === true,
+        timeout: typeof flags.timeout === "string" ? parseInt(flags.timeout, 10) : typeof flags.timeout === "number" ? flags.timeout : undefined,
+      });
+      return;
     }
+
+    // Interactive job runner if no script file was passed
+    await runInteractiveJobRunner({
+      coordinator,
+      roomId,
+      token,
+      preset: typeof flags.preset === "string" ? flags.preset : undefined,
+      partitions,
+    });
+    return;
+  }
+
+  if (group === "dashboard") {
     const cfg = readConfig();
     const coordinator =
       (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
+      process.env.SHAREDOTS_COORDINATOR ??
       cfg?.coordinator ??
       defaultCoord;
     const roomId =
@@ -303,24 +373,119 @@ async function main(): Promise<void> {
     const token =
       (typeof flags.token === "string" ? flags.token : undefined) ??
       process.env.SHAREDOTS_TOKEN ??
-      cfg?.token;
+      (flags.room && flags.room !== cfg?.roomId ? undefined : cfg?.token);
+    const port = typeof flags.port === "string" ? flags.port : typeof flags.p === "string" ? flags.p : "3000";
 
-    if (!roomId || !token) {
-      console.error("Missing --room and --token (or join a room first).");
-      process.exit(1);
+    await openDashboardBridge({
+      coordinator,
+      roomId,
+      token,
+      port,
+      hosted: flags.hosted === true,
+      openBrowser: flags["no-open"] !== true,
+    });
+    return;
+  }
+
+  if (group === "job") {
+    if (sub === "submit") {
+      const jobFile = rest[0];
+      if (!jobFile || !existsSync(resolve(jobFile))) {
+        console.error("Usage: sharedots job submit <job.json> [--coordinator URL] [--room ROOM_ID] [--token SECRET]");
+        process.exit(1);
+      }
+      const cfg = readConfig();
+      const coordinator =
+        (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
+        cfg?.coordinator ??
+        defaultCoord;
+      const roomId =
+        (typeof flags.room === "string" ? flags.room : undefined) ??
+        process.env.SHAREDOTS_ROOM_ID ??
+        cfg?.roomId;
+      const token =
+        (typeof flags.token === "string" ? flags.token : undefined) ??
+        process.env.SHAREDOTS_TOKEN ??
+        cfg?.token;
+
+      if (!roomId || !token) {
+        console.error("Missing --room and --token (or join a room first).");
+        process.exit(1);
+      }
+
+      const spec = JSON.parse(readFileSync(resolve(jobFile), "utf8"));
+      const client = new Sharedots({ coordinator, token });
+      const room = await client.connect(roomId);
+      const job = await room.submit(spec);
+      console.log(`Submitted job ${job.jobId} to room ${roomId}`);
+      job.on("progress", (p) => {
+        console.log(`  progress: ${p.percent}% (${p.completedTasks ?? 0}/${p.totalTasks ?? 0})`);
+      });
+      const result = await job.result();
+      console.log(JSON.stringify(result, null, 2));
+      return;
     }
 
-    const spec = JSON.parse(readFileSync(resolve(jobFile), "utf8"));
-    const client = new Sharedots({ coordinator, token });
-    const room = await client.connect(roomId);
-    const job = await room.submit(spec);
-    console.log(`Submitted job ${job.jobId} to room ${roomId}`);
-    job.on("progress", (p) => {
-      console.log(`  progress: ${p.percent}% (${p.completedTasks ?? 0}/${p.totalTasks ?? 0})`);
-    });
-    const result = await job.result();
-    console.log(JSON.stringify(result, null, 2));
-    return;
+    if (sub === "run" || !sub) {
+      const cfg = readConfig();
+      const targetScript = rest[0] ?? (typeof flags.file === "string" ? flags.file : undefined);
+      const partitions = typeof flags.partitions === "number"
+        ? flags.partitions
+        : typeof flags.partitions === "string"
+          ? parseInt(flags.partitions, 10)
+          : typeof flags.p === "string" || typeof flags.p === "number"
+            ? Number(flags.p)
+            : undefined;
+
+      const roomId =
+        (typeof flags.room === "string" ? flags.room : undefined) ??
+        process.env.SHAREDOTS_ROOM_ID ??
+        cfg?.roomId;
+      const token =
+        (typeof flags.token === "string" ? flags.token : undefined) ??
+        process.env.SHAREDOTS_TOKEN ??
+        (flags.room && flags.room !== cfg?.roomId ? undefined : cfg?.token);
+      const coordinator =
+        (typeof flags.coordinator === "string" ? flags.coordinator : undefined) ??
+        process.env.SHAREDOTS_COORDINATOR ??
+        cfg?.coordinator ??
+        defaultCoord;
+
+      if (targetScript) {
+        const scriptArgs: string[] = [];
+        const reserved = new Set(["coordinator", "room", "token", "partitions", "p", "cpu", "memory", "gpu", "timeout", "json", "help", "h"]);
+        for (const [k, v] of Object.entries(flags)) {
+          if (reserved.has(k)) continue;
+          if (typeof v === "boolean" && v) {
+            scriptArgs.push(`--${k}`);
+          } else if (typeof v === "string" || typeof v === "number") {
+            scriptArgs.push(`--${k}`, String(v));
+          }
+        }
+
+        await runScript({
+          scriptPath: targetScript,
+          coordinator,
+          roomId,
+          token,
+          partitions,
+          args: scriptArgs,
+          cpu: typeof flags.cpu === "string" ? parseInt(flags.cpu, 10) : typeof flags.cpu === "number" ? flags.cpu : undefined,
+          memory: typeof flags.memory === "string" ? flags.memory : undefined,
+          gpu: flags.gpu === true,
+          timeout: typeof flags.timeout === "string" ? parseInt(flags.timeout, 10) : typeof flags.timeout === "number" ? flags.timeout : undefined,
+        });
+      } else {
+        await runInteractiveJobRunner({
+          coordinator,
+          roomId,
+          token,
+          preset: typeof flags.preset === "string" ? flags.preset : undefined,
+          partitions,
+        });
+      }
+      return;
+    }
   }
 
   if (group === "bench") {

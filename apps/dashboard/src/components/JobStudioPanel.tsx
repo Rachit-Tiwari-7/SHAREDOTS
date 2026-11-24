@@ -9,14 +9,24 @@ interface Props {
   rooms: RoomSummary[];
   workers: LiveWorker[];
   onJobSubmitted?: () => void;
+  initialRoomId?: string;
+  initialToken?: string;
+  initialCoordinator?: string;
 }
 
 type PresetType = "matmul" | "pi" | "python" | "wasm";
 
-export function JobStudioPanel({ rooms, workers, onJobSubmitted }: Props) {
+export function JobStudioPanel({
+  rooms,
+  workers,
+  onJobSubmitted,
+  initialRoomId,
+  initialToken,
+  initialCoordinator,
+}: Props) {
   const [preset, setPreset] = useState<PresetType>("matmul");
-  const [selectedRoomId, setSelectedRoomId] = useState<string>("");
-  const [roomToken, setRoomToken] = useState<string>("sec_default");
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoomId || "");
+  const [roomToken, setRoomToken] = useState<string>(initialToken || "sec_default");
 
   // Preset parameters
   const [matrixDim, setMatrixDim] = useState<number>(2048);
@@ -36,10 +46,18 @@ export function JobStudioPanel({ rooms, workers, onJobSubmitted }: Props) {
   const [jobLogs, setJobLogs] = useState<LiveJobLog[]>([]);
 
   useEffect(() => {
-    if (rooms.length > 0 && !selectedRoomId) {
+    if (initialRoomId) {
+      setSelectedRoomId(initialRoomId);
+    } else if (rooms.length > 0 && !selectedRoomId) {
       setSelectedRoomId(rooms[0]?.roomId || "default-room");
     }
-  }, [rooms, selectedRoomId]);
+  }, [rooms, selectedRoomId, initialRoomId]);
+
+  useEffect(() => {
+    if (initialToken) {
+      setRoomToken(initialToken);
+    }
+  }, [initialToken]);
 
   // Poll active job status & logs
   useEffect(() => {
@@ -48,9 +66,13 @@ export function JobStudioPanel({ rooms, workers, onJobSubmitted }: Props) {
     let active = true;
     const poll = async () => {
       try {
+        const headers: Record<string, string> = {};
+        if (initialCoordinator) {
+          headers["x-sharedots-coordinator"] = initialCoordinator;
+        }
         const [jobRes, logsRes] = await Promise.all([
-          fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}`),
-          fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}/logs`),
+          fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}`, { headers }),
+          fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}/logs`, { headers }),
         ]);
 
         if (jobRes.ok && active) {
@@ -227,13 +249,18 @@ export function JobStudioPanel({ rooms, workers, onJobSubmitted }: Props) {
     const spec = generateJobSpec();
 
     try {
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        "x-sharedots-room": currentRoom,
+        "x-sharedots-token": roomToken,
+      };
+      if (initialCoordinator) {
+        headers["x-sharedots-coordinator"] = initialCoordinator;
+      }
+
       const res = await fetch("/api/coordinator/jobs", {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-sharedots-room": currentRoom,
-          "x-sharedots-token": roomToken,
-        },
+        headers,
         body: JSON.stringify({
           roomId: currentRoom,
           token: roomToken,
@@ -260,13 +287,18 @@ export function JobStudioPanel({ rooms, workers, onJobSubmitted }: Props) {
     if (!activeJobId) return;
     const currentRoom = selectedRoomId || (rooms[0]?.roomId ?? "default-room");
     try {
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        "x-sharedots-room": currentRoom,
+        "x-sharedots-token": roomToken,
+      };
+      if (initialCoordinator) {
+        headers["x-sharedots-coordinator"] = initialCoordinator;
+      }
+
       await fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}/cancel`, {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-sharedots-room": currentRoom,
-          "x-sharedots-token": roomToken,
-        },
+        headers,
         body: JSON.stringify({
           roomId: currentRoom,
           token: roomToken,

@@ -74,6 +74,9 @@ export interface ClusterContextType {
   isConnecting: boolean;
   connectionError: string | null;
 
+  isInputFocused: boolean;
+  setInputFocused: (focused: boolean) => void;
+
   workers: ClusterWorker[];
   overview: ClusterOverview;
   activeJobs: ActiveJobState[];
@@ -101,6 +104,7 @@ export const ClusterProvider: React.FC<{
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [isInputFocused, setInputFocused] = useState<boolean>(false);
 
   const [workers, setWorkers] = useState<ClusterWorker[]>([]);
   const [activeJobs, setActiveJobs] = useState<ActiveJobState[]>([]);
@@ -169,7 +173,7 @@ export const ClusterProvider: React.FC<{
             runtimes,
             status: clusterStatus,
             activeTaskId: activeTaskIds[0] ? String(activeTaskIds[0]) : undefined,
-            lastHeartbeat: Date.now(),
+            lastHeartbeat: existing ? existing.lastHeartbeat : Date.now(),
             offlineCountdown: undefined,
           });
         }
@@ -192,6 +196,37 @@ export const ClusterProvider: React.FC<{
               });
             }
           }
+        }
+
+        const isWorkerEqual = (a: ClusterWorker, b: ClusterWorker): boolean => {
+          return (
+            a.workerId === b.workerId &&
+            a.status === b.status &&
+            a.activeTaskId === b.activeTaskId &&
+            a.cpuUtilization === b.cpuUtilization &&
+            a.memoryUtilization === b.memoryUtilization &&
+            a.offlineCountdown === b.offlineCountdown &&
+            a.cpuCores === b.cpuCores &&
+            a.memoryTotalBytes === b.memoryTotalBytes &&
+            a.memoryAvailableBytes === b.memoryAvailableBytes &&
+            a.ip === b.ip &&
+            a.hostname === b.hostname &&
+            a.os === b.os &&
+            a.arch === b.arch &&
+            a.latencyMs === b.latencyMs &&
+            a.isDirect === b.isDirect &&
+            a.relay === b.relay &&
+            a.runtimes.join(",") === b.runtimes.join(",") &&
+            a.gpus.length === b.gpus.length
+          );
+        };
+
+        nextList.sort((a, b) => a.workerId.localeCompare(b.workerId));
+        if (
+          prev.length === nextList.length &&
+          prev.every((w, i) => isWorkerEqual(w, nextList[i]!))
+        ) {
+          return prev;
         }
 
         return nextList;
@@ -537,6 +572,8 @@ print(f"Computed block {rows}x{args.size}")
         isConnected,
         isConnecting,
         connectionError,
+        isInputFocused,
+        setInputFocused,
         workers,
         overview,
         activeJobs,
@@ -552,6 +589,10 @@ print(f"Computed block {rows}x{args.size}")
     </ClusterContext.Provider>
   );
 };
+
+export function useOptionalCluster(): ClusterContextType | null {
+  return useContext(ClusterContext);
+}
 
 export function useCluster(): ClusterContextType {
   const ctx = useContext(ClusterContext);

@@ -10,13 +10,24 @@ interface Props {
   onClose: () => void;
   rooms: RoomSummary[];
   workers: LiveWorker[];
+  initialRoomId?: string;
+  initialToken?: string;
+  initialCoordinator?: string;
 }
 
 type OSTab = "windows" | "linux" | "code";
 
-export function NodeOnboardingModal({ isOpen, onClose, rooms, workers }: Props) {
-  const [selectedRoomId, setSelectedRoomId] = useState<string>("");
-  const [roomToken, setRoomToken] = useState<string>("sec_auto");
+export function NodeOnboardingModal({
+  isOpen,
+  onClose,
+  rooms,
+  workers,
+  initialRoomId,
+  initialToken,
+  initialCoordinator,
+}: Props) {
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoomId || "");
+  const [roomToken, setRoomToken] = useState<string>(initialToken || "sec_auto");
   const [osTab, setOsTab] = useState<OSTab>("windows");
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
@@ -29,15 +40,23 @@ export function NodeOnboardingModal({ isOpen, onClose, rooms, workers }: Props) 
   }, []);
 
   useEffect(() => {
-    if (rooms.length > 0 && !selectedRoomId) {
+    if (initialRoomId) {
+      setSelectedRoomId(initialRoomId);
+    } else if (rooms.length > 0 && !selectedRoomId) {
       setSelectedRoomId(rooms[0]?.roomId || "default-room");
     }
-  }, [rooms, selectedRoomId]);
+  }, [rooms, selectedRoomId, initialRoomId]);
+
+  useEffect(() => {
+    if (initialToken) {
+      setRoomToken(initialToken);
+    }
+  }, [initialToken]);
 
   if (!isOpen) return null;
 
   const currentRoom = selectedRoomId || (rooms[0]?.roomId ?? "default-room");
-  const coordinatorUrl = origin.replace(/:3000$/, ":4000");
+  const coordinatorUrl = initialCoordinator || (origin.includes("localhost") || origin.includes("127.0.0.1") ? "https://sharedots.onrender.com" : origin);
 
   // Compute invite code
   let inviteCode = "";

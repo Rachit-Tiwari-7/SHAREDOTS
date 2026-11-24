@@ -20,15 +20,24 @@ export const OnboardingView: React.FC = () => {
     connectionError,
     createRoom,
     joinRoom,
+    setInputFocused,
   } = useCluster();
 
   const [mode, setMode] = useState<"host" | "join">("host");
   const [qrCodeStr, setQrCodeStr] = useState<string>("");
   const [isPinging, setIsPinging] = useState(false);
 
+  // Synchronize input focus state to prevent global hotkey hijacking
+  useEffect(() => {
+    setInputFocused?.(mode === "join");
+    return () => {
+      setInputFocused?.(false);
+    };
+  }, [mode, setInputFocused]);
+
   // Join form fields
   const [inviteCode, setInviteCode] = useState("");
-  const [joinUrl, setJoinUrl] = useState(coordinatorUrl || "http://127.0.0.1:4000");
+  const [joinUrl, setJoinUrl] = useState(coordinatorUrl || "https://sharedots.onrender.com");
   const [joinRoomId, setJoinRoomId] = useState("");
   const [joinToken, setJoinToken] = useState("");
   const [focusedField, setFocusedField] = useState<"code" | "url" | "room" | "token">("code");
@@ -89,12 +98,14 @@ export const OnboardingView: React.FC = () => {
     }
   };
 
-  // Keyboard navigation inside view
+  // Keyboard navigation inside view with focus isolation
   useInput((input, key) => {
-    if (key.return) {
-      if (mode === "host" && !isConnected) {
-        void handleHostNewRoom();
-      } else if (mode === "join") {
+    if (mode === "join") {
+      if (key.escape) {
+        setMode("host");
+        return;
+      }
+      if (key.return) {
         if (focusedField === "code" && joinRoomId && joinToken) {
           void handleJoinExistingRoom();
         } else if (focusedField === "code") {
@@ -106,6 +117,30 @@ export const OnboardingView: React.FC = () => {
         } else if (focusedField === "token") {
           void handleJoinExistingRoom();
         }
+        return;
+      }
+      if (key.tab) {
+        if (key.shift) {
+          if (focusedField === "token") setFocusedField("room");
+          else if (focusedField === "room") setFocusedField("url");
+          else if (focusedField === "url") setFocusedField("code");
+          else setFocusedField("token");
+        } else {
+          if (focusedField === "code") setFocusedField("url");
+          else if (focusedField === "url") setFocusedField("room");
+          else if (focusedField === "room") setFocusedField("token");
+          else setFocusedField("code");
+        }
+        return;
+      }
+      // In join mode, user is editing form fields; do not intercept letters/numbers
+      return;
+    }
+
+    // Host mode navigation
+    if (key.return) {
+      if (!isConnected) {
+        void handleHostNewRoom();
       }
       return;
     }
@@ -116,11 +151,6 @@ export const OnboardingView: React.FC = () => {
       setMode("join");
     } else if (input === "p" || input === "P") {
       void handlePingAll();
-    } else if (key.tab && mode === "join") {
-      if (focusedField === "code") setFocusedField("url");
-      else if (focusedField === "url") setFocusedField("room");
-      else if (focusedField === "room") setFocusedField("token");
-      else setFocusedField("code");
     }
   });
 
