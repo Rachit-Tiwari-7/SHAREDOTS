@@ -70,35 +70,35 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
   return (
     <div className="space-y-6">
       {/* 1. Network Topology Canvas */}
-      <div className="silver-card rounded-2xl p-6 shadow-md border border-silver-300">
+      <div className="machined-silver-card rounded-lg p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-black tracking-tight flex items-center gap-2">
+            <h2 className="text-sm font-black text-black tracking-tight uppercase flex items-center gap-2">
               <Network className="h-4 w-4" />
               Live Mesh Topology & Distributed Work-Stealing
             </h2>
-            <p className="text-xs text-silver-600">
+            <p className="text-xs font-semibold text-silver-700">
               Coordinator control plane dynamically routing micro-chunk leases to registered peer nodes
             </p>
           </div>
-          <div className="flex gap-3 text-[11px] font-mono font-semibold">
+          <div className="flex gap-3 text-[11px] font-mono font-bold">
             <span className="flex items-center gap-1.5 text-black">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-ping" /> online
             </span>
             <span className="flex items-center gap-1.5 text-black">
               <span className="inline-block h-2 w-2 rounded-full bg-black animate-pulse" /> computing
             </span>
-            <span className="flex items-center gap-1.5 text-silver-500">
-              <span className="inline-block h-2 w-2 rounded-full bg-silver-400" /> offline
+            <span className="flex items-center gap-1.5 text-silver-600">
+              <span className="inline-block h-2 w-2 rounded-full bg-silver-500" /> offline
             </span>
           </div>
         </div>
 
-        <div className="flex justify-center overflow-x-auto rounded-xl border border-silver-300 bg-white/70 shadow-inner p-3">
+        <div className="flex justify-center overflow-x-auto rounded-md border border-silver-400 bg-silver-100 shadow-inner p-3">
           <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full max-w-[680px]">
             {/* Background subtle radial rings */}
-            <circle cx={cx} cy={cy} r={radius * 2.1} fill="none" stroke="#E2E8F0" strokeWidth="1" strokeDasharray="4 4" />
-            <circle cx={cx} cy={cy} r={radius * 1.3} fill="none" stroke="#E2E8F0" strokeWidth="1" strokeDasharray="3 3" />
+            <circle cx={cx} cy={cy} r={radius * 2.1} fill="none" stroke="#C2C7CC" strokeWidth="1" strokeDasharray="3 3" />
+            <circle cx={cx} cy={cy} r={radius * 1.3} fill="none" stroke="#C2C7CC" strokeWidth="1" strokeDasharray="2 2" />
 
             {workers.map((w, idx) => {
               const angle = (idx / Math.max(1, workers.length)) * Math.PI * 2 - Math.PI / 2;
@@ -106,10 +106,10 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
               const wy = cy + Math.sin(angle) * radius;
               const isBusy = w.status === "busy";
               const isOnline = w.status === "online";
-              const stroke = isBusy ? "#000000" : isOnline ? "#059669" : "#94A3B8";
+              const stroke = isBusy ? "#000000" : isOnline ? "#059669" : "#8A9096";
 
               return (
-                <g key={w.workerId} className="transition-all duration-300">
+                <g key={w.workerId} className="transition-all duration-200">
                   <line
                     x1={cx}
                     y1={cy}
@@ -117,17 +117,16 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                     y2={wy}
                     stroke={stroke}
                     strokeWidth={isBusy ? 2.5 : 1.5}
-                    strokeDasharray={isBusy ? "5 3" : undefined}
-                    className={isBusy ? "animate-pulse" : undefined}
+                    strokeDasharray={isBusy ? "4 2" : undefined}
                   />
-                  <circle cx={wx} cy={wy} r={20} fill="#FFFFFF" stroke={stroke} strokeWidth={2.5} />
+                  <circle cx={wx} cy={wy} r={20} fill="#E8ECEF" stroke={stroke} strokeWidth={2.5} />
                   <text
                     x={wx}
                     y={wy + 4}
                     textAnchor="middle"
                     fill="#000000"
                     fontSize="10"
-                    fontWeight="bold"
+                    fontWeight="900"
                     fontFamily="monospace"
                   >
                     {w.capabilities.cpu.cores}C
@@ -136,9 +135,9 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                     x={wx}
                     y={wy + 32}
                     textAnchor="middle"
-                    fill="#334155"
+                    fill="#1E2024"
                     fontSize="10"
-                    fontWeight="600"
+                    fontWeight="800"
                     fontFamily="monospace"
                   >
                     {w.capabilities.hostname || w.workerId.slice(0, 12)}
@@ -147,16 +146,16 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
               );
             })}
 
-            {/* Central Coordinator Node - Deep Onyx Black with Silver Halo */}
-            <circle cx={cx} cy={cy} r={32} fill="#09090B" stroke="#000000" strokeWidth={2} />
-            <circle cx={cx} cy={cy} r={36} fill="none" stroke="#94A3B8" strokeWidth={1} strokeDasharray="2 2" className="animate-spin" />
+            {/* Central Coordinator Node - Deep Onyx Black with Chrome Halo */}
+            <circle cx={cx} cy={cy} r={32} fill="#141618" stroke="#000000" strokeWidth={2.5} />
+            <circle cx={cx} cy={cy} r={36} fill="none" stroke="#FFFFFF" strokeWidth={1.5} strokeDasharray="3 3" className="animate-spin" />
             <text
               x={cx}
               y={cy - 2}
               textAnchor="middle"
               fill="#FFFFFF"
               fontSize="10"
-              fontWeight="800"
+              fontWeight="900"
               letterSpacing="0.05em"
             >
               COORD
@@ -165,9 +164,10 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
               x={cx}
               y={cy + 12}
               textAnchor="middle"
-              fill="#CBD5E1"
+              fill="#C2C7CC"
               fontSize="9"
               fontFamily="monospace"
+              fontWeight="bold"
             >
               MESH P2P
             </text>
@@ -176,32 +176,32 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
       </div>
 
       {/* 2. Jobs Execution History */}
-      <div className="silver-card rounded-2xl p-6 shadow-md border border-silver-300">
-        <div className="flex items-center justify-between mb-4">
+      <div className="machined-silver-card rounded-lg p-5 shadow-sm">
+        <div className="flex items-center justify-between mb-3.5">
           <div>
-            <h2 className="text-base font-bold text-black tracking-tight flex items-center gap-2">
+            <h2 className="text-sm font-black text-black tracking-tight uppercase flex items-center gap-2">
               <Layers className="h-4 w-4" />
               Distributed Jobs & Workload Execution
             </h2>
-            <p className="text-xs text-silver-600">
+            <p className="text-xs font-semibold text-silver-700">
               Micro-chunk partition DAGs submitted across your multi-device cluster
             </p>
           </div>
-          <span className="rounded-full bg-black text-white px-2.5 py-0.5 font-mono text-xs font-semibold">
+          <span className="rounded bg-black text-white px-2 py-0.5 font-mono text-[11px] font-black">
             {jobs.length} job{jobs.length !== 1 ? "s" : ""}
           </span>
         </div>
 
         {jobs.length === 0 ? (
-          <p className="text-xs font-medium text-silver-600 py-3">
+          <p className="text-xs font-bold text-silver-700 py-3">
             No jobs submitted yet. Dispatch a workload via the{" "}
-            <span className="font-bold text-black">Job Studio</span> tab, Python SDK, or CLI.
+            <span className="font-black text-black">Job Studio</span> tab, Python SDK, or CLI.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-silver-300 text-black font-bold uppercase tracking-wider">
+                <tr className="border-b border-silver-400 text-black font-black uppercase tracking-wider">
                   <th className="py-2.5 pr-3">Job</th>
                   <th className="py-2.5 pr-3">Runtime / Strategy</th>
                   <th className="py-2.5 pr-3">Status</th>
@@ -210,7 +210,7 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                   <th className="py-2.5">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-silver-200/80 font-mono">
+              <tbody className="divide-y divide-silver-300 font-mono">
                 {jobs.map((j) => {
                   const duration =
                     j.completedAt && j.startedAt
@@ -223,36 +223,36 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                   const isRunning = j.status === "running" || j.status === "pending";
 
                   return (
-                    <tr key={j.jobId} className="hover:bg-white/60 transition-colors">
+                    <tr key={j.jobId} className="hover:bg-silver-200/60 transition-colors">
                       <td className="py-3 pr-3">
-                        <div className="font-bold text-black">{j.name}</div>
-                        <div className="text-[11px] text-silver-500">{j.jobId}</div>
+                        <div className="font-black text-black">{j.name}</div>
+                        <div className="text-[11px] font-bold text-silver-600">{j.jobId}</div>
                       </td>
-                      <td className="py-3 pr-3 text-silver-800">
+                      <td className="py-3 pr-3 text-silver-900 font-semibold">
                         {j.runtime} / {j.strategy}
                       </td>
                       <td className="py-3 pr-3">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-black ${
                             isDone
-                              ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                              ? "bg-emerald-100 text-emerald-950 border border-emerald-400"
                               : isFail
-                                ? "bg-rose-100 text-rose-900 border border-rose-300"
-                                : "bg-black text-white border border-silver-400 animate-pulse"
+                                ? "bg-rose-100 text-rose-950 border border-rose-400"
+                                : "bg-black text-white border border-silver-600 animate-pulse"
                           }`}
                         >
                           {j.status.toUpperCase()}
                         </span>
                         {j.errorMessage && (
-                          <div className="max-w-xs truncate font-sans text-[11px] text-rose-600 mt-0.5">
+                          <div className="max-w-xs truncate font-sans text-[11px] font-bold text-rose-700 mt-0.5">
                             {j.errorMessage}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 pr-3 font-semibold text-black">
+                      <td className="py-3 pr-3 font-black text-black">
                         {j.progress.completedTasks}/{j.progress.totalTasks} ({j.progress.percent}%)
                       </td>
-                      <td className="py-3 pr-3 text-silver-700 font-medium">
+                      <td className="py-3 pr-3 text-silver-800 font-bold">
                         {formatDuration(duration)}
                       </td>
                       <td className="py-3">
@@ -262,10 +262,10 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                             onClick={() =>
                               setSelectedJobId(selectedJobId === j.jobId ? null : j.jobId)
                             }
-                            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                            className={`rounded px-2.5 py-1 text-xs font-black transition ${
                               selectedJobId === j.jobId
-                                ? "bg-black text-white shadow-sm"
-                                : "bg-white border border-silver-300 text-black hover:bg-silver-100"
+                                ? "bg-black text-white shadow-xs"
+                                : "bg-silver-100 border border-silver-400 text-black hover:bg-silver-200"
                             }`}
                           >
                             {selectedJobId === j.jobId ? "Hide DAG" : "Inspect DAG"}
@@ -276,7 +276,7 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                               type="button"
                               onClick={() => handleCancel(j.jobId, j.roomId)}
                               disabled={cancellingJobId === j.jobId}
-                              className="rounded-lg border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                              className="rounded border border-rose-400 bg-rose-100 px-2 py-1 text-xs font-black text-rose-950 hover:bg-rose-200 disabled:opacity-50"
                               title="Cancel Job"
                             >
                               <StopCircle className="h-3 w-3 inline mr-1" />
@@ -295,19 +295,19 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
 
         {/* Selected Job DAG Visualization & Live Log Streamer */}
         {selectedJobId && selectedJob && (
-          <div className="mt-6 rounded-2xl border border-silver-300 bg-white/80 p-5 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-silver-200 pb-3">
+          <div className="mt-5 rounded-md border border-silver-400 bg-silver-100 p-4 shadow-sm space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-silver-300 pb-2.5">
               <div>
-                <span className="font-bold text-xs text-black">
+                <span className="font-black text-xs text-black uppercase">
                   Partition DAG Topology: {selectedJob.name}
                 </span>
-                <span className="font-mono text-[11px] text-silver-600 ml-2">
+                <span className="font-mono text-[11px] font-bold text-silver-700 ml-2">
                   ({selectedJob.jobId})
                 </span>
               </div>
-              <div className="text-xs text-silver-700 font-mono">
-                Strategy: <strong className="text-black">{selectedJob.strategy}</strong> │ Tasks:{" "}
-                <strong className="text-black">
+              <div className="text-xs text-silver-800 font-mono">
+                Strategy: <strong className="text-black font-black">{selectedJob.strategy}</strong> │ Tasks:{" "}
+                <strong className="text-black font-black">
                   {selectedJob.progress.completedTasks}/{selectedJob.progress.totalTasks}
                 </strong>
               </div>
@@ -315,7 +315,7 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
 
             {/* Live DAG Partition Matrix */}
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-silver-600 mb-2">
+              <div className="text-[10px] font-black uppercase tracking-wider text-silver-700 mb-2">
                 Partition Allocations & Dynamic Stealing:
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
@@ -327,17 +327,17 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                   return (
                     <div
                       key={idx}
-                      className={`rounded-xl border p-2.5 text-center text-[10px] font-mono transition-all duration-200 ${
+                      className={`rounded border p-2 text-center text-[10px] font-mono transition-all duration-150 ${
                         isDone
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-950 font-bold"
+                          ? "border-emerald-500 bg-emerald-100 text-emerald-950 font-black"
                           : isRunning
-                            ? "border-black bg-black text-white animate-pulse font-bold shadow-sm"
-                            : "border-silver-300 bg-silver-100 text-silver-600"
+                            ? "border-black bg-black text-white animate-pulse font-black shadow-xs"
+                            : "border-silver-400 bg-silver-200 text-silver-700 font-bold"
                       }`}
                     >
-                      <div className="font-extrabold">Shard #{idx + 1}</div>
-                      <div className="text-[9px] text-silver-500 mt-0.5">Worker: {assignedWorker}</div>
-                      <div className="mt-1 font-semibold">
+                      <div className="font-black">Shard #{idx + 1}</div>
+                      <div className="text-[9px] text-silver-600 mt-0.5">Worker: {assignedWorker}</div>
+                      <div className="mt-0.5 font-bold">
                         {isDone ? "✔ Completed" : isRunning ? "⟳ Processing" : "Queued"}
                       </div>
                     </div>

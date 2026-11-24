@@ -21,7 +21,7 @@ interface Props {
 export function BenchmarksPanel({ benchmarks }: Props) {
   if (benchmarks.length === 0) {
     return (
-      <div className="silver-card rounded-2xl p-10 text-center text-xs font-medium text-silver-600 shadow-md">
+      <div className="machined-silver-card rounded-lg p-10 text-center text-xs font-semibold text-silver-700 shadow-sm border border-silver-300">
         No benchmark reports found in <code className="font-mono bg-black text-white px-2 py-0.5 rounded">scripts/bench/results/*.json</code>.
         Run <code className="font-mono bg-black text-white px-2 py-0.5 rounded">./scripts/e2e.sh</code> or{" "}
         <code className="font-mono bg-black text-white px-2 py-0.5 rounded">sharedots bench</code> to record real-world latency and speedup benchmarks.
@@ -59,46 +59,47 @@ export function BenchmarksPanel({ benchmarks }: Props) {
       </div>
 
       {/* Bar Chart */}
-      <div className="silver-card rounded-2xl p-6 shadow-md border border-silver-300">
-        <h2 className="text-base font-bold text-black tracking-tight flex items-center gap-2">
+      <div className="machined-silver-card rounded-lg p-6 shadow-sm border border-silver-300">
+        <h2 className="text-base font-black text-black tracking-tight uppercase flex items-center gap-2">
           <BarChart3 className="h-4 w-4" />
           Single-Machine vs. Distributed Execution Time (ms)
         </h2>
-        <p className="mb-6 text-xs text-silver-600">
+        <p className="mb-6 text-xs font-semibold text-silver-700">
           Loaded from empirical benchmark measurements in <code className="font-mono">scripts/bench/results/</code>
         </p>
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" opacity={0.6} />
-              <XAxis dataKey="name" stroke="#475569" fontSize={12} tickLine={false} />
-              <YAxis stroke="#475569" fontSize={12} unit="ms" tickLine={false} />
+              <XAxis dataKey="name" stroke="#000000" fontSize={11} fontWeight={700} tickLine={false} />
+              <YAxis stroke="#000000" fontSize={11} fontWeight={700} unit="ms" tickLine={false} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "#09090B",
-                  borderColor: "#27272A",
+                  borderColor: "#3F3F46",
                   color: "#FFFFFF",
-                  borderRadius: "12px",
+                  borderRadius: "8px",
                   fontSize: "12px",
-                  boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
+                  fontWeight: 600,
+                  boxShadow: "0 10px 25px rgba(0,0,0,0.4)",
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
-              <Bar dataKey="singleMachineMs" name="Single-Machine (ms)" fill="#94A3B8" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="distributedMs" name="Distributed Wall-Clock (ms)" fill="#000000" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="transferOverheadMs" name="Transfer Overhead (ms)" fill="#64748B" radius={[6, 6, 0, 0]} />
+              <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px", fontWeight: 600 }} />
+              <Bar dataKey="singleMachineMs" name="Single-Machine (ms)" fill="#8A9096" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="distributedMs" name="Distributed Wall-Clock (ms)" fill="#000000" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="transferOverheadMs" name="Transfer Overhead (ms)" fill="#4B5158" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       {/* Recorded Runs Table */}
-      <div className="silver-card rounded-2xl p-6 shadow-md border border-silver-300">
-        <h2 className="mb-4 text-base font-bold text-black tracking-tight">Recorded Benchmark Runs</h2>
+      <div className="machined-silver-card rounded-lg p-6 shadow-sm border border-silver-300">
+        <h2 className="mb-4 text-base font-black text-black tracking-tight uppercase">Recorded Benchmark Runs</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-silver-300 text-black font-bold uppercase tracking-wider">
+              <tr className="border-b border-silver-300 text-black font-black uppercase tracking-wider text-[11px]">
                 <th className="py-2.5 pr-3">File</th>
                 <th className="py-2.5 pr-3">Matrix</th>
                 <th className="py-2.5 pr-3">Workers</th>
@@ -111,16 +112,16 @@ export function BenchmarksPanel({ benchmarks }: Props) {
             </thead>
             <tbody className="divide-y divide-silver-200 font-mono">
               {benchmarks.map((b) => (
-                <tr key={b.file} className="hover:bg-white/60 transition-colors">
+                <tr key={b.file} className="hover:bg-white/70 transition-colors">
                   <td className="py-3 pr-3 font-bold text-black">{b.file}</td>
-                  <td className="py-3 pr-3">
+                  <td className="py-3 pr-3 text-black font-semibold">
                     {b.matrixSize}×{b.matrixSize} ({b.partitions}p)
                   </td>
-                  <td className="py-3 pr-3 font-semibold text-black">{b.workerCount}</td>
-                  <td className="py-3 pr-3 text-silver-700">{formatDuration(b.singleMachineMs)}</td>
-                  <td className="py-3 pr-3 font-bold text-black">{formatDuration(b.distributedWallClockMs)}</td>
-                  <td className="py-3 pr-3 text-silver-600">{formatDuration(b.transferOverheadMs)}</td>
-                  <td className="py-3 pr-3 font-extrabold text-black">{b.speedup.toFixed(2)}x</td>
+                  <td className="py-3 pr-3 font-black text-black">{b.workerCount}</td>
+                  <td className="py-3 pr-3 text-silver-800 font-semibold">{formatDuration(b.singleMachineMs)}</td>
+                  <td className="py-3 pr-3 font-black text-black">{formatDuration(b.distributedWallClockMs)}</td>
+                  <td className="py-3 pr-3 text-silver-700 font-semibold">{formatDuration(b.transferOverheadMs)}</td>
+                  <td className="py-3 pr-3 font-black text-black">{b.speedup.toFixed(2)}x</td>
                   <td className="py-3">
                     <span
                       className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -144,9 +145,9 @@ export function BenchmarksPanel({ benchmarks }: Props) {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="silver-card silver-card-hover group rounded-2xl p-5 shadow-sm border border-silver-300">
-      <div className="text-[11px] uppercase tracking-wider font-bold text-silver-600">{label}</div>
-      <div className="mt-2 font-mono text-2xl font-extrabold tracking-tight text-black">{value}</div>
+    <div className="machined-silver-card machined-silver-card-hover group rounded-lg p-5 shadow-xs border border-silver-300">
+      <div className="text-[10px] uppercase tracking-wider font-black text-silver-700">{label}</div>
+      <div className="mt-2 font-mono text-2xl font-black tracking-tight text-black">{value}</div>
     </div>
   );
 }
