@@ -797,6 +797,7 @@
   }
 
   function tickSmoothFlow() {
+    if (!document.body.contains(section)) return;
     if (window.innerWidth <= 960) {
       flow.style.transform = '';
       for (var m = 0; m < steps.length; m++) {
