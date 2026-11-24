@@ -11,6 +11,7 @@ import {
   Plus,
   Server,
   Settings,
+  User,
 } from "lucide-react";
 import type { LiveJob, LiveWorker } from "@/lib/types";
 import type { TopSubTab } from "./DashboardTopBar";
@@ -73,6 +74,14 @@ export function DashboardSidebar({
             >
               <Home className="h-4 w-4" />
               <span>Home</span>
+            </Link>
+
+            <Link
+              href="/home"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white transition-all"
+            >
+              <User className="h-4 w-4" />
+              <span>Account</span>
             </Link>
 
             <div
