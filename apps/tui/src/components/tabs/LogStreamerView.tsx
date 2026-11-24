@@ -1,10 +1,13 @@
 import chalk from "chalk";
 import { Box, Text, useInput } from "ink";
 import TextInput from "ink-text-input";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useOptionalCluster } from "../../context/ClusterContext.js";
 import { LogLevel, LogSource, useLogs } from "../../context/LogContext.js";
 
 export const LogStreamerView: React.FC = () => {
+  const cluster = useOptionalCluster();
+  const setInputFocused = cluster?.setInputFocused;
   const {
     filteredLogs,
     filterSource,
@@ -19,6 +22,13 @@ export const LogStreamerView: React.FC = () => {
   } = useLogs();
 
   const [isSearching, setIsSearching] = useState(false);
+
+  useEffect(() => {
+    setInputFocused?.(isSearching);
+    return () => {
+      setInputFocused?.(false);
+    };
+  }, [isSearching, setInputFocused]);
 
   useInput((input, key) => {
     if (isSearching) {

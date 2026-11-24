@@ -77,7 +77,7 @@ export const DaemonProvider: React.FC<{
     roomId: string;
     token: string;
   }>({
-    coordinator: "http://127.0.0.1:4000",
+    coordinator: "https://sharedots.onrender.com",
     roomId: "default-room",
     token: "default-token",
   });

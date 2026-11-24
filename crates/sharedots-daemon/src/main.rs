@@ -8,8 +8,8 @@ use tracing_subscriber::EnvFilter;
 #[derive(Parser, Debug)]
 #[command(name = "sharedots-daemon", version, about = "Sharedots background compute worker daemon")]
 struct Cli {
-    /// Coordinator base URL (e.g. http://localhost:4000 or https://coord.example.com)
-    #[arg(long, env = "SHAREDOTS_COORDINATOR", default_value = "http://localhost:4000")]
+    /// Coordinator base URL (e.g. https://sharedots.onrender.com or http://localhost:4000)
+    #[arg(long, env = "SHAREDOTS_COORDINATOR", default_value = "https://sharedots.onrender.com")]
     coordinator: String,
 
     /// Room ID to join

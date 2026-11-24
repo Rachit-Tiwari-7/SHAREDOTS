@@ -29,17 +29,39 @@ export function DashboardShell() {
   const [benchmarks, setBenchmarks] = useState<BenchmarkReport[]>([]);
   const [showOnboardModal, setShowOnboardModal] = useState<boolean>(false);
 
+  // CLI Control Bridge parameters
+  const [cliRoomId, setCliRoomId] = useState<string | null>(null);
+  const [cliToken, setCliToken] = useState<string | null>(null);
+  const [cliCoordinator, setCliCoordinator] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const r = sp.get("room") || sp.get("roomId");
+      const t = sp.get("token") || sp.get("secret");
+      const c = sp.get("coordinator");
+      if (r) setCliRoomId(r);
+      if (t) setCliToken(t);
+      if (c) setCliCoordinator(c);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
 
     const refresh = async () => {
       try {
+        const headers: Record<string, string> = {};
+        if (cliCoordinator) {
+          headers["x-sharedots-coordinator"] = cliCoordinator;
+        }
+
         const [ovRes, rmRes, wkRes, jbRes, bmRes] = await Promise.all([
-          fetch("/api/coordinator/overview", { cache: "no-store" }),
-          fetch("/api/coordinator/rooms", { cache: "no-store" }),
-          fetch("/api/coordinator/workers", { cache: "no-store" }),
-          fetch("/api/coordinator/jobs", { cache: "no-store" }),
-          fetch("/api/coordinator/benchmarks", { cache: "no-store" }),
+          fetch("/api/coordinator/overview", { headers, cache: "no-store" }),
+          fetch("/api/coordinator/rooms", { headers, cache: "no-store" }),
+          fetch("/api/coordinator/workers", { headers, cache: "no-store" }),
+          fetch("/api/coordinator/jobs", { headers, cache: "no-store" }),
+          fetch("/api/coordinator/benchmarks", { headers, cache: "no-store" }),
         ]);
 
         if (!ovRes.ok) {
@@ -73,7 +95,7 @@ export function DashboardShell() {
       active = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [cliCoordinator]);
 
   const navItems: Array<{ id: Tab; label: string; icon: typeof Activity }> = [
     { id: "overview", label: "Overview", icon: Activity },
@@ -102,6 +124,13 @@ export function DashboardShell() {
           </div>
 
           <div className="flex items-center gap-3">
+            {cliRoomId && (
+              <span className="flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-300">
+                <span className="h-2 w-2 rounded-full bg-cyan-400" />
+                CLI: {cliRoomId}
+              </span>
+            )}
+
             <button
               type="button"
               onClick={() => setShowOnboardModal(true)}
@@ -167,6 +196,9 @@ export function DashboardShell() {
           <JobStudioPanel
             rooms={rooms}
             workers={workers}
+            initialRoomId={cliRoomId || undefined}
+            initialToken={cliToken || undefined}
+            initialCoordinator={cliCoordinator || undefined}
             onJobSubmitted={() => setTab("jobs")}
           />
         )}
@@ -178,6 +210,9 @@ export function DashboardShell() {
         onClose={() => setShowOnboardModal(false)}
         rooms={rooms}
         workers={workers}
+        initialRoomId={cliRoomId || undefined}
+        initialToken={cliToken || undefined}
+        initialCoordinator={cliCoordinator || undefined}
       />
     </div>
   );

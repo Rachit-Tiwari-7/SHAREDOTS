@@ -81,8 +81,13 @@ pub async fn join_room(
         triple
     } else {
         // Fallback for bare coordinator URL
+        let coord = if invite_code_or_url.trim().is_empty() {
+            "https://sharedots.onrender.com".to_string()
+        } else {
+            invite_code_or_url.trim().to_string()
+        };
         (
-            invite_code_or_url.trim().to_string(),
+            coord,
             "default-room".to_string(),
             "sec_default".to_string(),
         )

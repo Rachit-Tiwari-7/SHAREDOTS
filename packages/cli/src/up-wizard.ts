@@ -68,6 +68,7 @@ export function probeSystemSpecs(): SystemSpecs {
 export async function detectCoordinator(customUrls: string[] = []): Promise<string | null> {
   const candidateUrls = [
     ...customUrls,
+    "https://sharedots.onrender.com",
     "http://127.0.0.1:4000",
     "http://localhost:4000",
   ];
@@ -177,7 +178,7 @@ export async function runUpWizard(options: UpWizardOptions = {}): Promise<void> 
   if (options.contributor) {
     console.log(`Configuring auto-tuned contributor node...`);
     const existing = readConfig();
-    const coord = options.coordinator ?? existing?.coordinator ?? "http://127.0.0.1:4000";
+    const coord = options.coordinator ?? existing?.coordinator ?? "https://sharedots.onrender.com";
     const room = existing?.roomId ?? "public-pool";
     const token = existing?.token ?? "sec_public";
 
@@ -265,7 +266,7 @@ export async function runUpWizard(options: UpWizardOptions = {}): Promise<void> 
     if (choice === "3") {
       console.log(`Configuring auto-tuned contributor node...`);
       const existing = readConfig();
-      const coord = existing?.coordinator ?? detectedCoord ?? "http://127.0.0.1:4000";
+      const coord = existing?.coordinator ?? detectedCoord ?? "https://sharedots.onrender.com";
       const room = existing?.roomId ?? "public-pool";
       const token = existing?.token ?? "sec_public";
 
@@ -322,7 +323,7 @@ export async function runUpWizard(options: UpWizardOptions = {}): Promise<void> 
   } else {
     // Non-interactive fallback
     const existing = readConfig();
-    const coord = existing?.coordinator ?? detectedCoord ?? "http://127.0.0.1:4000";
+    const coord = existing?.coordinator ?? detectedCoord ?? "https://sharedots.onrender.com";
     const room = existing?.roomId ?? "mesh-default";
     const token = existing?.token ?? "sec_auto";
 

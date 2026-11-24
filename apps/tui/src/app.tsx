@@ -36,7 +36,7 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
   const { exit } = useApp();
   const { stdout } = useStdout();
   const { refreshStatus } = useTailscale();
-  const { refreshWorkers } = useCluster();
+  const { refreshWorkers, isInputFocused } = useCluster();
   const { stopDaemon, detachDaemon, status: daemonStatus, pid: daemonPid } = useDaemon();
   const { addLog } = useLogs();
 
@@ -112,6 +112,32 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
       return;
     }
 
+    // Function keys F1-F5 or Alt+1-5
+    const isF1 = input === "\u001bOP" || (key as Record<string, unknown>).f1;
+    const isF2 = input === "\u001bOQ" || (key as Record<string, unknown>).f2;
+    const isF3 = input === "\u001bOR" || (key as Record<string, unknown>).f3;
+    const isF4 = input === "\u001bOS" || (key as Record<string, unknown>).f4;
+    const isF5 = input === "\u001b[15~" || (key as Record<string, unknown>).f5;
+    const isAlt1 = (key.meta || (key as Record<string, unknown>).alt) && input === "1";
+    const isAlt2 = (key.meta || (key as Record<string, unknown>).alt) && input === "2";
+    const isAlt3 = (key.meta || (key as Record<string, unknown>).alt) && input === "3";
+    const isAlt4 = (key.meta || (key as Record<string, unknown>).alt) && input === "4";
+    const isAlt5 = (key.meta || (key as Record<string, unknown>).alt) && input === "5";
+
+    // Focus isolation: if an input field is active, do not hijack typing
+    if (isInputFocused) {
+      if (key.ctrl && input === "c") {
+        setShowExitDialog(true);
+        return;
+      }
+      if (isF1 || isAlt1) setActiveTab(1);
+      else if (isF2 || isAlt2) setActiveTab(2);
+      else if (isF3 || isAlt3) setActiveTab(3);
+      else if (isF4 || isAlt4) setActiveTab(4);
+      else if (isF5 || isAlt5) setActiveTab(5);
+      return;
+    }
+
     // Global Help toggle
     if (input === "?") {
       setShowHelp(true);
@@ -133,28 +159,23 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
     }
 
     // Tab hotkeys 1-5
-    const isF1 = input === "\u001bOP" || (key as Record<string, unknown>).f1;
-    const isF2 = input === "\u001bOQ" || (key as Record<string, unknown>).f2;
-    const isF3 = input === "\u001bOR" || (key as Record<string, unknown>).f3;
-    const isF4 = input === "\u001bOS" || (key as Record<string, unknown>).f4;
-    const isF5 = input === "\u001b[15~" || (key as Record<string, unknown>).f5;
+    // When on Tab 4 (JobStudioView), keys 1..4 are reserved for preset selection inside the view!
+    if (activeTab === 4 && (input === "1" || input === "2" || input === "3" || input === "4")) {
+      return;
+    }
 
-    if (input === "1" || isF1) {
+    if (input === "1" || isF1 || isAlt1) {
       setActiveTab(1);
-    } else if (input === "2" || isF2) {
+    } else if (input === "2" || isF2 || isAlt2) {
       setActiveTab(2);
-    } else if (input === "3" || isF3) {
+    } else if (input === "3" || isF3 || isAlt3) {
       setActiveTab(3);
-    } else if (input === "4" || isF4) {
+    } else if (input === "4" || isF4 || isAlt4) {
       setActiveTab(4);
-    } else if (input === "5" || isF5) {
+    } else if (input === "5" || isF5 || isAlt5) {
       setActiveTab(5);
     } else if (key.tab && !key.shift) {
-      // Sequential tab cycle forward (only when not in form sub-views or shift)
-      // Note: OnboardingView handles internal tab switching when join mode is active
-      if (activeTab !== 1) {
-        setActiveTab((prev) => (prev < 5 ? prev + 1 : 1));
-      }
+      setActiveTab((prev) => (prev < 5 ? prev + 1 : 1));
     } else if (key.tab && key.shift) {
       setActiveTab((prev) => (prev > 1 ? prev - 1 : 5));
     }
@@ -184,10 +205,10 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
   }
 
   return (
-    <Box flexDirection="column" width="100%">
+    <Box flexDirection="column" width="100%" height={dims.rows || MIN_ROWS}>
       <Header activeTab={activeTab} />
 
-      <Box marginY={0} flexDirection="column">
+      <Box marginY={0} flexDirection="column" flexGrow={1} overflow="hidden">
         {showHelp ? (
           <HelpOverlay onClose={() => setShowHelp(false)} />
         ) : showExitDialog ? (

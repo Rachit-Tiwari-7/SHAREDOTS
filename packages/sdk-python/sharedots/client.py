@@ -16,7 +16,7 @@ class Client:
 
     def __init__(
         self,
-        coordinator: str = "http://127.0.0.1:4000",
+        coordinator: str = "https://sharedots.onrender.com",
         room_id: Optional[str] = None,
         token: Optional[str] = None,
     ):
@@ -149,7 +149,7 @@ class Client:
 def connect(
     room: str,
     token: str,
-    coordinator: str = "http://127.0.0.1:4000",
+    coordinator: str = "https://sharedots.onrender.com",
 ) -> Client:
     """Connects directly to an existing room and returns an authenticated Client instance."""
     return Client(coordinator=coordinator, room_id=room, token=token)

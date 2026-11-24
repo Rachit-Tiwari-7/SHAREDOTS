@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { computeRequestSignature } from "@sharedots/protocol";
 
-const COORDINATOR_URL = (process.env.COORDINATOR_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
+const DEFAULT_COORDINATOR_URL = (process.env.COORDINATOR_URL ?? "https://sharedots.onrender.com").replace(/\/$/, "");
 const COORDINATOR_API_KEY = process.env.SHAREDOTS_API_KEY?.trim() || undefined;
 
 async function proxy(req: NextRequest, params: { path: string[] }) {
   const targetPath = `/api/${params.path.join("/")}`;
-  const qs = req.nextUrl.search;
-  const targetUrl = `${COORDINATOR_URL}${targetPath}${qs}`;
+  const customCoord = req.headers.get("x-sharedots-coordinator") ?? req.nextUrl.searchParams.get("coordinator");
+  const coordinatorUrl = (customCoord || DEFAULT_COORDINATOR_URL).replace(/\/$/, "");
+
+  const upstreamParams = new URLSearchParams(req.nextUrl.searchParams);
+  upstreamParams.delete("coordinator");
+  upstreamParams.delete("token");
+  const upstreamQs = upstreamParams.toString() ? `?${upstreamParams.toString()}` : "";
+  const targetUrl = `${coordinatorUrl}${targetPath}${upstreamQs}`;
 
   try {
     const headers: Record<string, string> = {
@@ -23,8 +29,8 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
     }
 
     // Transparent HMAC signing for room-authenticated endpoints (jobs submission & cancellation)
-    let roomId = req.headers.get("x-sharedots-room") ?? undefined;
-    let roomToken = req.headers.get("x-sharedots-token") ?? undefined;
+    let roomId = req.headers.get("x-sharedots-room") ?? req.nextUrl.searchParams.get("room") ?? undefined;
+    let roomToken = req.headers.get("x-sharedots-token") ?? req.nextUrl.searchParams.get("token") ?? undefined;
 
     if (bodyStr && (!roomId || !roomToken)) {
       try {
@@ -82,7 +88,7 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
     return NextResponse.json(
       {
         error: "Coordinator unreachable",
-        coordinatorUrl: COORDINATOR_URL,
+        coordinatorUrl,
         details: err instanceof Error ? err.message : String(err),
       },
       { status: 503 },
