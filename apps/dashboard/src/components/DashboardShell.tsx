@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BarChart3, Cpu, Network, PlusCircle, Server } from "lucide-react";
+import { Activity, BarChart3, Cpu, Network, PlusCircle, Server, Sparkles, ShieldCheck, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   BenchmarkReport,
@@ -106,89 +106,116 @@ export function DashboardShell() {
   ];
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-200">
-      <header className="border-b border-slate-800/90 bg-navy-900/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-blue-500/40 bg-blue-500/10 font-mono text-sm font-bold text-blue-400">
-              SD
+    <div className="min-h-screen text-slate-900 antialiased selection:bg-black selection:text-white">
+      {/* Top Metallic Frosted Navigation Header */}
+      <header className="sticky top-0 z-40 border-b border-silver-300/80 bg-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+          {/* Logo & Platform Name */}
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-black shadow-lg shadow-black/20 ring-1 ring-white/20">
+              <span className="font-mono text-base font-extrabold tracking-wider text-silver-100">
+                SD
+              </span>
+              <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-silver-300 ring-2 ring-white">
+                <span className="h-2 w-2 rounded-full bg-black" />
+              </span>
             </div>
             <div>
-              <h1 className="text-sm font-semibold tracking-tight text-slate-100">
-                SHAREDOTS CONTROL PLANE
-              </h1>
-              <p className="text-[11px] text-slate-400">
-                Universal Distributed Compute Network · Live Telemetry
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-extrabold tracking-tight text-black">
+                  SHAREDOTS
+                </h1>
+                <span className="rounded-full bg-silver-200/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black border border-silver-300">
+                  v0.1.9 Control Plane
+                </span>
+              </div>
+              <p className="text-[11px] font-medium text-silver-600">
+                Decentralized P2P Mesh · Guided Dynamic Work-Stealing
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          {/* Room Pills & Controls */}
+          <div className="flex flex-wrap items-center gap-2.5">
             {cliRoomId && (
-              <span className="flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 font-mono text-xs text-cyan-300">
-                <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                CLI: {cliRoomId}
+              <span className="flex items-center gap-1.5 rounded-lg border border-black/10 bg-black text-silver-100 px-3 py-1 font-mono text-xs shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-silver-300 animate-ping" />
+                ROOM: <strong className="text-white">{cliRoomId}</strong>
               </span>
             )}
 
             <button
               type="button"
               onClick={() => setShowOnboardModal(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-500"
+              className="group relative flex items-center gap-2 overflow-hidden rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white shadow-md transition-all duration-300 hover:scale-[1.02] hover:bg-neutral-900 hover:shadow-black/25 active:scale-[0.98]"
             >
-              <PlusCircle className="h-4 w-4" />
-              + Add Compute Node
+              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:animate-shimmer" />
+              <PlusCircle className="h-4 w-4 text-silver-300 transition-transform group-hover:rotate-90" />
+              <span>+ Add Compute Node</span>
             </button>
 
             <span
-              className={`flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs ${
+              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-xs font-medium shadow-sm ${
                 online
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                  ? "border-emerald-300/80 bg-emerald-50 text-emerald-900"
+                  : "border-rose-300/80 bg-rose-50 text-rose-900"
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${online ? "bg-emerald-400" : "bg-rose-400"}`}
-              />
-              {online ? "COORDINATOR ONLINE" : "COORDINATOR OFFLINE"}
+              <span className="relative flex h-2 w-2">
+                {online && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex h-2 w-2 rounded-full ${
+                    online ? "bg-emerald-600" : "bg-rose-600"
+                  }`}
+                />
+              </span>
+              {online ? "COORDINATOR ONLINE" : "OFFLINE"}
             </span>
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-7xl gap-1 px-6">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-medium transition ${
-                  active
-                    ? "border-blue-500 text-blue-300"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
+        {/* Tab Navigation Strip */}
+        <div className="border-t border-silver-200/70 bg-silver-50/50">
+          <nav className="mx-auto flex max-w-7xl gap-1.5 px-6 py-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                    active
+                      ? "bg-black text-white shadow-sm shadow-black/10 scale-[1.02]"
+                      : "text-silver-600 hover:bg-silver-200/70 hover:text-black"
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${active ? "text-silver-300" : "text-silver-500"}`} />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-6">
+      {/* Main Dashboard Canvas */}
+      <main className="mx-auto max-w-7xl px-6 py-6 space-y-6">
+        {/* Offline Alert */}
         {!online && errorMsg && (
-          <div className="mb-6 rounded-lg border border-rose-500/30 bg-rose-950/30 p-4 text-xs text-rose-200">
-            <strong>Coordinator unavailable:</strong> {errorMsg}. Start the coordinator with{" "}
-            <code className="rounded bg-navy-900 px-1.5 py-0.5 font-mono">
+          <div className="rounded-xl border border-rose-300 bg-rose-50/90 p-4 shadow-sm text-xs text-rose-900 backdrop-blur">
+            <strong className="font-bold text-rose-950">Coordinator unreachable:</strong> {errorMsg}.
+            Check if the backend server is running on Render or locally with{" "}
+            <code className="rounded bg-white px-2 py-0.5 font-mono font-semibold text-black border border-rose-200">
               pnpm coordinator:start
             </code>
-            .
           </div>
         )}
 
+        {/* Dynamic Panels */}
         {tab === "overview" && <OverviewPanel overview={overview} workers={workers} />}
         {tab === "workers" && <WorkersPanel rooms={rooms} workers={workers} />}
         {tab === "jobs" && <JobsTopologyPanel workers={workers} jobs={jobs} />}
@@ -205,6 +232,7 @@ export function DashboardShell() {
         {tab === "benchmarks" && <BenchmarksPanel benchmarks={benchmarks} />}
       </main>
 
+      {/* Node Onboarding Modal */}
       <NodeOnboardingModal
         isOpen={showOnboardModal}
         onClose={() => setShowOnboardModal(false)}
