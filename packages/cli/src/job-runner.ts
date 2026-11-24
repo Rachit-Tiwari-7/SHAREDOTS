@@ -610,7 +610,7 @@ export async function openDashboardBridge(options: {
     isLocalRunning = false;
   }
 
-  const targetUrl = isLocalRunning ? localUrl : (options.hosted ? hostedUrl : localUrl);
+  const targetUrl = isLocalRunning ? localUrl : hostedUrl;
 
   console.log(`\n\x1b[1m\x1b[36m⚡ SHAREDOTS WEB DASHBOARD CONTROL BRIDGE\x1b[0m\n`);
   console.log(`  Room ID:     ${roomId}`);
@@ -618,10 +618,14 @@ export async function openDashboardBridge(options: {
   console.log(`  Coordinator: ${coordinator}`);
   console.log(`  Target URL:  ${targetUrl}\n`);
 
-  if (!isLocalRunning && !options.hosted) {
-    console.log(`\x1b[33mNotice: Local dashboard is not running on port ${port}.\x1b[0m`);
-    console.log(`To start it locally: \x1b[36mpnpm dashboard:dev\x1b[0m`);
-    console.log(`Hosted dashboard:   \x1b[36m${hostedUrl}\x1b[0m\n`);
+  if (!isLocalRunning) {
+    if (options.hosted) {
+      console.log(`\x1b[32m✔ Connecting to hosted cloud dashboard directly.\x1b[0m\n`);
+    } else {
+      console.log(`\x1b[33mNotice: Local dashboard is not running on port ${port}.\x1b[0m`);
+      console.log(`\x1b[32m✔ Automatically routing browser to hosted cloud dashboard.\x1b[0m`);
+      console.log(`To run the dashboard locally instead: \x1b[36mpnpm dashboard:dev\x1b[0m\n`);
+    }
   }
 
   if (options.openBrowser !== false) {

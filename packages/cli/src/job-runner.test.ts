@@ -150,6 +150,8 @@ describe("Dashboard URL Construction & Control Bridge", () => {
     });
     expect(url).toContain("room=room-bridge-test");
     expect(url).toContain("token=sec-bridge");
+    // When port 9999 is offline, it routes to hosted cloud dashboard
+    expect(url).toContain("https://sharedots.onrender.com/?room=");
   });
 
   it("openDashboardBridge properly escapes ampersands on Windows when spawning browser", async () => {
