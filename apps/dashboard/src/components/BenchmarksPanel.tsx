@@ -454,14 +454,14 @@ function ModernMetricCard({
     <div
       className={`rounded-2xl p-5 transition-all relative overflow-hidden ${
         highlight
-          ? "bg-[#153026] text-white border-2 border-[#B9F046] shadow-[0_4px_24px_-4px_rgba(185,240,70,0.25)]"
+          ? "bg-black text-white border-2 border-black shadow-[0_4px_24px_-4px_rgba(0,0,0,0.3)] hover:shadow-lg"
           : "bg-white border border-[#E2E8F0] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] hover:shadow-md"
       }`}
     >
       <div className="flex items-center justify-between mb-3">
         <span
           className={`p-2 rounded-xl ${
-            highlight ? "bg-black/30 border border-[#B9F046]/40 text-[#B9F046]" : "bg-[#F8FAFC] border border-[#E2E8F0]"
+            highlight ? "bg-[#1C1F23] border border-[#27272A] text-[#B9F046]" : "bg-[#F8FAFC] border border-[#E2E8F0]"
           }`}
         >
           {icon}
