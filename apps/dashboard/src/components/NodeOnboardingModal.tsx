@@ -4,8 +4,6 @@ import {
   Check,
   Copy,
   Download,
-  Globe,
-  Key,
   Monitor,
   QrCode,
   Server,
@@ -134,25 +132,25 @@ export function NodeOnboardingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0B0D]/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#F1F5F9] px-6 py-4">
+        {/* Minimal Modal Header */}
+        <div className="flex items-start justify-between px-6 pt-6 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111315] text-[#B9F046]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F1F5F9] text-[#101828]">
               <Server className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
+              <h2 className="text-sm font-bold text-[#101828] tracking-tight">
                 Connect a Worker Node
               </h2>
-              <p className="text-xs text-[#64748B]">
-                Pair a workstation, laptop, or cloud VM to your mesh room in one command
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Join any machine to your mesh room with a single command
               </p>
             </div>
           </div>
@@ -166,55 +164,51 @@ export function NodeOnboardingModal({
           </button>
         </div>
 
-        {/* Clean Toolbar Row: OS Tabs + Compact Room / Secret Pill */}
-        <div className="px-6 pt-5 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {/* Compact Target Room & Secret Control */}
-            <div className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] text-xs self-start">
-              <label className="flex items-center gap-2 px-3 py-1.5 cursor-pointer">
-                <Globe className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
-                <span className="text-[11px] font-semibold text-[#64748B]">Room</span>
-                {rooms.length > 0 ? (
-                  <select
-                    value={selectedRoomId}
-                    onChange={(e) => setSelectedRoomId(e.target.value)}
-                    className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
-                  >
-                    {rooms.map((r) => (
-                      <option key={r.roomId} value={r.roomId}>
-                        {r.name ? `${r.name} (${r.roomId.slice(0, 8)})` : r.roomId}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="font-mono text-xs font-bold text-[#101828]">
-                    {selectedRoomId}
-                  </span>
-                )}
-              </label>
+        {/* Main Content */}
+        <div className="px-6 pb-6 space-y-4">
+          {/* Balanced 2-Column Room & Secret Fields */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+              <span className="text-[#64748B] font-medium shrink-0">Room</span>
+              {rooms.length > 0 ? (
+                <select
+                  value={selectedRoomId}
+                  onChange={(e) => setSelectedRoomId(e.target.value)}
+                  className="min-w-0 flex-1 bg-transparent text-right font-mono font-semibold text-[#101828] focus:outline-none cursor-pointer"
+                >
+                  {rooms.map((r) => (
+                    <option key={r.roomId} value={r.roomId}>
+                      {r.name ? `${r.name} (${r.roomId.slice(0, 8)})` : r.roomId}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-mono font-semibold text-[#101828] truncate">
+                  {selectedRoomId}
+                </span>
+              )}
+            </label>
 
-              <label className="flex items-center gap-2 px-3 py-1.5">
-                <Key className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
-                <span className="text-[11px] font-semibold text-[#64748B]">Secret</span>
-                <input
-                  type="text"
-                  value={roomToken}
-                  onChange={(e) => setRoomToken(e.target.value)}
-                  placeholder="sec_..."
-                  className="w-24 bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none"
-                />
-              </label>
-            </div>
+            <label className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+              <span className="text-[#64748B] font-medium shrink-0">Secret</span>
+              <input
+                type="text"
+                value={roomToken}
+                onChange={(e) => setRoomToken(e.target.value)}
+                placeholder="sec_..."
+                className="min-w-0 flex-1 bg-transparent text-right font-mono font-semibold text-[#101828] focus:outline-none"
+              />
+            </label>
           </div>
 
-          {/* Clean Pro Underlined / Pill Switcher */}
-          <div className="flex items-center gap-1 border-b border-[#E2E8F0]">
+          {/* Crisp Apple / Linear Segmented Control */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-lg bg-[#F1F5F9] p-1">
             {(
               [
                 { id: "windows", label: "Windows", icon: Monitor },
-                { id: "linux", label: "Linux / macOS", icon: Terminal },
-                { id: "qr", label: "Scan QR", icon: QrCode },
-                { id: "code", label: "Invite / App", icon: Download },
+                { id: "linux", label: "Linux / Mac", icon: Terminal },
+                { id: "qr", label: "QR Code", icon: QrCode },
+                { id: "code", label: "Invite", icon: Download },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -224,240 +218,163 @@ export function NodeOnboardingModal({
                   key={tab.id}
                   type="button"
                   onClick={() => setOsTab(tab.id)}
-                  className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? "text-[#153026]"
+                      ? "bg-white text-[#101828] shadow-2xs"
                       : "text-[#64748B] hover:text-[#101828]"
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 ${isActive ? "text-[#153026]" : "text-[#94A3B8]"}`} />
+                  <Icon className="h-3.5 w-3.5" />
                   <span>{tab.label}</span>
-                  {isActive && (
-                    <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[#153026] rounded-full" />
-                  )}
                 </button>
               );
             })}
           </div>
 
           {/* Active Tab Content */}
-          <div className="pb-6">
-            {osTab === "windows" || osTab === "linux" ? (
-              <div className="overflow-hidden rounded-xl border border-[#22262C] bg-[#0B0D10] shadow-md">
-                {/* macOS Window Titlebar */}
-                <div className="flex items-center justify-between border-b border-[#22262C] bg-[#16191E] px-4 py-2.5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
-                      <span className="h-3 w-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
-                      <span className="h-3 w-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
-                      <span className="h-3 w-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
-                    </div>
-                    <div className="inline-flex items-center gap-1.5 rounded-md border border-[#272B33] bg-[#0B0D10] px-2.5 py-0.5">
-                      <Terminal className="h-3 w-3 text-[#B9F046]" />
-                      <span className="font-mono text-[11px] font-semibold text-[#E5E7EB]">
-                        {osTab === "windows" ? "powershell" : "bash / zsh"}
-                      </span>
-                    </div>
-                  </div>
+          {osTab === "windows" || osTab === "linux" ? (
+            <div className="overflow-hidden rounded-xl bg-[#111315] border border-[#22262C]">
+              {/* Clean Minimal Terminal Bar */}
+              <div className="flex items-center justify-between border-b border-[#1E2229] px-4 py-2.5">
+                <span className="font-mono text-[11px] font-medium text-[#9CA3AF]">
+                  {osTab === "windows" ? "PowerShell" : "Terminal (bash / zsh)"}
+                </span>
 
+                <button
+                  type="button"
+                  onClick={handleCopyScript}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-medium text-[#D1D5DB] hover:bg-white/10 hover:text-white transition cursor-pointer"
+                >
+                  {copiedScript ? (
+                    <>
+                      <Check className="h-3 w-3 text-[#34D399]" />
+                      <span className="text-[#34D399]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Calm Readable Two-Line Command */}
+              <div className="px-4 py-4 font-mono text-[12px] leading-6 text-[#E5E7EB] whitespace-normal [overflow-wrap:anywhere] select-all selection:bg-[#153026] selection:text-white">
+                <span className="text-[#6B7280] select-none mr-2">
+                  {osTab === "windows" ? "PS>" : "$"}
+                </span>
+                <span>{osTab === "windows" ? "irm" : "curl -fsSL"}</span>{" "}
+                <span className="text-[#A7F3D0]">
+                  &quot;{origin}/api/install.{osTab === "windows" ? "ps1" : "sh"}
+                  <wbr />
+                  ?coordinator={encodeURIComponent(activeCoord)}
+                  <wbr />
+                  &amp;room={selectedRoomId}
+                  <wbr />
+                  &amp;token={roomToken}&quot;
+                </span>{" "}
+                <span className="text-[#9CA3AF]">|</span>{" "}
+                <span>{osTab === "windows" ? "iex" : "sh"}</span>
+              </div>
+            </div>
+          ) : osTab === "qr" ? (
+            <div className="flex flex-col sm:flex-row items-center gap-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="shrink-0 rounded-lg border border-[#E2E8F0] bg-white p-2">
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt="Room QR Code"
+                    className="h-36 w-36 rounded object-contain"
+                  />
+                ) : (
+                  <div className="h-36 w-36 flex items-center justify-center text-xs font-mono text-[#64748B]">
+                    Generating...
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-2.5 text-xs">
+                <p className="text-[#475467] leading-relaxed">
+                  Scan to open room <code className="font-mono font-semibold text-[#101828]">{selectedRoomId}</code> on another device.
+                </p>
+
+                <div className="rounded-lg bg-[#111315] px-3 py-2 font-mono text-[11px] text-[#E5E7EB] [overflow-wrap:anywhere] select-all">
+                  {origin}/?<wbr />room={selectedRoomId}<wbr />&amp;token={roomToken}
+                </div>
+
+                {qrDataUrl && (
+                  <a
+                    href={qrDataUrl}
+                    download={`sharedots-room-${selectedRoomId}-qr.png`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#111315] px-3 py-1.5 text-xs font-semibold text-white hover:bg-black transition"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Save PNG</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="overflow-hidden rounded-xl bg-[#111315] border border-[#22262C]">
+                <div className="flex items-center justify-between border-b border-[#1E2229] px-4 py-2.5">
+                  <span className="font-mono text-[11px] font-medium text-[#9CA3AF]">
+                    Invite Code
+                  </span>
                   <button
                     type="button"
-                    onClick={handleCopyScript}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#E5E7EB] hover:bg-[#282D37] hover:text-white transition cursor-pointer"
+                    onClick={handleCopyInviteCode}
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-medium text-[#D1D5DB] hover:bg-white/10 hover:text-white transition cursor-pointer"
                   >
-                    {copiedScript ? (
+                    {copiedCode ? (
                       <>
-                        <Check className="h-3 w-3 text-[#B9F046]" />
-                        <span className="text-[#B9F046]">Copied</span>
+                        <Check className="h-3 w-3 text-[#34D399]" />
+                        <span className="text-[#34D399]">Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3 text-[#9CA3AF]" />
-                        <span>Copy Command</span>
+                        <Copy className="h-3 w-3" />
+                        <span>Copy</span>
                       </>
                     )}
                   </button>
                 </div>
-
-                {/* Syntax-Highlighted Two-Line Command (Zero horizontal scrollbar, clean breakpoint wrap) */}
-                <div className="px-4 py-4 font-mono text-[12px] leading-6 whitespace-normal [overflow-wrap:anywhere] select-all selection:bg-[#153026] selection:text-[#B9F046]">
-                  <span className="text-[#6B7280] select-none mr-2">
-                    {osTab === "windows" ? "PS>" : "$"}
-                  </span>
-                  <span className="text-[#34D399] font-medium">
-                    {osTab === "windows" ? "irm" : "curl -fsSL"}
-                  </span>{" "}
-                  <span className="text-[#B9F046]">
-                    &quot;{origin}/api/install.{osTab === "windows" ? "ps1" : "sh"}
-                    <wbr />
-                    ?coordinator={encodeURIComponent(activeCoord)}
-                    <wbr />
-                    &amp;room={selectedRoomId}
-                    <wbr />
-                    &amp;token={roomToken}&quot;
-                  </span>{" "}
-                  <span className="text-[#9CA3AF]">|</span>{" "}
-                  <span className="text-[#34D399] font-medium">
-                    {osTab === "windows" ? "iex" : "sh"}
-                  </span>
-                </div>
-
-                {/* macOS Terminal Footer */}
-                <div className="flex items-center justify-between border-t border-[#1A1E24] bg-[#111419] px-4 py-1.5 font-mono text-[11px] text-[#6B7280]">
-                  <span>No pre-install needed · Runs via npx</span>
-                  <span>room: {selectedRoomId}</span>
+                <div className="px-4 py-3.5 font-mono text-xs leading-5 text-[#A7F3D0] [overflow-wrap:anywhere] select-all">
+                  {inviteCode}
                 </div>
               </div>
-            ) : osTab === "qr" ? (
-              <div className="flex flex-col sm:flex-row items-center gap-6 py-1">
-                <div className="shrink-0 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shadow-2xs">
-                  {qrDataUrl ? (
-                    <img
-                      src={qrDataUrl}
-                      alt="Room QR Code"
-                      className="h-40 w-40 rounded-lg object-contain"
-                    />
-                  ) : (
-                    <div className="h-40 w-40 flex items-center justify-center text-xs font-mono text-[#64748B]">
-                      Generating QR...
-                    </div>
-                  )}
-                </div>
 
-                <div className="flex-1 min-w-0 space-y-3 text-xs">
-                  <div>
-                    <h3 className="font-bold text-[#101828]">
-                      Scan with Mobile / Remote Device
-                    </h3>
-                    <p className="text-[#64748B] mt-0.5 leading-relaxed">
-                      Open camera or QR scanner to jump straight into room{" "}
-                      <code className="font-mono text-[#101828] font-semibold">{selectedRoomId}</code>.
-                    </p>
-                  </div>
-
-                  <div className="overflow-hidden rounded-lg border border-[#22262C] bg-[#0B0D10]">
-                    <div className="flex items-center justify-between border-b border-[#1A1E24] bg-[#16191E] px-3 py-1.5">
-                      <span className="font-mono text-[10px] text-[#9CA3AF]">join_url</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void navigator.clipboard.writeText(
-                            `${origin}/?room=${selectedRoomId}&token=${roomToken}`,
-                          );
-                          setCopiedScript(true);
-                          setTimeout(() => setCopiedScript(false), 1800);
-                        }}
-                        className="inline-flex items-center gap-1 font-mono text-[10px] text-[#E5E7EB] hover:text-[#B9F046] transition cursor-pointer"
-                      >
-                        {copiedScript ? (
-                          <>
-                            <Check className="h-3 w-3 text-[#B9F046]" />
-                            <span className="text-[#B9F046]">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <div className="px-3 py-2.5 font-mono text-[11px] leading-5 text-[#B9F046] [overflow-wrap:anywhere]">
-                      {origin}/?<wbr />room={selectedRoomId}<wbr />&amp;token={roomToken}
-                    </div>
-                  </div>
-
-                  {qrDataUrl && (
-                    <a
-                      href={qrDataUrl}
-                      download={`sharedots-room-${selectedRoomId}-qr.png`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#111315] px-3.5 py-2 text-xs font-bold text-[#B9F046] hover:bg-black transition"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Download QR PNG</span>
-                    </a>
-                  )}
-                </div>
+              <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
+                <span className="text-[#64748B]">Desktop tray app available in <code className="font-mono text-[#101828]">apps/desktop</code></span>
+                <a
+                  href="#desktop"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    alert("Tauri desktop companion app is located in apps/desktop.");
+                  }}
+                  className="font-semibold text-[#153026] hover:underline"
+                >
+                  Open App
+                </a>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="overflow-hidden rounded-xl border border-[#22262C] bg-[#0B0D10] shadow-md">
-                  <div className="flex items-center justify-between border-b border-[#22262C] bg-[#16191E] px-4 py-2.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
-                        <span className="h-3 w-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
-                        <span className="h-3 w-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
-                        <span className="h-3 w-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
-                      </div>
-                      <span className="font-mono text-[11px] font-semibold text-[#E5E7EB]">
-                        invite_token.b64
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleCopyInviteCode}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#E5E7EB] hover:bg-[#282D37] transition cursor-pointer"
-                    >
-                      {copiedCode ? (
-                        <>
-                          <Check className="h-3 w-3 text-[#B9F046]" />
-                          <span className="text-[#B9F046]">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3 text-[#9CA3AF]" />
-                          <span>Copy Invite</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="px-4 py-4 font-mono text-xs leading-5 text-[#B9F046] [overflow-wrap:anywhere] select-all">
-                    {inviteCode}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs">
-                  <div>
-                    <div className="font-bold text-[#101828]">Desktop Tray Companion</div>
-                    <p className="text-[11px] text-[#64748B]">
-                      Run with native CPU/RAM sliders and zero terminal windows via <code className="font-mono">apps/desktop</code>
-                    </p>
-                  </div>
-                  <a
-                    href="#desktop"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert("Tauri desktop companion app is located in apps/desktop.");
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#111315] px-3 py-1.5 text-xs font-bold text-[#B9F046] hover:bg-black transition"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Desktop App</span>
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Flush Modal Footer Bar */}
-        <div className="flex items-center justify-between border-t border-[#F1F5F9] bg-[#F8FAFC] px-6 py-3 text-xs">
+        {/* Clean Minimal Footer */}
+        <div className="flex items-center justify-between border-t border-[#F1F5F9] bg-[#F8FAFC] px-6 py-3 text-xs text-[#64748B]">
           <div className="flex items-center gap-2 font-mono">
             <span
               className={`h-2 w-2 rounded-full ${
-                connectedNodes > 0 ? "bg-emerald-500 animate-pulse" : "bg-[#94A3B8]"
+                connectedNodes > 0 ? "bg-emerald-500" : "bg-[#CBD5E1]"
               }`}
             />
-            <span className="text-[#475467]">
-              Active Nodes:{" "}
-              <strong className="text-[#101828]">{connectedNodes} connected</strong>
+            <span>
+              {connectedNodes} {connectedNodes === 1 ? "node" : "nodes"} connected
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[#64748B]">
-            Auto-discovering peers via coordinator
-          </span>
+          <span className="text-[11px]">No pre-install needed · runs via npx</span>
         </div>
       </div>
     </div>
