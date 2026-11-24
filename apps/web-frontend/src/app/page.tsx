@@ -1,5 +1,5 @@
-import { DashboardShell } from "@/dashboard";
+import { SlabLandingPage } from "@/features/landing/SlabLandingPage";
 
-export default function HomePage() {
-  return <DashboardShell />;
+export default function LandingPage() {
+  return <SlabLandingPage />;
 }

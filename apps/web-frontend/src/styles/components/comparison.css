@@ -1,0 +1,418 @@
+/* ==========================================================================
+   COMPARISON.CSS - SLAB UI Architecture
+   Auto-split modular stylesheet (80 rules)
+   ========================================================================== */
+
+.homepage-v3 .comparison-section {
+  padding: var(--space-20) max(var(--hp-gutter-x), var(--space-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-width: var(--max-w-container);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.homepage-v3 .comparison-table-mobile-hint {
+  display: none;
+  margin: 0;
+  padding: 0;
+}
+
+.homepage-v3 .comparison-gladia-focus {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  /* Same 6+8+8 as the former .comparison-table-clip: keeps column math aligned. */
+  padding: 6px 8px;
+}
+
+.homepage-v3 .comparison-table {
+  position: relative;
+  border-radius: var(--radius-2);
+  border: 1px solid var(--color-neutral-200);
+  background: var(--color-neutral-0);
+}
+
+.homepage-v3 .comparison-table .ht-mob,
+.homepage-v3 .comparison-table .ct-mob {
+  display: none;
+}
+
+.homepage-v3 .comparison-table .table-row.header {
+  border-top-left-radius: calc(var(--radius-2) - 1px);
+  border-top-right-radius: calc(var(--radius-2) - 1px);
+}
+
+.homepage-v3 .comparison-table .table-row:last-child {
+  border-bottom-left-radius: calc(var(--radius-2) - 1px);
+  border-bottom-right-radius: calc(var(--radius-2) - 1px);
+}
+
+.homepage-v3 .comparison-gladia-focus::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: calc(8px + 24px + (1.6 / 6.6) * (100% - 64px) - 6px);
+  width: calc((1 / 6.6) * (100% - 64px) + 12px);
+  padding: 1px; /* thickness of the animated border — uniform on all sides */
+  border-radius: 14px;
+  /* Conic gradient starting at the top-left corner, clockwise. Color stops
+     are compressed into the 0°→--gladia-draw arc so the border is visually
+     "drawn" as --gladia-draw grows from 0 to 360deg. Beyond --gladia-draw
+     the gradient is transparent, so the ring is hidden past the drawn arc.
+     When --gladia-draw reaches 360deg, the transparent stop width collapses
+     to zero and the full blue→purple→blue ring is visible, with
+     --gladia-border-angle rotating the `from` angle for the shimmer loop. */
+  background: conic-gradient(
+    from calc(315deg + var(--gladia-border-angle)),
+    rgba(59, 130, 246, 0.55) 0deg,
+    rgba(99, 102, 241, 0.55) calc(var(--gladia-draw) * 0.25),
+    rgba(168, 85, 247, 0.55) calc(var(--gladia-draw) * 0.5),
+    rgba(99, 102, 241, 0.55) calc(var(--gladia-draw) * 0.75),
+    rgba(59, 130, 246, 0.55) var(--gladia-draw),
+    transparent var(--gladia-draw) 360deg
+  );
+  /* Mask-composite trick: keep only the 1.5px padding ring visible so the
+     gradient shows as a border while the interior stays fully transparent. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 1;
+  visibility: visible;
+  animation: gladia-col-border 5s linear infinite;
+}
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-gladia-focus::before {
+  animation:
+    gladia-col-border 5s linear infinite,
+    gladia-col-draw 0.85s cubic-bezier(0.4, 0, 0.2, 1) 0.45s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-v3 .comparison-gladia-focus::before {
+    opacity: 1;
+    visibility: visible;
+    animation: none;
+    --gladia-draw: 360deg;
+  }
+  .homepage-v3 .comparison-section.reveal.is-visible .comparison-gladia-focus::before {
+    opacity: 1;
+    visibility: visible;
+    animation: none;
+    --gladia-draw: 360deg;
+  }
+}
+
+.homepage-v3 .comparison-table .table-row {
+  position: relative;
+  z-index: 1;
+}
+
+.homepage-v3 .table-row {
+  display: flex;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-neutral-100);
+}
+
+.homepage-v3 .table-row:last-child { border-bottom: none; }
+
+.homepage-v3 .table-row.header {
+  background: var(--color-neutral-50);
+  border-bottom-color: var(--color-neutral-200);
+}
+
+.homepage-v3 .comparison-m-vendors {
+  display: flex;
+  flex: 5 1 0%;
+  min-width: 0;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+
+.homepage-v3 .comparison-m-others {
+  display: contents;
+}
+
+.homepage-v3 .comparison-m-vendors .table-cell {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.homepage-v3 .table-cell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.homepage-v3 .table-row > .table-cell.feature-col { flex: 1.6 1 0%; }
+
+.homepage-v3 .table-cell:not(:first-child) { justify-content: center; }
+
+.homepage-v3 .header-text {
+  font-size: var(--hp-text-compact);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-neutral-500);
+}
+
+.homepage-v3 .header-text.accent { color: var(--color-purple-400); }
+
+.homepage-v3 .feature-name {
+  font-size: var(--hp-text-compact);
+  color: var(--color-neutral-700);
+}
+
+.homepage-v3 .cell-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.homepage-v3 .cell-icon-check { color: var(--color-neutral-500, #8a8f98); }
+
+.homepage-v3 .cell-icon-x { color: var(--color-neutral-400, #a3a8b0); opacity: 0.6; }
+
+.homepage-v3 .table-row .comparison-m-vendors > .table-cell:nth-child(1) .cell-icon-check {
+  color: var(--color-purple-400);
+}
+
+.homepage-v3 .ct-ico-ds {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask: var(--ct-ico-ds-url) center / contain no-repeat;
+  mask: var(--ct-ico-ds-url) center / contain no-repeat;
+}
+
+.homepage-v3 .ct-mob .ct-ico.ct-ico-ds,
+.homepage-v3 .ct-val-duo .ct-ico-ds {
+  width: 20px;
+  height: 20px;
+}
+
+.homepage-v3 .ct-ico-ds--check { --ct-ico-ds-url: url("/icons/Interface%20General/IconCheckmark2.svg"); }
+
+.homepage-v3 .ct-ico-ds--x { --ct-ico-ds-url: url("/icons/Interface%20General/IconCrossMedium.svg"); }
+
+.homepage-v3 .ct-ico-ds--partial { --ct-ico-ds-url: url("/icons/Interface%20General/IconCircleMinus.svg"); }
+
+.homepage-v3 .ct-ico-ds--warn { --ct-ico-ds-url: url("/icons/Interface%20General/IconExclamationTriangle.svg"); }
+
+.homepage-v3 .ct-ico-ds--card { --ct-ico-ds-url: url("/icons/Shopping%20%26%20Payment/IconCreditCard1.svg"); }
+
+.homepage-v3 .ct-ico-ds--money { --ct-ico-ds-url: url("/icons/Crypto/IconCoinStack.svg"); }
+
+.homepage-v3 .ct-ico-ds--globe { --ct-ico-ds-url: url("/icons/Location/IconGlobe.svg"); }
+
+.homepage-v3 .ct-ico-ds--shield { --ct-ico-ds-url: url("/icons/Security/IconShieldCheck3.svg"); }
+
+.homepage-v3 .ct-ico-ds--id { --ct-ico-ds-url: url("/icons/Security/IconPassport.svg"); }
+
+.homepage-v3 .ct-ico-ds--default { --ct-ico-ds-url: url("/icons/Interface%20General/IconCheckCircle2.svg"); }
+
+.homepage-v3 .ct-ico-ds--lock { --ct-ico-ds-url: url("/icons/Security/IconLock.svg"); }
+
+.homepage-v3 .ct-ico-ds--unclear { --ct-ico-ds-url: url("/icons/Interface%20General/IconCircleQuestionmark.svg"); }
+
+.homepage-v3 .ct-ico-ds--check-muted {
+  --ct-ico-ds-url: url("/icons/Interface%20General/IconLoadingCircle.svg");
+  width: 13px !important;
+  height: 13px !important;
+  color: var(--color-neutral-400);
+}
+
+.homepage-v3 .table-cell { font-size: var(--hp-text-compact); color: var(--color-neutral-400); text-align: center; }
+
+.homepage-v3 .table-cell.feature-col { text-align: left; color: var(--color-neutral-700); }
+
+.homepage-v3 .table-cell.val-no,
+.homepage-v3 .table-cell.val-empty,
+.homepage-v3 .table-cell.val-partial { color: var(--color-neutral-400); }
+
+.homepage-v3 .cell-sm { font-size: var(--hp-text-ui); line-height: 1.4; }
+
+.homepage-v3 .table-row .comparison-m-vendors > .table-cell:nth-child(1) {
+  color: var(--color-purple-400);
+}
+
+.homepage-v3 .table-row .comparison-m-vendors > .table-cell:nth-child(1).val-no {
+  color: var(--color-neutral-400);
+}
+
+.homepage-v3 .table-row.header .comparison-m-vendors > .table-cell:nth-child(1) .header-text.accent {
+  font-weight: var(--font-weight-semibold);
+}
+
+.homepage-v3 .comparison-benchmark-cta {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: var(--space-1);
+  /* Align CTA track with table content start/end. */
+  padding-inline: calc(8px + 24px + 1px);
+}
+
+.homepage-v3 .comparison-benchmark-cta__form {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+
+.homepage-v3 .comparison-benchmark-cta::before {
+  content: "";
+  flex: 1.6 1 0;
+}
+
+.homepage-v3 .comparison-benchmark-cta::after {
+  content: "";
+  flex: 4 1 0;
+}
+
+.homepage-v3 .comparison-benchmark-btn {
+  width: 100%;
+  max-width: 160px;
+  height: 34px;
+  padding: 0 var(--space-3);
+  font-size: var(--hp-text-ui);
+  line-height: 1;
+  background: var(--color-purple-400);
+  color: var(--color-neutral-0);
+  border: 1px solid var(--color-purple-400);
+  align-self: center;
+  transition: transform 0.25s var(--ease-spring),
+    box-shadow 0.25s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.homepage-v3 .comparison-benchmark-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -10px rgba(148, 122, 252, 0.55);
+  opacity: 0.95;
+}
+
+.homepage-v3 .comparison-benchmark-btn:focus-visible {
+  outline: 2px solid var(--color-purple-300);
+  outline-offset: 3px;
+}
+
+.homepage-v3 .comparison-table-container .comparison-benchmark-cta {
+  display: none;
+}
+
+.homepage-v3 .comparison-table-container.is-expanded .comparison-benchmark-cta {
+  display: flex;
+}
+
+.homepage-v3 .comparison-table-container { width: 100%; }
+
+.homepage-v3 .comparison-table-clip {
+  position: relative;
+  max-height: 400px; /* 412 − 6px*2: vertical padding now on .comparison-gladia-focus */
+  padding: 0;
+  overflow: hidden;
+  transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.homepage-v3 .comparison-table-container.is-expanded .comparison-table-clip {
+  max-height: 1500px; /* was 1512: −12 (clip vertical padding now on .comparison-gladia-focus) */
+}
+
+.homepage-v3 .comparison-table-fade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  background: linear-gradient(to bottom, transparent, var(--color-neutral-0));
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 1;
+}
+
+.homepage-v3 .comparison-table-container.is-expanded .comparison-table-fade {
+  opacity: 0;
+}
+
+.homepage-v3 .comparison-expand-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-4) 0 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-neutral-400);
+  transition: color 0.2s ease;
+}
+
+.homepage-v3 .comparison-expand-btn:hover { color: var(--color-neutral-600); }
+
+.homepage-v3 .comparison-expand-btn svg {
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.homepage-v3 .comparison-table-container.is-expanded .comparison-expand-btn svg {
+  transform: rotate(180deg);
+}
+
+.homepage-v3 .comparison-section.reveal .comparison-table .table-row {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.55s var(--ease-out),
+              transform 0.55s var(--ease-out),
+              background-color 0.2s ease;
+}
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(1)  { transition-delay: 0.35s; }
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(2)  { transition-delay: 0.42s; }
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(3)  { transition-delay: 0.49s; }
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(4)  { transition-delay: 0.56s; }
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(5)  { transition-delay: 0.63s; }
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(6)  { transition-delay: 0.70s; }
+
+.homepage-v3 .comparison-section.reveal.is-visible .comparison-table .table-row:nth-child(n+7){ transition-delay: 0.77s; }
+
+.homepage-v3 .comparison-table .table-row:not(.header):hover {
+  background-color: rgba(148, 122, 252, 0.05);
+}
+
+.homepage-v3 .comparison-table .table-row:not(.header) .cell-icon,
+.homepage-v3 .comparison-table .table-row:not(.header) .feature-name {
+  transition: transform 0.25s var(--ease-spring), color 0.2s ease;
+}
+
+.homepage-v3 .comparison-table .table-row:not(.header):hover .cell-icon-check { transform: scale(1.18); }
+
+.homepage-v3 .comparison-table .table-row:not(.header):hover .feature-name    { color: var(--color-neutral-1000); }
