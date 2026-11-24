@@ -1,0 +1,21 @@
+/* ==========================================================================
+   SLAB Design System & Component Stylesheet Aggregator
+   ========================================================================== */
+
+/* ── 1. Base Layer (Tokens, Typography, Global Resets) ── */
+@import './base/tokens.css';
+@import './base/buttons.css';
+@import './base/animations.css';
+
+/* ── 2. Component & Section Layer ── */
+@import './components/navbar.css';
+@import './components/hero.css';
+@import './components/how-it-works.css';
+@import './components/bento.css';
+@import './components/comparison.css';
+@import './components/platform.css';
+@import './components/cta.css';
+@import './components/footer.css';
+@import './components/liquid-glass.css';
+@import './components/modals.css';
+

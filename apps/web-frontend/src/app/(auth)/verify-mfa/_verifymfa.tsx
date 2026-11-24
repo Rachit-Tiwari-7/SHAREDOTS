@@ -1,0 +1,169 @@
+"use client";
+import React from "react";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+
+import { Button } from "@/components/ui/button";
+import { Loader } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { verifyMFALoginMutationFn } from "@/lib/api";
+import { toast } from "@/hooks/use-toast";
+
+const VerifyMfa = () => {
+  const router = useRouter();
+  const params = useSearchParams();
+  const email = params.get("email");
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: verifyMFALoginMutationFn,
+  });
+
+  const FormSchema = z.object({
+    pin: z.string().min(6, {
+      message: "Your one-time password must be 6 characters.",
+    }),
+  });
+
+  const form = useForm<z.infer<typeof FormSchema>>({
+    resolver: zodResolver(FormSchema),
+    defaultValues: {
+      pin: "",
+    },
+  });
+
+  const onSubmit = async (values: z.infer<typeof FormSchema>) => {
+    if (!email) {
+      router.replace("/login");
+      return;
+    }
+    const data = {
+      code: values.pin,
+      email: email,
+    };
+    mutate(data, {
+      onSuccess: (response) => {
+        router.replace("/home");
+        toast({
+          title: "Success",
+          description: response?.data?.message,
+        });
+      },
+      onError: (error) => {
+        toast({
+          title: "Error",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  };
+
+  return (
+    <div className="w-full bg-white rounded-2xl border border-gray-200/90 shadow-sm p-7 sm:p-8 text-gray-900">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Multi-Factor Authentication
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Enter the code from your authenticator app.
+        </p>
+      </div>
+
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-4"
+        >
+          <FormField
+            control={form.control}
+            name="pin"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel className="text-xs font-semibold text-gray-700">
+                  One-time code
+                </FormLabel>
+                <FormControl>
+                  <InputOTP
+                    className="!text-lg flex items-center"
+                    maxLength={6}
+                    pattern={REGEXP_ONLY_DIGITS}
+                    {...field}
+                    style={{ justifyContent: "center" }}
+                  >
+                    <InputOTPGroup>
+                      <InputOTPSlot
+                        index={0}
+                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                      />
+                      <InputOTPSlot
+                        index={1}
+                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                      />
+                    </InputOTPGroup>
+                    <InputOTPGroup>
+                      <InputOTPSlot
+                        index={2}
+                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                      />
+                      <InputOTPSlot
+                        index={3}
+                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                      />
+                    </InputOTPGroup>
+                    <InputOTPGroup>
+                      <InputOTPSlot
+                        index={4}
+                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                      />
+                      <InputOTPSlot
+                        index={5}
+                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                      />
+                    </InputOTPGroup>
+                  </InputOTP>
+                </FormControl>
+                <FormMessage className="text-xs text-red-600 font-normal" />
+              </FormItem>
+            )}
+          />
+          <Button
+            disabled={isPending}
+            type="submit"
+            className="w-full h-10 mt-1 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {isPending && <Loader className="w-4 h-4 animate-spin" />}
+            Continue
+          </Button>
+        </form>
+      </Form>
+
+      <div className="text-center mt-5">
+        <button
+          className="text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          onClick={() => router.replace("/login")}
+        >
+          ← Return to sign in
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default VerifyMfa;
+

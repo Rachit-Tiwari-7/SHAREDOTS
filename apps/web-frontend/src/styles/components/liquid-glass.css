@@ -1,0 +1,524 @@
+/* ==========================================================================
+   LIQUID-GLASS.CSS - SLAB UI Architecture
+   Auto-split modular stylesheet (55 rules)
+   ========================================================================== */
+
+#pricing .pricing-card.glass-card {
+  padding: var(--space-12) var(--space-10) var(--space-10);
+  gap: var(--space-10); /* beats .glass-card gap from liquid-glass.css */
+}
+
+.pricing-card.glass-card {
+  background: transparent;
+  padding: var(--space-12) var(--space-10) var(--space-10);
+  gap: var(--space-8); /* beats .glass-card gap from liquid-glass.css */
+}
+
+.pricing-card.glass-card::before,
+.pricing-card.glass-card.glass-card--liquid::before {
+  background: linear-gradient(180deg,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.60) 55%,
+    rgba(0, 0, 0, 0.52) 100%);
+}
+
+.pricing-card.glass-card:hover {
+  transform: translateY(-2px);
+}
+
+.pricing-card--featured.glass-card {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-purple-400) 22%, transparent);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.22),
+    0 0 48px color-mix(in srgb, var(--color-purple-400) 10%, transparent);
+}
+
+.pricing-card--featured.glass-card.glass-card--liquid:hover {
+  border-color: color-mix(in srgb, var(--color-purple-400) 32%, transparent);
+}
+
+.glass-card p.pricing-card__rate,
+.glass-card .pricing-card__rate,
+.pricing-card .pricing-card__rate {
+  color: var(--text-primary);
+}
+
+.pricing-card__rate strong,
+.glass-card .pricing-card__rate strong {
+  font-weight: var(--font-weight-regular);
+  color: var(--text-primary);
+}
+
+.pricing-card__rate--custom,
+.glass-card p.pricing-card__rate--custom {
+  font-size: var(--font-size-32);
+  color: var(--text-primary);
+}
+
+.pricing-card__unit,
+.glass-card .pricing-card__unit {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-regular);
+  color: var(--text-secondary);
+}
+
+.pricing-card__rate--note,
+.glass-card p.pricing-card__rate--note {
+  line-height: 1.25;
+  margin-top: var(--space-1);
+}
+
+/* =====================================================
+   Liquid Glass — Design System component
+   Default on:  .b__card, .testimonial-card
+   Standalone:  .glass-card / .benefit-float (legacy)
+   Patterns:    .glass-triptych--joined + .glass-triptych__cell×N
+   Opt-out:     .b--bg-image, .b--no-glass, .sol-hero__video, .sol-final-cta, :has(> [class$="__bg"])
+   JS class:    .glass-card--liquid (Chrome SVG refraction)
+   Requires:    <!--@include liquid-glass-filter--> + /js/liquid-glass.js (footer)
+   ===================================================== */
+
+/* ── Tokens ── */
+.glass-card,
+.benefit-float,
+.vs-benefit-float,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])),
+.testimonial-card:not(.b--no-glass) {
+  --glass-frost-blur: 22px;
+  --glass-overlay-blend: normal;
+  --benefit-frost-blur: var(--glass-frost-blur);
+  --benefit-overlay-blend: var(--glass-overlay-blend);
+}
+
+/* ── Triptych layout (wrapper inert — glass on single panel only) ── */
+.glass-triptych,
+.benefit-triptych {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-6);
+}
+
+.glass-triptych--joined,
+.benefit-triptych--joined {
+  gap: 0;
+  padding: 0;
+}
+
+.glass-triptych__cell,
+.benefit-triptych__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  position: relative;
+  z-index: 1;
+}
+
+.glass-triptych__cell:not(:last-child),
+.benefit-triptych__cell:not(:last-child) {
+  border-right: 1px solid var(--border-card);
+}
+
+.glass-triptych__cell .b__cell-icon,
+.benefit-triptych__cell .b__cell-icon {
+  margin-bottom: 0;
+  border-color: var(--border-transparent);
+}
+
+.glass-triptych__cell .b__cell-title,
+.benefit-triptych__cell .b__cell-title {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-snug);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.glass-triptych__cell .b__cell-desc,
+.benefit-triptych__cell .b__cell-desc {
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-relaxed);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.glass-card.glass-triptych,
+.glass-card.benefit-triptych,
+.benefit-float.glass-triptych,
+.benefit-float.benefit-triptych {
+  display: grid;
+}
+
+.glass-card.glass-triptych--joined,
+.glass-card.benefit-triptych--joined,
+.benefit-float.glass-triptych--joined,
+.benefit-float.benefit-triptych--joined {
+  gap: 0;
+  padding: 0;
+}
+
+/* ── Glass surface (shared visual layer) ── */
+.glass-card,
+.benefit-float,
+.vs-benefit-float,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])),
+.testimonial-card:not(.b--no-glass) {
+  isolation: isolate;
+  background: transparent;
+  backdrop-filter: blur(var(--glass-frost-blur)) saturate(1.65);
+  -webkit-backdrop-filter: blur(var(--glass-frost-blur)) saturate(1.65);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  transition:
+    border-color var(--duration-320) var(--ease-out),
+    box-shadow var(--duration-320) var(--ease-out);
+}
+
+.glass-card,
+.benefit-float,
+.vs-benefit-float {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  overflow: hidden;
+  contain: paint;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-3);
+}
+
+/* Dark tint — above refraction, below content */
+.glass-card::before,
+.benefit-float::before,
+.vs-benefit-float::before,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"]))::before,
+.testimonial-card:not(.b--no-glass)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(0, 0, 0, 0.58) 0%,
+    rgba(0, 0, 0, 0.44) 55%,
+    rgba(0, 0, 0, 0.36) 100%);
+  mix-blend-mode: var(--glass-overlay-blend);
+  transition: opacity var(--duration-320) var(--ease-out);
+}
+
+.glass-card--liquid::before,
+.benefit-float--liquid::before,
+.vs-benefit-float.benefit-float--liquid::before,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])).glass-card--liquid::before,
+.testimonial-card:not(.b--no-glass).glass-card--liquid::before {
+  background: linear-gradient(180deg,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.40) 55%,
+    rgba(0, 0, 0, 0.32) 100%);
+  opacity: 1;
+}
+
+.glass-card:hover,
+.benefit-float:hover,
+.vs-benefit-float:hover,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])):hover,
+.testimonial-card:not(.b--no-glass):hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.glass-card:hover::before,
+.benefit-float:hover::before,
+.vs-benefit-float:hover::before,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])):hover::before,
+.testimonial-card:not(.b--no-glass):hover::before {
+  opacity: 0.92;
+}
+
+/* kube.io SVG refraction */
+.glass-card--liquid,
+.benefit-float--liquid,
+.vs-benefit-float.benefit-float--liquid,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])).glass-card--liquid,
+.testimonial-card:not(.b--no-glass).glass-card--liquid {
+  backdrop-filter: var(--glass-liquid-filter, var(--benefit-liquid-filter));
+  -webkit-backdrop-filter: var(--glass-liquid-filter, var(--benefit-liquid-filter));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+}
+
+.glass-card--liquid:hover,
+.benefit-float--liquid:hover,
+.vs-benefit-float.benefit-float--liquid:hover,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])).glass-card--liquid:hover,
+.testimonial-card:not(.b--no-glass).glass-card--liquid:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.glass-card--liquid:hover::before,
+.benefit-float--liquid:hover::before,
+.vs-benefit-float.benefit-float--liquid:hover::before,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])).glass-card--liquid:hover::before,
+.testimonial-card:not(.b--no-glass).glass-card--liquid:hover::before {
+  opacity: 0.94;
+}
+
+.glass-card > *,
+.benefit-float > *,
+.vs-benefit-float > *,
+.b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])) > *,
+.testimonial-card:not(.b--no-glass) > * {
+  position: relative;
+  z-index: 1;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card:not(.glass-card--liquid)::before,
+  .benefit-float:not(.benefit-float--liquid)::before,
+  .vs-benefit-float:not(.benefit-float--liquid)::before,
+  .b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])):not(.glass-card--liquid)::before,
+  .testimonial-card:not(.b--no-glass):not(.glass-card--liquid)::before {
+    background: linear-gradient(180deg,
+      rgba(0, 0, 0, 0.68) 0%,
+      rgba(0, 0, 0, 0.54) 55%,
+      rgba(0, 0, 0, 0.46) 100%);
+  }
+}
+
+/* Light-mode glass — solid elevated surface (dark frost is unreadable on white) */
+.light-mode .glass-card,
+.light-mode .benefit-float,
+.light-mode .vs-benefit-float,
+.light-mode .b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])),
+.light-mode .testimonial-card:not(.b--no-glass) {
+  background: var(--bg-secondary);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--border-primary);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+}
+
+.light-mode .glass-card::before,
+.light-mode .benefit-float::before,
+.light-mode .vs-benefit-float::before,
+.light-mode .b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"]))::before,
+.light-mode .testimonial-card:not(.b--no-glass)::before {
+  display: none;
+}
+
+.light-mode .glass-card:hover,
+.light-mode .benefit-float:hover,
+.light-mode .vs-benefit-float:hover,
+.light-mode .b__card:not(.b--bg-image):not(.b--no-glass):not(.sol-hero__video):not(.sol-final-cta):not(:has(> [class$="__bg"])):hover,
+.light-mode .testimonial-card:not(.b--no-glass):hover {
+  border-color: var(--border-secondary);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Inner typography (standalone glass cards) ── */
+.glass-card .b__cell-icon,
+.benefit-float .b__cell-icon,
+.vs-benefit-float .b__cell-icon {
+  margin-bottom: 0;
+  border-color: var(--border-transparent);
+}
+
+/* Gladia fill icons (navbar icon set) vs Heroicons stroke icons */
+.glass-card .b__cell-icon.b--fill svg,
+.benefit-float .b__cell-icon.b--fill svg,
+.vs-benefit-float .b__cell-icon.b--fill svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.glass-card .b__cell-icon.b--stroke svg,
+.benefit-float .b__cell-icon.b--stroke svg,
+.vs-benefit-float .b__cell-icon.b--stroke svg {
+  fill: none;
+  stroke: currentColor;
+}
+
+.glass-card:hover .b__cell-icon,
+.benefit-float:hover .b__cell-icon,
+.vs-benefit-float:hover .b__cell-icon {
+  border-color: var(--color-purple-400);
+  background: color-mix(in srgb, var(--color-purple-400) 6%, transparent);
+  transform: scale(1.08);
+}
+
+.glass-card:hover .b__cell-icon svg,
+.benefit-float:hover .b__cell-icon svg,
+.vs-benefit-float:hover .b__cell-icon svg {
+  color: var(--color-purple-400);
+  transform: rotate(-6deg) scale(1.05);
+}
+
+.glass-card .b__cell-title,
+.benefit-float .b__cell-title,
+.vs-benefit-float .b__cell-title {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-snug);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.glass-card p,
+.benefit-float p,
+.vs-benefit-float p,
+.glass-card .b__cell-body,
+.benefit-float .b__cell-body,
+.vs-benefit-float .b__cell-body {
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.glass-card .b__cell-desc,
+.benefit-float .b__cell-desc,
+.vs-benefit-float .b__cell-desc {
+  font-size: var(--text-body-size);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.glass-card .link-cta,
+.benefit-float .link-cta,
+.vs-benefit-float .link-cta,
+.glass-card .cell-link,
+.benefit-float .cell-link,
+.vs-benefit-float .cell-link {
+  margin-top: auto;
+}
+
+.glass-card .metric-value,
+.benefit-float .metric-value {
+  font-size: var(--font-size-40);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-tight);
+  color: var(--text-primary);
+}
+
+.glass-card .metric-label,
+.benefit-float .metric-label {
+  font-size: var(--font-size-14);
+  color: var(--text-secondary);
+  margin-top: var(--space-2);
+}
+
+.homepage-v3 .testimonial-card:not(.b--no-glass).glass-card--liquid {
+  background: transparent;
+  backdrop-filter: var(--glass-liquid-filter, var(--benefit-liquid-filter));
+  -webkit-backdrop-filter: var(--glass-liquid-filter, var(--benefit-liquid-filter));
+}
+
+.homepage-v3 .testimonial-card:not(.b--no-glass).glass-card--liquid:hover,
+.homepage-v3 .testimonial-card:not(.b--no-glass).glass-card--liquid:focus-visible {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1023px) {
+  .glass-triptych,
+  .benefit-triptych {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .glass-triptych__cell:nth-child(3),
+  .benefit-triptych__cell:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .glass-triptych__cell,
+  .benefit-triptych__cell {
+    border-right: none;
+  }
+
+  .glass-triptych__cell:nth-child(1),
+  .benefit-triptych__cell:nth-child(1) {
+    border-right: 1px solid var(--border-card);
+    border-bottom: 1px solid var(--border-card);
+  }
+
+  .glass-triptych__cell:nth-child(2),
+  .benefit-triptych__cell:nth-child(2) {
+    border-bottom: 1px solid var(--border-card);
+  }
+}
+
+@media (max-width: 767px) {
+  .glass-card,
+  .benefit-float,
+  .vs-benefit-float {
+    padding: var(--space-10);
+  }
+
+  .glass-triptych,
+  .benefit-triptych {
+    grid-template-columns: 1fr;
+  }
+
+  .glass-triptych__cell:nth-child(3),
+  .benefit-triptych__cell:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .glass-triptych__cell:not(:last-child),
+  .benefit-triptych__cell:not(:last-child) {
+    border-right: none;
+    border-bottom: 1px solid var(--border-card);
+  }
+
+  .glass-triptych__cell,
+  .benefit-triptych__cell {
+    padding: var(--space-10);
+  }
+}
+
+.cta-bento.glass-card--liquid,
+.cta-card.glass-card--liquid {
+  backdrop-filter: var(--glass-liquid-filter, var(--benefit-liquid-filter));
+  -webkit-backdrop-filter: var(--glass-liquid-filter, var(--benefit-liquid-filter));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+}
+
+.cta-bento.glass-card--liquid::before,
+.cta-card.glass-card--liquid::before {
+  background:
+    linear-gradient(180deg,
+      rgba(0, 0, 0, 0.52) 0%,
+      rgba(0, 0, 0, 0.40) 55%,
+      rgba(0, 0, 0, 0.32) 100%),
+    url("/illustrations/backgrounds/vs-benefits-stage-bg.webp") center 85% / cover no-repeat;
+  opacity: 1;
+}
+
+.cta-bento.glass-card--liquid:hover,
+.cta-card.glass-card--liquid:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.cta-bento.glass-card--liquid:hover::before,
+.cta-card.glass-card--liquid:hover::before {
+  opacity: 0.94;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cta-bento:not(.glass-card--liquid)::before,
+  .cta-card:not(.glass-card--liquid)::before {
+    background:
+      linear-gradient(180deg,
+        rgba(0, 0, 0, 0.68) 0%,
+        rgba(0, 0, 0, 0.54) 55%,
+        rgba(0, 0, 0, 0.46) 100%),
+      url("/illustrations/backgrounds/vs-benefits-stage-bg.webp") center 85% / cover no-repeat;
+  }
+}
