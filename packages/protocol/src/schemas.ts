@@ -135,6 +135,15 @@ export const AggregationSpecSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
+export const SchedulingPolicySchema = z.object({
+  algorithm: z.enum(["guided", "fifo", "priority", "work-stealing"]).default("work-stealing"),
+  chunkSize: z.number().int().positive().optional(),
+  minChunkSize: z.number().int().positive().default(1),
+  maxChunkSize: z.number().int().positive().optional(),
+  factor: z.number().positive().default(2),
+  leaseTimeoutSec: z.number().int().positive().optional(),
+});
+
 export const JobSpecSchema = z.object({
   specVersion: z.literal(1).default(1),
   name: z.string().min(1),
@@ -144,6 +153,7 @@ export const JobSpecSchema = z.object({
     workers: z.union([z.literal("auto"), z.number().int().positive()]).default("auto"),
     partitions: z.number().int().positive().optional(),
   }),
+  scheduling: SchedulingPolicySchema.optional(),
   resources: ResourceRequirementsSchema.default({
     cpu: 1,
     memory: "512MB",
@@ -198,6 +208,9 @@ export const MessageTypeSchema = z.enum([
   "task.progress",
   "task.completed",
   "task.failed",
+  "task.cancel",
+  "task.pull",
+  "task.yield",
   "artifact.request",
   "artifact.response",
   "error",
@@ -344,6 +357,27 @@ export const TaskFailedPayloadSchema = z.object({
   retryable: z.boolean().default(true),
 });
 
+export const TaskCancelPayloadSchema = z.object({
+  taskId: z.string().min(1),
+  jobId: z.string().min(1).optional(),
+  reason: z.string().optional(),
+});
+
+export const TaskPullPayloadSchema = z.object({
+  workerId: z.string().min(1),
+  roomId: z.string().min(1),
+  maxTasks: z.number().int().positive().optional(),
+  batchSize: z.number().int().positive().optional(),
+  currentLoad: z.number().min(0).max(100).optional(),
+});
+
+export const TaskYieldPayloadSchema = z.object({
+  workerId: z.string().min(1),
+  roomId: z.string().min(1),
+  taskId: z.string().min(1),
+  reason: z.string().optional(),
+});
+
 export const ArtifactRequestPayloadSchema = z.object({
   artifactId: z.string().min(1),
   roomId: z.string().min(1),
@@ -385,6 +419,9 @@ export const PAYLOAD_SCHEMAS = {
   "task.progress": TaskProgressPayloadSchema,
   "task.completed": TaskCompletedPayloadSchema,
   "task.failed": TaskFailedPayloadSchema,
+  "task.cancel": TaskCancelPayloadSchema,
+  "task.pull": TaskPullPayloadSchema,
+  "task.yield": TaskYieldPayloadSchema,
   "artifact.request": ArtifactRequestPayloadSchema,
   "artifact.response": ArtifactResponsePayloadSchema,
   error: ErrorPayloadSchema,

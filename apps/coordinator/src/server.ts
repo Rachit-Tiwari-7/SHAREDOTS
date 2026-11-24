@@ -19,6 +19,8 @@ export interface CoordinatorOptions {
   dbPath?: string;
   benchResultsDir?: string;
   heartbeatTimeoutMs?: number;
+  leaseTimeoutMs?: number;
+  leaseWatchdogIntervalMs?: number;
   artifactTtlMs?: number;
   apiKey?: string;
   tlsCertPath?: string;
@@ -40,6 +42,7 @@ export class CoordinatorServer {
   private readonly benchResultsDir: string;
   private readonly apiKey?: string;
   private artifactSweepTimer: NodeJS.Timeout | null = null;
+  private leaseWatchdogTimer: NodeJS.Timeout | null = null;
 
   constructor(options: CoordinatorOptions = {}) {
     const dataDir = resolve(options.dataDir ?? ".sharedots/coordinator");
@@ -72,6 +75,21 @@ export class CoordinatorServer {
       this.jobs.handleWorkerLost(worker, reason);
     });
     this.workers.startWatchdog(1000);
+
+    if (options.leaseTimeoutMs !== undefined) {
+      this.jobs.workStealingQueue.setDefaultLeaseTimeoutMs(options.leaseTimeoutMs);
+    }
+
+    const leaseWatchdogMs = options.leaseWatchdogIntervalMs ?? 500;
+    if (leaseWatchdogMs > 0) {
+      this.leaseWatchdogTimer = setInterval(() => {
+        const expiredCount = this.jobs.checkExpiredLeases();
+        if (expiredCount > 0) {
+          this.logger.warn({ expiredCount }, "Recovered and re-queued expired task leases");
+        }
+      }, leaseWatchdogMs);
+      this.leaseWatchdogTimer.unref();
+    }
 
     const artifactTtlMs = options.artifactTtlMs ?? 24 * 60 * 60 * 1000;
     if (artifactTtlMs > 0) {
@@ -132,6 +150,10 @@ export class CoordinatorServer {
   }
 
   async close(): Promise<void> {
+    if (this.leaseWatchdogTimer) {
+      clearInterval(this.leaseWatchdogTimer);
+      this.leaseWatchdogTimer = null;
+    }
     if (this.artifactSweepTimer) {
       clearInterval(this.artifactSweepTimer);
       this.artifactSweepTimer = null;
