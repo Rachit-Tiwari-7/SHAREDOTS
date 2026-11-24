@@ -15,6 +15,7 @@ import { DaemonProvider, useDaemon } from "./context/DaemonContext.js";
 import { LogProvider, useLogs } from "./context/LogContext.js";
 import { TailscaleProvider, useTailscale } from "./context/TailscaleContext.js";
 import type { DaemonSupervisor } from "./services/daemon-process.js";
+import { openDashboardFromTui } from "./services/dashboard-bridge.js";
 import type { CommandRunner, TailscaleStatus } from "./services/tailscale.js";
 
 const MIN_COLUMNS = 80;
@@ -36,7 +37,7 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
   const { exit } = useApp();
   const { stdout } = useStdout();
   const { refreshStatus } = useTailscale();
-  const { refreshWorkers, isInputFocused } = useCluster();
+  const { refreshWorkers, isInputFocused, roomId, roomToken, coordinatorUrl } = useCluster();
   const { stopDaemon, detachDaemon, status: daemonStatus, pid: daemonPid } = useDaemon();
   const { addLog } = useLogs();
 
@@ -155,6 +156,18 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
       void refreshStatus();
       void refreshWorkers();
       addLog({ source: "system", level: "INFO", message: "Instant metrics and peer refresh triggered" });
+      return;
+    }
+
+    // Global Web Dashboard launcher
+    if (input === "w" || input === "W") {
+      void openDashboardFromTui({
+        coordinatorUrl: coordinatorUrl || "https://sharedots.onrender.com",
+        roomId,
+        roomToken,
+      }).then((url) => {
+        addLog({ source: "system", level: "INFO", message: `Web Dashboard opened in browser: ${url}` });
+      });
       return;
     }
 

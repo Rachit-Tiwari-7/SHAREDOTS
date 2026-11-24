@@ -231,6 +231,65 @@ export const ClusterProvider: React.FC<{
 
         return nextList;
       });
+
+      // Synchronize distributed jobs from coordinator (e.g. submitted via Web Dashboard or CLI)
+      try {
+        const jobsRes = await fetch(`${coordinatorUrl}/api/jobs?roomId=${encodeURIComponent(roomId)}`);
+        if (jobsRes.ok) {
+          const jobsData = (await jobsRes.json()) as { jobs: Array<Record<string, unknown>> };
+          const remoteJobs = jobsData.jobs || [];
+          if (remoteJobs.length > 0) {
+            setActiveJobs((prev) => {
+              const merged: ActiveJobState[] = [...prev];
+              for (const rj of remoteJobs) {
+                const jId = String(rj.jobId || "");
+                const spec = (rj.spec as Record<string, unknown>) || {};
+                const name = String(spec.name || rj.name || `Job ${jId.slice(0, 8)}`);
+                const status = String(rj.status || "queued") as "queued" | "running" | "completed" | "failed";
+                const rTasks = (rj.tasks as Array<Record<string, unknown>>) || [];
+                const completedTasks = rTasks.filter((t) => t.status === "completed").length;
+                const progressPercent =
+                  rTasks.length > 0
+                    ? Math.round((completedTasks / rTasks.length) * 100)
+                    : status === "completed"
+                      ? 100
+                      : 0;
+
+                const existingIdx = merged.findIndex((j) => j.jobId === jId);
+                const jobObj: ActiveJobState = {
+                  jobId: jId,
+                  name,
+                  status,
+                  progressPercent,
+                  tasks: rTasks.map((t) => ({
+                    taskId: String(t.taskId || ""),
+                    jobId: jId,
+                    workerId: String(t.workerId || ""),
+                    workerHost: String(t.workerId || "worker"),
+                    workerIp: "mesh",
+                    percent: t.status === "completed" ? 100 : t.status === "running" ? 50 : 0,
+                    status: (t.status as "pending" | "running" | "completed" | "failed") || "pending",
+                  })),
+                  durationMs:
+                    rj.finishedAt && rj.startedAt
+                      ? Number(rj.finishedAt) - Number(rj.startedAt)
+                      : undefined,
+                  resultArtifactId: rj.resultArtifactId ? String(rj.resultArtifactId) : undefined,
+                };
+
+                if (existingIdx >= 0) {
+                  merged[existingIdx] = { ...merged[existingIdx]!, ...jobObj };
+                } else {
+                  merged.unshift(jobObj);
+                }
+              }
+              return merged;
+            });
+          }
+        }
+      } catch {
+        // ignore job sync errors
+      }
     } catch {
       // ignore network errors in polling
     }

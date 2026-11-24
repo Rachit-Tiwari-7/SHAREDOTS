@@ -30,7 +30,7 @@ export const Footer: React.FC = () => {
     <Box flexDirection="row" justifyContent="space-between" borderStyle="single" borderColor="gray" paddingX={1}>
       <Box>
         <Text color="gray">
-          {chalk.cyan("[1-5]")} View {chalk.dim("│")} {chalk.cyan("[Tab]")} Next {chalk.dim("│")}{" "}
+          {chalk.cyan("[1-5]")} View {chalk.dim("│")} {chalk.cyan("[w]")} Web {chalk.dim("│")}{" "}
           {chalk.cyan("[?]")} Help {chalk.dim("│")} {chalk.cyan("[r]")} Refresh {chalk.dim("│")}{" "}
           {chalk.cyan("[q]")} Exit
         </Text>
