@@ -61,11 +61,11 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
 
   const selectedJob = jobs.find((j) => j.jobId === selectedJobId);
 
-  const width = 680;
-  const height = 240;
+  const width = 760;
+  const height = 340;
   const cx = width / 2;
   const cy = height / 2;
-  const radius = 86;
+  const radius = 112;
 
   return (
     <div className="space-y-6">
@@ -94,15 +94,15 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
           </div>
         </div>
 
-        <div className="flex justify-center overflow-x-auto rounded-md border border-silver-400 bg-silver-100 shadow-inner p-3">
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full max-w-[680px]">
+        <div className="flex justify-center overflow-x-auto rounded-md border border-silver-400 bg-silver-100 shadow-inner p-4">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[340px] w-full max-w-[820px]">
             {/* Background subtle radial rings */}
-            <circle cx={cx} cy={cy} r={radius * 2.1} fill="none" stroke="#C2C7CC" strokeWidth="1" strokeDasharray="3 3" />
-            <circle cx={cx} cy={cy} r={radius * 1.3} fill="none" stroke="#C2C7CC" strokeWidth="1" strokeDasharray="2 2" />
+            <circle cx={cx} cy={cy} r={radius * 1.45} fill="none" stroke="#C2C7CC" strokeWidth="1" strokeDasharray="3 3" />
+            <circle cx={cx} cy={cy} r={radius} fill="none" stroke="#C2C7CC" strokeWidth="1" strokeDasharray="2 2" />
 
             {workers.map((w, idx) => {
               const angle = (idx / Math.max(1, workers.length)) * Math.PI * 2 - Math.PI / 2;
-              const wx = cx + Math.cos(angle) * (radius * 2.1);
+              const wx = cx + Math.cos(angle) * (radius * 1.45);
               const wy = cy + Math.sin(angle) * radius;
               const isBusy = w.status === "busy";
               const isOnline = w.status === "online";
@@ -116,16 +116,16 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                     x2={wx}
                     y2={wy}
                     stroke={stroke}
-                    strokeWidth={isBusy ? 2.5 : 1.5}
+                    strokeWidth={isBusy ? 2.5 : 1.75}
                     strokeDasharray={isBusy ? "4 2" : undefined}
                   />
-                  <circle cx={wx} cy={wy} r={20} fill="#E8ECEF" stroke={stroke} strokeWidth={2.5} />
+                  <circle cx={wx} cy={wy} r={24} fill="#E8ECEF" stroke={stroke} strokeWidth={2.5} />
                   <text
                     x={wx}
                     y={wy + 4}
                     textAnchor="middle"
                     fill="#000000"
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="900"
                     fontFamily="monospace"
                   >
@@ -133,10 +133,10 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
                   </text>
                   <text
                     x={wx}
-                    y={wy + 32}
+                    y={wy + 38}
                     textAnchor="middle"
                     fill="#1E2024"
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="800"
                     fontFamily="monospace"
                   >
@@ -147,14 +147,24 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
             })}
 
             {/* Central Coordinator Node - Deep Onyx Black with Chrome Halo */}
-            <circle cx={cx} cy={cy} r={32} fill="#141618" stroke="#000000" strokeWidth={2.5} />
-            <circle cx={cx} cy={cy} r={36} fill="none" stroke="#FFFFFF" strokeWidth={1.5} strokeDasharray="3 3" className="animate-spin" />
+            <circle cx={cx} cy={cy} r={38} fill="#141618" stroke="#000000" strokeWidth={2.5} />
+            <circle
+              cx={cx}
+              cy={cy}
+              r={44}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
+              strokeDasharray="3 3"
+              className="animate-spin"
+              style={{ transformOrigin: `${cx}px ${cy}px` }}
+            />
             <text
               x={cx}
               y={cy - 2}
               textAnchor="middle"
               fill="#FFFFFF"
-              fontSize="10"
+              fontSize="11"
               fontWeight="900"
               letterSpacing="0.05em"
             >
@@ -162,10 +172,10 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
             </text>
             <text
               x={cx}
-              y={cy + 12}
+              y={cy + 14}
               textAnchor="middle"
               fill="#C2C7CC"
-              fontSize="9"
+              fontSize="10"
               fontFamily="monospace"
               fontWeight="bold"
             >
