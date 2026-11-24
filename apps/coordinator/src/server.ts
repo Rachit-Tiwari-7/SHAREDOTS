@@ -202,6 +202,7 @@ export class CoordinatorServer {
             overview: "/api/overview",
             rooms: "/api/rooms",
             jobs: "/api/jobs",
+            logs: "/api/logs",
             benchmarks: "/api/benchmarks",
           },
           ts: Date.now(),
@@ -370,6 +371,16 @@ export class CoordinatorServer {
         );
         if (!detail) return sendJson(res, 404, { code: "JOB_NOT_FOUND", error: "Job not found" });
         return sendJson(res, 200, detail);
+      }
+
+      if (method === "GET" && pathname === "/api/logs") {
+        const rawLimit = Number(url.searchParams.get("limit") ?? 500);
+        const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 2000) : 500;
+        const jobIdFilter = url.searchParams.get("jobId") ?? undefined;
+        const logs = jobIdFilter
+          ? this.jobs.getJobLogs(jobIdFilter, limit)
+          : this.jobs.getRecentLogs(limit);
+        return sendJson(res, 200, { logs });
       }
 
       const jobLogsMatch = /^\/api\/jobs\/([^/]+)\/logs$/.exec(pathname);
