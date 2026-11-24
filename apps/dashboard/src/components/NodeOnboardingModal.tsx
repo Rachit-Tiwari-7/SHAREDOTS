@@ -85,18 +85,18 @@ export function NodeOnboardingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md animate-fade-in">
-      <div className="silver-card relative w-full max-w-2xl rounded-3xl border border-silver-400/80 bg-white/95 shadow-2xl overflow-hidden">
+      <div className="machined-silver-card relative w-full max-w-2xl rounded-xl border border-silver-400/90 shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-silver-200 p-5 bg-silver-50/60">
+        <div className="flex items-center justify-between border-b border-silver-300/80 p-5 bg-gradient-to-r from-white/90 via-silver-100/80 to-white/90">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-white shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black text-white shadow-md border border-neutral-800">
               <Server className="h-5 w-5 text-silver-200" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-black tracking-tight">
+              <h2 className="text-base font-black text-black tracking-tight uppercase">
                 1-Click Node Onboarding
               </h2>
-              <p className="text-xs font-medium text-silver-600">
+              <p className="text-xs font-semibold text-silver-700">
                 Connect any laptop, workstation, or cloud VM to your compute room in seconds
               </p>
             </div>
@@ -104,7 +104,7 @@ export function NodeOnboardingModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-silver-500 hover:bg-silver-200 hover:text-black transition"
+            className="rounded-lg p-2 text-silver-600 hover:bg-silver-200 hover:text-black transition border border-transparent hover:border-silver-400"
           >
             <X className="h-5 w-5" />
           </button>
@@ -112,14 +112,14 @@ export function NodeOnboardingModal({
 
         <div className="p-6 space-y-5">
           {/* Room Selector */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-silver-300 bg-white/80 p-3.5 text-xs shadow-xs">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-silver-300 bg-white/90 p-3.5 text-xs shadow-xs">
             <div className="text-black font-medium">
-              <span className="font-bold">Target Room:</span>{" "}
+              <span className="font-black text-black uppercase tracking-wider text-[11px]">Target Room:</span>{" "}
               {rooms.length > 0 ? (
                 <select
                   value={selectedRoomId}
                   onChange={(e) => setSelectedRoomId(e.target.value)}
-                  className="ml-2 rounded-lg border border-silver-300 bg-white px-2.5 py-1 text-black font-semibold focus:border-black focus:outline-none"
+                  className="ml-2 rounded-md border border-silver-400 bg-white px-2.5 py-1 text-black font-bold focus:border-black focus:outline-none"
                 >
                   {rooms.map((r) => (
                     <option key={r.roomId} value={r.roomId}>
@@ -128,31 +128,31 @@ export function NodeOnboardingModal({
                   ))}
                 </select>
               ) : (
-                <span className="font-mono font-bold text-black">{currentRoom}</span>
+                <span className="font-mono font-black text-black">{currentRoom}</span>
               )}
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-silver-600">Room Secret:</span>
+              <span className="font-black text-black uppercase tracking-wider text-[11px]">Room Secret:</span>
               <input
                 type="text"
                 value={roomToken}
                 onChange={(e) => setRoomToken(e.target.value)}
                 placeholder="sec_..."
-                className="w-28 rounded-lg border border-silver-300 bg-white px-2.5 py-1 font-mono text-[11px] text-black focus:border-black focus:outline-none"
+                className="w-28 rounded-md border border-silver-400 bg-white px-2.5 py-1 font-mono text-[11px] text-black font-bold focus:border-black focus:outline-none"
               />
             </div>
           </div>
 
           {/* OS Selector Tabs */}
-          <div className="flex rounded-xl border border-silver-300 bg-silver-100 p-1">
+          <div className="flex rounded-lg border border-silver-300 bg-silver-200/70 p-1 gap-1">
             <button
               type="button"
               onClick={() => setOsTab("windows")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
                 osTab === "windows"
-                  ? "bg-black text-white shadow-sm scale-[1.02]"
-                  : "text-silver-600 hover:text-black"
+                  ? "bg-black text-white shadow-sm"
+                  : "text-silver-700 hover:text-black hover:bg-white/50"
               }`}
             >
               <Monitor className="h-4 w-4" />
@@ -161,10 +161,10 @@ export function NodeOnboardingModal({
             <button
               type="button"
               onClick={() => setOsTab("linux")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
                 osTab === "linux"
-                  ? "bg-black text-white shadow-sm scale-[1.02]"
-                  : "text-silver-600 hover:text-black"
+                  ? "bg-black text-white shadow-sm"
+                  : "text-silver-700 hover:text-black hover:bg-white/50"
               }`}
             >
               <Terminal className="h-4 w-4" />
@@ -173,10 +173,10 @@ export function NodeOnboardingModal({
             <button
               type="button"
               onClick={() => setOsTab("code")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
                 osTab === "code"
-                  ? "bg-black text-white shadow-sm scale-[1.02]"
-                  : "text-silver-600 hover:text-black"
+                  ? "bg-black text-white shadow-sm"
+                  : "text-silver-700 hover:text-black hover:bg-white/50"
               }`}
             >
               <Download className="h-4 w-4" />
@@ -191,15 +191,15 @@ export function NodeOnboardingModal({
                 <span className="font-bold text-black">
                   Paste this 1-line command into {osTab === "windows" ? "PowerShell" : "Terminal"}:
                 </span>
-                <span className="text-[11px] text-silver-500 font-medium">No pre-install needed (runs via npx)</span>
+                <span className="text-[11px] text-silver-600 font-semibold">No pre-install needed (runs via npx)</span>
               </div>
 
-              <div className="relative rounded-xl border border-neutral-800 bg-neutral-950 p-4 font-mono text-xs text-emerald-400 shadow-inner">
+              <div className="relative rounded-lg border border-neutral-800 bg-neutral-950 p-4 font-mono text-xs text-emerald-400 shadow-inner">
                 <div className="break-all pr-14 leading-relaxed">{currentScript}</div>
                 <button
                   type="button"
                   onClick={handleCopyScript}
-                  className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:border-neutral-500 hover:bg-black transition"
+                  className="absolute right-3 top-3 flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white hover:border-neutral-500 hover:bg-black transition"
                 >
                   {copiedScript ? (
                     <>
@@ -218,15 +218,15 @@ export function NodeOnboardingModal({
           ) : (
             <div className="space-y-4">
               <div>
-                <div className="mb-1.5 text-xs font-bold text-black">
+                <div className="mb-1.5 text-xs font-black text-black uppercase tracking-wider">
                   Unified Base64 Mesh Invite Code:
                 </div>
-                <div className="relative rounded-xl border border-neutral-800 bg-neutral-950 p-3.5 font-mono text-xs text-yellow-300 shadow-inner">
+                <div className="relative rounded-lg border border-neutral-800 bg-neutral-950 p-3.5 font-mono text-xs text-yellow-300 shadow-inner">
                   <div className="break-all pr-16">{inviteCode}</div>
                   <button
                     type="button"
                     onClick={handleCopyInviteCode}
-                    className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:border-neutral-500 transition"
+                    className="absolute right-3 top-3 flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-bold text-white hover:border-neutral-500 transition"
                   >
                     {copiedCode ? (
                       <>
@@ -243,11 +243,11 @@ export function NodeOnboardingModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-silver-300 bg-white/70 p-4 text-xs space-y-2">
-                <div className="font-bold text-black">
+              <div className="rounded-lg border border-silver-300 bg-white/80 p-4 text-xs space-y-2">
+                <div className="font-black text-black uppercase tracking-wider">
                   Prefer a Desktop Tray Companion App?
                 </div>
-                <p className="text-silver-600 text-[11px] leading-relaxed">
+                <p className="text-silver-700 text-[11px] font-medium leading-relaxed">
                   Run Sharedots with a native OS system tray icon. Adjust CPU and RAM allocation sliders, view real-time task progress, and keep compute online with zero terminal windows.
                 </p>
                 <div className="pt-1">
@@ -257,7 +257,7 @@ export function NodeOnboardingModal({
                       e.preventDefault();
                       alert("Tauri desktop companion app is located in apps/desktop.");
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-black px-3.5 py-1.5 font-bold text-xs text-white hover:bg-neutral-900 shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-black px-3.5 py-1.5 font-bold text-xs text-white hover:bg-neutral-900 shadow-sm border border-neutral-800"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Launch Desktop App (apps/desktop)
@@ -268,20 +268,20 @@ export function NodeOnboardingModal({
           )}
 
           {/* Live Node Detection Status */}
-          <div className="flex items-center justify-between rounded-xl border border-silver-300 bg-white/70 px-4 py-3 text-xs">
+          <div className="flex items-center justify-between rounded-lg border border-silver-300 bg-white/80 px-4 py-3 text-xs">
             <div className="flex items-center gap-2">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600" />
               </span>
-              <span className="text-silver-700 font-medium">
+              <span className="text-silver-800 font-semibold">
                 Active Nodes in Room:{" "}
-                <span className="font-bold text-black">
+                <span className="font-black text-black">
                   {workers.filter((w) => w.status !== "offline").length} connected
                 </span>
               </span>
             </div>
-            <span className="text-[11px] text-silver-500 font-mono">Auto-discovering peers...</span>
+            <span className="text-[11px] text-silver-600 font-mono font-bold">Auto-discovering peers...</span>
           </div>
         </div>
       </div>

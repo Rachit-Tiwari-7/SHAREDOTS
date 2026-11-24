@@ -106,31 +106,32 @@ export function DashboardShell() {
   ];
 
   return (
-    <div className="min-h-screen text-slate-900 antialiased selection:bg-black selection:text-white">
-      {/* Top Metallic Frosted Navigation Header */}
-      <header className="sticky top-0 z-40 border-b border-silver-300/80 bg-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+    <div className="min-h-screen text-black antialiased selection:bg-black selection:text-white">
+      {/* Top Machined Metallic Navigation Header */}
+      <header className="sticky top-0 z-40 border-b border-silver-400 bg-gradient-to-b from-silver-50 via-silver-100 to-silver-200 shadow-sm">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
           {/* Logo & Platform Name */}
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-black shadow-lg shadow-black/20 ring-1 ring-white/20">
-              <span className="font-mono text-base font-extrabold tracking-wider text-silver-100">
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-md bg-black shadow-md border border-silver-500">
+              <span className="font-mono text-sm font-black tracking-wider text-white">
                 SD
               </span>
-              <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-silver-300 ring-2 ring-white">
-                <span className="h-2 w-2 rounded-full bg-black" />
+              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-silver-300 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-silver-400 border border-black" />
               </span>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight text-black">
-                  SHAREDOTS
+                <h1 className="text-sm font-black tracking-tight text-black uppercase">
+                  SHAREDOTS CONTROL PLANE
                 </h1>
-                <span className="rounded-full bg-silver-200/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black border border-silver-300">
-                  v0.1.9 Control Plane
+                <span className="rounded bg-silver-300 px-1.5 py-0.2 font-mono text-[10px] font-black uppercase text-black border border-silver-500">
+                  v0.1.9
                 </span>
               </div>
-              <p className="text-[11px] font-medium text-silver-600">
-                Decentralized P2P Mesh · Guided Dynamic Work-Stealing
+              <p className="text-[11px] font-semibold text-silver-700">
+                P2P WireGuard Mesh · Guided Self-Scheduling ($K = \lceil R / (F \cdot P) \rceil$)
               </p>
             </div>
           </div>
@@ -138,7 +139,7 @@ export function DashboardShell() {
           {/* Room Pills & Controls */}
           <div className="flex flex-wrap items-center gap-2.5">
             {cliRoomId && (
-              <span className="flex items-center gap-1.5 rounded-lg border border-black/10 bg-black text-silver-100 px-3 py-1 font-mono text-xs shadow-sm">
+              <span className="flex items-center gap-1.5 rounded-md border border-black bg-black text-white px-2.5 py-1 font-mono text-xs shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-silver-300 animate-ping" />
                 ROOM: <strong className="text-white">{cliRoomId}</strong>
               </span>
@@ -147,23 +148,23 @@ export function DashboardShell() {
             <button
               type="button"
               onClick={() => setShowOnboardModal(true)}
-              className="group relative flex items-center gap-2 overflow-hidden rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white shadow-md transition-all duration-300 hover:scale-[1.02] hover:bg-neutral-900 hover:shadow-black/25 active:scale-[0.98]"
+              className="group relative flex items-center gap-1.5 overflow-hidden rounded-md bg-black px-3.5 py-1.5 text-xs font-black text-white shadow-sm transition-all duration-200 hover:bg-silver-900 border border-silver-600 active:scale-[0.98]"
             >
-              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:animate-shimmer" />
-              <PlusCircle className="h-4 w-4 text-silver-300 transition-transform group-hover:rotate-90" />
+              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent group-hover:animate-metallic-shine" />
+              <PlusCircle className="h-3.5 w-3.5 text-silver-300" />
               <span>+ Add Compute Node</span>
             </button>
 
             <span
-              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-xs font-medium shadow-sm ${
+              className={`flex items-center gap-2 rounded-md border px-2.5 py-1 font-mono text-xs font-bold shadow-xs ${
                 online
-                  ? "border-emerald-300/80 bg-emerald-50 text-emerald-900"
-                  : "border-rose-300/80 bg-rose-50 text-rose-900"
+                  ? "border-emerald-600 bg-emerald-100 text-emerald-950"
+                  : "border-rose-600 bg-rose-100 text-rose-950"
               }`}
             >
               <span className="relative flex h-2 w-2">
                 {online && (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
                 )}
                 <span
                   className={`relative inline-flex h-2 w-2 rounded-full ${
@@ -177,8 +178,8 @@ export function DashboardShell() {
         </div>
 
         {/* Tab Navigation Strip */}
-        <div className="border-t border-silver-200/70 bg-silver-50/50">
-          <nav className="mx-auto flex max-w-7xl gap-1.5 px-6 py-1.5">
+        <div className="border-t border-silver-400/80 bg-silver-200/60 px-6">
+          <nav className="mx-auto flex max-w-7xl gap-1 py-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -187,13 +188,13 @@ export function DashboardShell() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-black transition-all duration-150 ${
                     active
-                      ? "bg-black text-white shadow-sm shadow-black/10 scale-[1.02]"
-                      : "text-silver-600 hover:bg-silver-200/70 hover:text-black"
+                      ? "bg-black text-white shadow-sm border border-black"
+                      : "text-silver-700 hover:bg-silver-300/80 hover:text-black"
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 ${active ? "text-silver-300" : "text-silver-500"}`} />
+                  <Icon className={`h-3.5 w-3.5 ${active ? "text-silver-200" : "text-silver-600"}`} />
                   {item.label}
                 </button>
               );
@@ -206,11 +207,11 @@ export function DashboardShell() {
       <main className="mx-auto max-w-7xl px-6 py-6 space-y-6">
         {/* Offline Alert */}
         {!online && errorMsg && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50/90 p-4 shadow-sm text-xs text-rose-900 backdrop-blur">
-            <strong className="font-bold text-rose-950">Coordinator unreachable:</strong> {errorMsg}.
-            Check if the backend server is running on Render or locally with{" "}
-            <code className="rounded bg-white px-2 py-0.5 font-mono font-semibold text-black border border-rose-200">
-              pnpm coordinator:start
+          <div className="rounded-md border border-rose-400 bg-rose-100 p-3.5 text-xs text-rose-950 shadow-sm">
+            <strong className="font-black text-black">Coordinator unreachable:</strong> {errorMsg}.
+            Check if coordinator is online at{" "}
+            <code className="rounded bg-black text-white px-2 py-0.5 font-mono font-bold">
+              https://sharedots.onrender.com
             </code>
           </div>
         )}
