@@ -43,23 +43,67 @@ function getCliVersion(): string {
 }
 
 function printHelp(): void {
-  console.log(`Sharedots CLI v${getCliVersion()} — Universal Distributed Compute Network
+  const v = getCliVersion();
+  console.log(`
+⚡ SHAREDOTS CLI v${v} — Universal Distributed Compute Mesh
+   Coordinate compute power across machines, edge devices, and cloud nodes.
 
-Usage:
-  sharedots up [--join CODE] [--cluster] [--contributor] [--yes]
-  sharedots join <INVITE_CODE_OR_URL> [--foreground]
-  sharedots run [script.py] [--partitions N] [--coordinator URL] [--room ROOM_ID] [--token SECRET]
-  sharedots dashboard [--coordinator URL] [--port N] [--hosted]
-  sharedots tui [--coordinator URL]
-  sharedots room create [--name NAME] [--coordinator URL]
-  sharedots worker join <ROOM_ID> --token <SECRET> [--coordinator URL]
-  sharedots worker start [--cpu-limit N] [--memory-limit MB] [--gpu] [--foreground]
-  sharedots worker status
-  sharedots worker stop
-  sharedots worker leave
-  sharedots worker logs [--lines N]
-  sharedots job [submit <job.json> | run [script.py]] [--coordinator URL] [--room ROOM_ID] [--token SECRET]
-  sharedots bench [--size N] [--partitions P] [--coordinator URL] [--room ROOM_ID] [--token SECRET]
+USAGE:
+  sharedots <command> [arguments] [flags]
+
+CORE COMMANDS:
+  sharedots up                  Interactive onboarding wizard (create room or join mesh)
+  sharedots join <CODE|URL>     Join a cluster room using an invite code or coordinator URL
+  sharedots tui                 Launch the full interactive Terminal Dashboard & Cluster Monitor
+  sharedots dashboard           Open the web dashboard control bridge in your default browser
+
+DISTRIBUTED COMPUTE & JOBS:
+  sharedots run [script.py]     Partition and execute a Python script across cluster workers
+  sharedots job run             Interactive job studio to launch presets (Monte Carlo, Matrix, etc.)
+  sharedots job submit <spec>   Submit a declarative JSON distributed job definition
+  sharedots bench               Run distributed compute & matrix performance benchmarks
+
+WORKER NODE MANAGEMENT:
+  sharedots worker start        Launch the background worker daemon to contribute compute
+  sharedots worker status       Check daemon operational status, metrics, and active tasks
+  sharedots worker logs         Tail recent logs from the local worker daemon process
+  sharedots worker stop         Stop the active background worker daemon
+  sharedots worker join <ROOM>  Connect local daemon to a specific room with --token <SECRET>
+  sharedots worker leave        Unregister worker and disconnect from the current mesh room
+
+CLUSTER & ROOMS:
+  sharedots room create         Create a new isolated compute room with an access token
+
+GLOBAL FLAGS:
+  --coordinator <url>           Coordinator endpoint (default: https://sharedots.onrender.com)
+  --room <room_id>              Target room ID for jobs, worker, or dashboard
+  --token <secret>              Room authentication secret token
+  --partitions <N>              Number of parallel partitions/tasks for job execution
+  --cpu-limit <N>               Max CPU core allocation for worker daemon
+  --memory-limit <MB>           Max memory limit for worker daemon in MB
+  --gpu                         Enable hardware GPU acceleration if available
+  --foreground                  Run daemon or join process in foreground
+  --json                        Format output as structured JSON
+  -v, --version                 Print CLI version
+  -h, --help                    Show this help reference
+
+EXAMPLES:
+  # Quick start interactive setup
+  $ sharedots up
+
+  # Launch the interactive terminal UI
+  $ sharedots tui
+
+  # Run a Python script partitioned across 4 workers
+  $ sharedots run monte_carlo.py --partitions 4
+
+  # Open the web dashboard
+  $ sharedots dashboard
+
+  # Start contributing idle compute in the background
+  $ sharedots worker start --cpu-limit 8 --memory-limit 4096
+
+Documentation & Repository: https://github.com/Rachit-Tiwari-7/SHAREDOTS
 `);
 }
 
