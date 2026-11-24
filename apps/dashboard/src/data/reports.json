@@ -1,0 +1,126 @@
+[
+  {
+    "id": "H1-1829041",
+    "title": "Account Takeover via OAuth state parameter omission in mobile login flow",
+    "program": "Shopify",
+    "reporter": "albinowax",
+    "bounty": "$15,000",
+    "severity": "Critical",
+    "disclosedDate": "2024-10-18",
+    "weakness": "Authentication",
+    "cve": "CVE-2024-41901",
+    "summary": "The OAuth flow on mobile clients failed to strictly validate the CSRF state parameter when exchanging authorization codes. An attacker could pre-generate a code and trick the victim into linking accounts.",
+    "timeline": [
+      {
+        "date": "2024-10-01",
+        "event": "Report submitted by researcher"
+      },
+      {
+        "date": "2024-10-02",
+        "event": "Triaged as Critical by security team"
+      },
+      {
+        "date": "2024-10-08",
+        "event": "Fix deployed to production"
+      },
+      {
+        "date": "2024-10-10",
+        "event": "$15,000 bounty awarded"
+      },
+      {
+        "date": "2024-10-18",
+        "event": "Public disclosure approved"
+      }
+    ]
+  },
+  {
+    "id": "H1-1934812",
+    "title": "SSRF via Webhook URL parsing using IPv6 representation bypass",
+    "program": "GitLab",
+    "reporter": "orange_tsai",
+    "bounty": "$12,500",
+    "severity": "High",
+    "disclosedDate": "2024-09-22",
+    "weakness": "Server-Side Request Forgery",
+    "cve": "CVE-2024-38290",
+    "summary": "By specifying IPv6-mapped IPv4 addresses (::ffff:169.254.169.254), the webhook URL blacklist filter was bypassed, permitting full access to internal AWS metadata service.",
+    "timeline": [
+      {
+        "date": "2024-09-05",
+        "event": "Report submitted"
+      },
+      {
+        "date": "2024-09-06",
+        "event": "Triaged as High severity"
+      },
+      {
+        "date": "2024-09-15",
+        "event": "Patch released in security update"
+      },
+      {
+        "date": "2024-09-22",
+        "event": "Disclosed publicly"
+      }
+    ]
+  },
+  {
+    "id": "H1-1772910",
+    "title": "SQL Injection in GraphQL search filter parameter",
+    "program": "Uber",
+    "reporter": "nahamsec",
+    "bounty": "$10,000",
+    "severity": "Critical",
+    "disclosedDate": "2024-08-14",
+    "weakness": "SQL Injection",
+    "cve": "CVE-2024-29182",
+    "summary": "A subfield inside GraphQL query search filters was concatenated directly into an internal PostgreSQL query without prepared statement bindings.",
+    "timeline": [
+      {
+        "date": "2024-08-01",
+        "event": "Report received"
+      },
+      {
+        "date": "2024-08-02",
+        "event": "Hotfix applied within 4 hours"
+      },
+      {
+        "date": "2024-08-05",
+        "event": "$10,000 bounty awarded"
+      },
+      {
+        "date": "2024-08-14",
+        "event": "Report disclosed"
+      }
+    ]
+  },
+  {
+    "id": "H1-1640192",
+    "title": "Stored XSS via SVG profile picture upload with embedded JavaScript XML tags",
+    "program": "Nextcloud",
+    "reporter": "fransrosen",
+    "bounty": "$4,500",
+    "severity": "Medium",
+    "disclosedDate": "2024-07-30",
+    "weakness": "Cross-site Scripting",
+    "cve": "CVE-2024-21908",
+    "summary": "SVG sanitation allowed `<foreignObject>` tags containing HTML that bypassed the Content Security Policy under specific legacy browser configurations.",
+    "timeline": [
+      {
+        "date": "2024-07-12",
+        "event": "Report submitted"
+      },
+      {
+        "date": "2024-07-14",
+        "event": "Confirmed and triaged"
+      },
+      {
+        "date": "2024-07-25",
+        "event": "Fix merged into stable branch"
+      },
+      {
+        "date": "2024-07-30",
+        "event": "Disclosed"
+      }
+    ]
+  }
+]

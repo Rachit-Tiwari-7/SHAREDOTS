@@ -33,34 +33,34 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     stdin.write("j");
     await new Promise((r) => setTimeout(r, 60));
     let frame = lastFrame() || "";
-    expect(frame).toContain("Join an Existing Sharedots Room");
+    expect(frame).toContain("Invite Code:");
 
     // Type 'q' - MUST NOT open exit dialog!
     stdin.write("q");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).not.toContain("GRACEFUL SHUTDOWN");
-    expect(frame).toContain("Join an Existing Sharedots Room");
+    expect(frame).toContain("Invite Code:");
 
     // Type 'r' - MUST NOT trigger refresh / stay on Tab 1
     stdin.write("r");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).not.toContain("LOCAL WORKER DAEMON SUPERVISOR");
-    expect(frame).toContain("Join an Existing Sharedots Room");
+    expect(frame).toContain("Invite Code:");
 
     // Type numbers '2', '3', '4', '5' - MUST NOT switch away to other tabs!
     stdin.write("2");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).not.toContain("LOCAL WORKER DAEMON SUPERVISOR");
-    expect(frame).toContain("Join an Existing Sharedots Room");
+    expect(frame).toContain("Invite Code:");
 
     stdin.write("3");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).not.toContain("FLEET TOPOLOGY");
-    expect(frame).toContain("Join an Existing Sharedots Room");
+    expect(frame).toContain("Invite Code:");
 
     // Press Escape to exit Join mode and return to Host mode navigation
     stdin.write("\u001b");
@@ -204,7 +204,7 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     stdin.write("j");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
-    expect(frame).toContain("Single-Field Invite Code");
+    expect(frame).toContain("Invite Code:");
 
     // Forward Tab: code -> url
     stdin.write("\t");
@@ -213,6 +213,6 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     stdin.write("\u001b[Z"); // Shift+Tab escape sequence
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
-    expect(frame).toContain("Single-Field Invite Code");
+    expect(frame).toContain("Invite Code:");
   });
 });

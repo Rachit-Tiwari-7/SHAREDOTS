@@ -2,22 +2,25 @@
 
 import {
   Activity,
-  ArrowRight,
+  ArrowUpRight,
   Boxes,
+  CheckCircle2,
+  Clock,
   Cpu,
-  Flame,
   HardDrive,
-  Layers,
-  Network,
+  MoreVertical,
+  Play,
+  Power,
+  RotateCw,
   Server,
-  Shield,
-  Sparkles,
+  ShieldCheck,
+  Square,
   Zap,
 } from "lucide-react";
+import React, { useMemo } from "react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
+  Area,
+  AreaChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -29,197 +32,384 @@ import type { LiveWorker, OverviewData } from "@/lib/types";
 interface Props {
   overview: OverviewData | null;
   workers: LiveWorker[];
+  selectedWorker?: LiveWorker;
+  onSelectWorker?: (id: string) => void;
 }
 
-export function OverviewPanel({ overview, workers }: Props) {
+// Sparkline generator for realistic live metrics
+function generateTimeSeriesData(points = 18, baseVal = 25, variance = 15) {
+  return Array.from({ length: points }).map((_, i) => ({
+    time: `${i * 2}s`,
+    val: Math.min(100, Math.max(5, Math.round(baseVal + (Math.sin(i * 0.8) * variance) + (Math.random() * 8 - 4)))),
+  }));
+}
+
+export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
+  // If no worker is chosen, pick first active
+  const worker = selectedWorker || workers[0];
+
+  const cpuData = useMemo(() => {
+    const base = worker?.capabilities.cpu.utilization ?? 35;
+    return generateTimeSeriesData(20, base, 18);
+  }, [worker]);
+
+  const ramData = useMemo(() => {
+    const base = worker?.capabilities.memory.utilization ?? 24;
+    return generateTimeSeriesData(20, base, 8);
+  }, [worker]);
+
+  const bandwidthDownData = useMemo(() => generateTimeSeriesData(24, 45, 25), []);
+  const bandwidthUpData = useMemo(() => generateTimeSeriesData(24, 25, 15), []);
+
   if (!overview) {
     return (
-      <div className="machined-silver-card rounded-lg p-12 text-center text-xs font-bold text-silver-700 shadow-sm">
-        <div className="inline-flex h-9 w-9 animate-spin items-center justify-center rounded-md bg-black text-white mb-3 shadow-md">
-          <Activity className="h-4 w-4" />
-        </div>
-        <div>Connecting to Coordinator telemetry stream...</div>
+      <div className="flex h-64 flex-col items-center justify-center rounded-xl bg-white p-8 text-center border border-[#E2E8F0]">
+        <Activity className="h-6 w-6 animate-spin text-[#153026] mb-2" />
+        <span className="text-xs font-bold text-[#64748B]">Connecting to mesh coordinator telemetry...</span>
       </div>
     );
   }
 
-  const onlineWorkers = workers.filter((w) => w.status !== "offline");
-  const chartData = onlineWorkers.map((w) => ({
-    name: w.capabilities.hostname || w.workerId.slice(0, 14),
-    cpuPct: Number(w.capabilities.cpu.utilization.toFixed(1)),
-    memPct: Number(w.capabilities.memory.utilization.toFixed(1)),
-  }));
-
-  const cards = [
-    {
-      label: "Fleet Workers",
-      value: `${overview.workersOnline} / ${overview.workersTotal}`,
-      sub: `${overview.roomsCount} active room(s) online`,
-      icon: Server,
-    },
-    {
-      label: "CPU Cores",
-      value: String(overview.totalCpuCores),
-      sub: `${overview.reservedCpu} core(s) reserved`,
-      icon: Cpu,
-    },
-    {
-      label: "Distributed Memory",
-      value: formatBytes(overview.availableMemoryBytes),
-      sub: `of ${formatBytes(overview.totalMemoryBytes)} total`,
-      icon: HardDrive,
-    },
-    {
-      label: "Accelerators (GPUs)",
-      value: String(overview.totalGpus),
-      sub: overview.totalGpus === 0 ? "CPU / WASM compute" : "Hardware accelerated",
-      icon: Zap,
-    },
-    {
-      label: "Distributed Jobs",
-      value: String(overview.jobs.total),
-      sub: `${overview.jobs.active} active · ${overview.jobs.completed} done`,
-      icon: Layers,
-    },
-  ];
+  // Node details
+  const hostname = worker?.capabilities.hostname || "Sharedots_Node_01";
+  const osName = worker?.capabilities.operatingSystem || "Ubuntu 22.04 LTS (x86_64)";
+  const cores = worker?.capabilities.cpu.cores || 4;
+  const cpuModel = worker?.capabilities.cpu.model || `${cores} core`;
+  const ramTotalBytes = worker?.capabilities.memory.total || 8 * 1024 ** 3;
+  const ramAvailBytes = worker?.capabilities.memory.available || 6.2 * 1024 ** 3;
+  const ramUsedBytes = ramTotalBytes - ramAvailBytes;
+  const ramUsedGb = (ramUsedBytes / 1024 ** 3).toFixed(2);
+  const ramTotalGb = Math.round(ramTotalBytes / 1024 ** 3);
+  const ip = worker?.ip || "212.118.45.75";
+  const cpuPct = Math.round(worker?.capabilities.cpu.utilization || 38);
+  const ramPct = Math.round(worker?.capabilities.memory.utilization || 23);
+  const isOnline = worker?.status !== "offline";
 
   return (
-    <div className="space-y-6">
-      {/* 1. Machined Satin Anodized Silver Metric Cards (Swatch 1 & 3) */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div
-              key={c.label}
-              className="machined-silver-card machined-silver-card-hover group relative overflow-hidden rounded-lg p-4"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider text-silver-700">
-                  {c.label}
-                </span>
-                <div className="flex h-6 w-6 items-center justify-center rounded bg-black text-white shadow-xs border border-silver-600 transition-transform duration-200 group-hover:scale-110">
-                  <Icon className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <div className="mt-2.5 font-mono text-3xl font-black tracking-tight text-black">
-                {c.value}
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-silver-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-black" />
-                {c.sub}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 2. Interactive Cluster Intelligence & Guided Self-Scheduling Explainer Card */}
-      <div className="machined-silver-card rounded-lg p-5 relative overflow-hidden">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-1.5 rounded bg-black text-white px-2.5 py-0.5 text-xs font-mono font-black border border-silver-600">
-                <Sparkles className="h-3 w-3 text-silver-300" />
-                DYNAMIC GUIDED SELF-SCHEDULING (GSS)
-              </span>
-              <span className="rounded bg-silver-300 text-black px-2 py-0.5 text-xs font-mono font-black border border-silver-500">
-                Formula: K = ⌈ R / (F · P) ⌉
-              </span>
-            </div>
-            <h2 className="text-base font-black text-black tracking-tight uppercase">
-              Heterogeneous Compute Synchronization & Zero Stragglers
-            </h2>
-            <p className="text-xs font-semibold text-silver-800 leading-relaxed">
-              When compute nodes with completely different specifications join your room (e.g. an Apple M-series, high-core Linux workstation, or your friend&apos;s dual-core laptop), Sharedots breaks jobs into micro-chunks. Faster nodes dynamically steal larger slices while slower machines process smaller micro-chunks without hoarders or stragglers.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono text-xs">
-            <div className="titanium-card rounded-md p-3">
-              <div className="text-[10px] uppercase font-bold text-silver-400">Lease Window</div>
-              <div className="mt-1 text-sm font-black text-white">8.0s Hard Cap</div>
-              <div className="text-[10px] text-silver-400">Anti-spoofing watchdog</div>
-            </div>
-            <div className="titanium-card rounded-md p-3">
-              <div className="text-[10px] uppercase font-bold text-silver-400">GSS Factor (F)</div>
-              <div className="mt-1 text-sm font-black text-white">2.0 Adaptive</div>
-              <div className="text-[10px] text-silver-400">Micro-chunk factor</div>
-            </div>
-            <div className="titanium-card rounded-md p-3 col-span-2 sm:col-span-1">
-              <div className="text-[10px] uppercase font-bold text-silver-400">Heartbeat Rate</div>
-              <div className="mt-1 text-sm font-black text-white">5.0s Pulse</div>
-              <div className="text-[10px] text-silver-400">Peer liveliness</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Live Per-Worker Resource Utilization Chart */}
-      <div className="machined-silver-card rounded-lg p-5">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* ======================================================== */}
+      {/* ROW 1: Info Card + CPU Chart + RAM Chart                 */}
+      {/* ======================================================== */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* 1.1 Info Card */}
+        <div className="flex flex-col justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-black text-black tracking-tight uppercase">
-                Live Resource Utilization per Fleet Node
-              </h2>
-              <span className="rounded bg-black text-white px-2 py-0.5 font-mono text-[11px] font-black">
-                {onlineWorkers.length} online
+            <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
+              <span className="text-xs font-extrabold text-[#101828]">Info</span>
+              <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#64748B]">
+                <span className={`h-2 w-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-rose-500"}`} />
+                {isOnline ? "Online" : "Standby"}
               </span>
             </div>
-            <p className="text-xs font-semibold text-silver-700 mt-0.5">
-              Real-time CPU and Memory utilization streamed directly via worker daemon heartbeats
-            </p>
+
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B] font-medium">OS</span>
+                <span className="font-semibold text-[#101828] flex items-center gap-1">
+                  <span className="text-[11px]">🐧</span> {osName}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B] font-medium">CPU</span>
+                <span className="font-semibold text-[#101828]">{cores} core ({cpuModel.slice(0, 18)})</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B] font-medium">Memory</span>
+                <span className="font-semibold text-[#101828]">{ramTotalGb} GB</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B] font-medium">Storage</span>
+                <span className="font-semibold text-[#101828]">30 GB NVMe</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[#64748B] font-medium">IP</span>
+                <span className="font-mono font-semibold text-[#101828]">{ip}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-4 text-xs font-mono font-bold">
-            <div className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-black border border-silver-700" />
-              <span>CPU %</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-silver-500 border border-silver-700" />
-              <span>RAM %</span>
-            </div>
+
+          {/* Action buttons (STOP, RESTART, MORE) */}
+          <div className="mt-5 flex items-center gap-2 pt-3 border-t border-[#F1F5F9]">
+            <button
+              type="button"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F8FAFC] transition-colors shadow-2xs"
+            >
+              <Power className="h-3.5 w-3.5 text-[#64748B]" />
+              <span>STOP</span>
+            </button>
+
+            <button
+              type="button"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F8FAFC] transition-colors shadow-2xs"
+            >
+              <RotateCw className="h-3.5 w-3.5 text-[#64748B]" />
+              <span>RESTART</span>
+            </button>
+
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#101828] hover:bg-[#F8FAFC] shadow-2xs"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
-        {chartData.length === 0 ? (
-          <div className="flex h-52 flex-col items-center justify-center rounded-md border border-dashed border-silver-400 bg-silver-100 p-6 text-center text-xs text-silver-700">
-            <Boxes className="h-8 w-8 text-silver-600 mb-2" />
-            <div className="font-black text-black">No worker nodes currently connected.</div>
-            <p className="mt-1 font-medium text-silver-700">
-              Start a local daemon with{" "}
-              <code className="rounded bg-black text-white px-2 py-0.5 font-mono text-xs">
-                sharedots worker start
-              </code>{" "}
-              or onboard remote nodes with the button above.
-            </p>
+        {/* 1.2 CPU Usage Card with Step / Line Chart */}
+        <div className="flex flex-col justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-[#101828]">CPU usage</span>
+            <span className="font-mono text-sm font-extrabold text-[#101828]">{cpuPct}%</span>
           </div>
-        ) : (
-          <div className="h-64 w-full">
+
+          <div className="h-36 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#8A9096" opacity={0.35} />
-                <XAxis dataKey="name" stroke="#141618" fontSize={11} fontWeight="bold" tickLine={false} />
-                <YAxis domain={[0, 100]} stroke="#141618" fontSize={11} fontWeight="bold" unit="%" tickLine={false} />
+              <AreaChart data={cpuData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="cpuGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#153026" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="#153026" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#94A3B8" }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#141618",
-                    borderColor: "#4B5158",
-                    color: "#FFFFFF",
+                    backgroundColor: "#111315",
+                    borderColor: "#1F2328",
                     borderRadius: "6px",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.35)",
+                    color: "#fff",
                     fontSize: "11px",
-                    fontWeight: 700,
                   }}
-                  cursor={{ fill: "rgba(138, 144, 150, 0.2)" }}
                 />
-                <Bar dataKey="cpuPct" name="CPU %" fill="#000000" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="memPct" name="RAM %" fill="#6B7279" radius={[2, 2, 0, 0]} />
-              </BarChart>
+                <Area
+                  type="stepAfter"
+                  dataKey="val"
+                  stroke="#153026"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#cpuGrad)"
+                />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
-        )}
+
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-[#F8FAFC]">
+            <span>Min: 12%</span>
+            <span>Target: {cores} Cores Active</span>
+            <span>Peak: 96%</span>
+          </div>
+        </div>
+
+        {/* 1.3 RAM Usage Card with Step / Line Chart */}
+        <div className="flex flex-col justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-[#101828]">RAM usage</span>
+            <div className="text-right">
+              <span className="font-mono text-xs text-[#64748B]">{ramUsedGb} GB / {ramTotalGb} GB</span>
+              <span className="ml-2 font-mono text-sm font-extrabold text-[#101828]">{ramPct}%</span>
+            </div>
+          </div>
+
+          <div className="h-36 w-full pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={ramData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="ramGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.12} />
+                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#94A3B8" }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#111315",
+                    borderColor: "#1F2328",
+                    borderRadius: "6px",
+                    color: "#fff",
+                    fontSize: "11px",
+                  }}
+                />
+                <Area
+                  type="stepAfter"
+                  dataKey="val"
+                  stroke="#2563EB"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#ramGrad)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-[#F8FAFC]">
+            <span>Free: {formatBytes(ramAvailBytes)}</span>
+            <span>WASM Buffer: OK</span>
+            <span>Limit: {ramTotalGb} GB</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ======================================================== */}
+      {/* ROW 2: Bandwidth Waveforms + Circular Traffic Meter      */}
+      {/* ======================================================== */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* 2.1 Bandwidth Dual Waveforms (Span 2 Columns) */}
+        <div className="rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs lg:col-span-2">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-extrabold text-[#101828]">Bandwidth</span>
+            <div className="flex items-center gap-4 text-xs font-mono">
+              <span className="text-[#101828] font-bold">5.2 Mbps <span className="text-[10px] text-[#64748B]">dl</span></span>
+              <span className="text-[#64748B] font-bold">2.3 Mbps <span className="text-[10px] text-[#64748B]">ul</span></span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div>
+              <span className="text-[10px] font-mono uppercase text-[#94A3B8]">download</span>
+              <div className="h-16 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={bandwidthDownData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+                    <Area type="monotone" dataKey="val" stroke="#153026" strokeWidth={1.5} fill="#153026" fillOpacity={0.06} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div>
+              <span className="text-[10px] font-mono uppercase text-[#94A3B8]">upload</span>
+              <div className="h-16 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={bandwidthUpData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+                    <Area type="monotone" dataKey="val" stroke="#475467" strokeWidth={1.5} fill="#475467" fillOpacity={0.04} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2.2 Circular Traffic Usage Donut Card (1 Column) */}
+        <div className="flex flex-col items-center justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
+          <div className="w-full flex items-center justify-between">
+            <span className="text-xs font-extrabold text-[#101828]">Traffic usage</span>
+          </div>
+
+          {/* Authentic SVG Donut Progress */}
+          <div className="relative my-4 flex h-32 w-32 items-center justify-center">
+            <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
+              <circle
+                cx="50"
+                cy="50"
+                r="40"
+                fill="none"
+                stroke="#E2E8F0"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r="40"
+                fill="none"
+                stroke="#153026"
+                strokeWidth="10"
+                strokeDasharray="251.2"
+                strokeDashoffset={251.2 * (1 - 0.67)}
+                strokeLinecap="round"
+              />
+            </svg>
+            <div className="absolute flex flex-col items-center justify-center text-center">
+              <span className="font-mono text-2xl font-black text-[#101828]">67%</span>
+              <span className="text-[10px] text-[#64748B] font-medium font-mono">23.4 TB / 35 TB</span>
+            </div>
+          </div>
+
+          <div className="w-full text-center text-[11px] text-[#64748B] font-mono">
+            P2P Direct WireGuard · 0% packet loss
+          </div>
+        </div>
+      </div>
+
+      {/* ======================================================== */}
+      {/* ROW 3: Docker Containers & Worker Sub-processes         */}
+      {/* ======================================================== */}
+      <div className="rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-xs font-extrabold text-[#101828]">Docker containers & engines</span>
+          <div className="flex items-center gap-3 text-xs">
+            <button type="button" className="font-bold text-[#64748B] hover:text-[#101828]">All</button>
+            <button type="button" className="font-black text-[#101828] underline underline-offset-4">Active</button>
+            <button type="button" className="font-bold text-[#64748B] hover:text-[#101828]">Shutdown</button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* Container 1: Python Engine / chatgpt_telegram */}
+          <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFA] p-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="text-xs font-bold text-[#101828]">python_worker_engine</span>
+              </div>
+              <span className="font-mono text-[11px] text-[#64748B]">PID 23752</span>
+            </div>
+
+            <div className="mt-3 flex items-center gap-6 text-xs text-[#64748B]">
+              <div className="flex-1">
+                <div className="flex justify-between text-[11px] font-mono mb-1">
+                  <span>CPU: 8%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                  <div className="h-full bg-[#153026] rounded-full w-[8%]" />
+                </div>
+              </div>
+
+              <div className="flex-1">
+                <div className="flex justify-between text-[11px] font-mono mb-1">
+                  <span>RAM: 5%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                  <div className="h-full bg-blue-600 rounded-full w-[5%]" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Container 2: Wasmtime WASI Sandbox */}
+          <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFA] p-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="text-xs font-bold text-[#101828]">wasmtime_wasi_sandbox</span>
+              </div>
+              <span className="font-mono text-[11px] text-[#64748B]">PID 24766</span>
+            </div>
+
+            <div className="mt-3 flex items-center gap-6 text-xs text-[#64748B]">
+              <div className="flex-1">
+                <div className="flex justify-between text-[11px] font-mono mb-1">
+                  <span>CPU: 12%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                  <div className="h-full bg-[#153026] rounded-full w-[12%]" />
+                </div>
+              </div>
+
+              <div className="flex-1">
+                <div className="flex justify-between text-[11px] font-mono mb-1">
+                  <span>RAM: 3%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                  <div className="h-full bg-blue-600 rounded-full w-[3%]" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

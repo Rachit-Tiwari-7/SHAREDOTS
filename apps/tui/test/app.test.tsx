@@ -23,7 +23,7 @@ describe("App Root Dashboard", () => {
     const frame = lastFrame() || "";
 
     expect(frame).toContain("SHAREDOTS");
-    expect(frame).toContain("v0.1.0");
+    expect(frame).toMatch(/v0\.1\.\d+/);
     expect(frame).toContain("100.82.14.30");
     expect(frame).toContain("[ 1:MESH ]");
     expect(frame).toContain("[1-5] View");

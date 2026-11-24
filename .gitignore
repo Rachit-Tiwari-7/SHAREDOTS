@@ -97,3 +97,15 @@ coverage/
 *~
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# Scraped References & Temporary Static Caches
+scraped_reference/
+scraped_static/
+
+# Redundant duplicate directories & large generated datasets
+**/api/api/
+**/logos/logos/
+**/api/subdomains/
+**/subdomains/*.txt
+
