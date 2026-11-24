@@ -21,13 +21,17 @@ import type {
   MessageTypeSchema,
   ResourceRequirementsSchema,
   RuntimeSchema,
+  SchedulingPolicySchema,
   TaskAssignPayloadSchema,
+  TaskCancelPayloadSchema,
   TaskCompletedPayloadSchema,
   TaskFailedPayloadSchema,
   TaskManifestSchema,
   TaskProgressPayloadSchema,
+  TaskPullPayloadSchema,
   TaskSpecSchema,
   TaskStartedPayloadSchema,
+  TaskYieldPayloadSchema,
   WorkerCapabilitiesSchema,
   WorkerHeartbeatPayloadSchema,
   WorkerLimitsSchema,
@@ -49,6 +53,7 @@ export type TaskSpec = z.infer<typeof TaskSpecSchema>;
 export type AggregationSpec = z.infer<typeof AggregationSpecSchema>;
 export type JobSpec = z.infer<typeof JobSpecSchema>;
 export type JobSpecInput = z.input<typeof JobSpecSchema>;
+export type SchedulingPolicy = z.infer<typeof SchedulingPolicySchema>;
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 export type MessageType = z.infer<typeof MessageTypeSchema>;
 export type MessageEnvelope = z.infer<typeof MessageEnvelopeSchema>;
@@ -68,6 +73,9 @@ export type TaskStartedPayload = z.infer<typeof TaskStartedPayloadSchema>;
 export type TaskProgressPayload = z.infer<typeof TaskProgressPayloadSchema>;
 export type TaskCompletedPayload = z.infer<typeof TaskCompletedPayloadSchema>;
 export type TaskFailedPayload = z.infer<typeof TaskFailedPayloadSchema>;
+export type TaskCancelPayload = z.infer<typeof TaskCancelPayloadSchema>;
+export type TaskPullPayload = z.infer<typeof TaskPullPayloadSchema>;
+export type TaskYieldPayload = z.infer<typeof TaskYieldPayloadSchema>;
 export type ArtifactRequestPayload = z.infer<typeof ArtifactRequestPayloadSchema>;
 export type ArtifactResponsePayload = z.infer<typeof ArtifactResponsePayloadSchema>;
 export type ErrorPayload = z.infer<typeof ErrorPayloadSchema>;

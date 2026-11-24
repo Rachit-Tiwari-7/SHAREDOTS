@@ -197,6 +197,7 @@ export class CoordinatorWsServer {
           const payload = parsePayload("worker.heartbeat", env.payload);
           if (payload.roomId !== conn.roomId) return;
           this.workers.heartbeat(payload);
+          this.jobs.renewWorkerLeases(payload.workerId);
           break;
         }
 
@@ -216,6 +217,7 @@ export class CoordinatorWsServer {
 
         case "task.progress": {
           const payload = parsePayload("task.progress", env.payload);
+          this.jobs.renewTaskLease(payload.taskId, true);
           this.jobs.handleTaskProgress(payload);
           break;
         }
@@ -229,6 +231,45 @@ export class CoordinatorWsServer {
         case "task.failed": {
           const payload = parsePayload("task.failed", env.payload);
           this.jobs.handleTaskFailed(payload);
+          break;
+        }
+
+        case "task.pull": {
+          const payload = parsePayload("task.pull", env.payload);
+          if (payload.roomId !== conn.roomId) {
+            this.sendError(conn.ws, "AUTH_FAILED", "Room ID mismatch during task.pull", env.id);
+            return;
+          }
+          const count = this.jobs.pullTasks(payload.workerId, payload.roomId, {
+            maxTasks: payload.maxTasks,
+            batchSize: payload.batchSize,
+          });
+          this.sendEnvelope(
+            conn.ws,
+            createEnvelope("ack", "coordinator", {
+              refId: env.id,
+              ok: true,
+              message: `claimed ${count} tasks`,
+            }),
+          );
+          break;
+        }
+
+        case "task.yield": {
+          const payload = parsePayload("task.yield", env.payload);
+          if (payload.roomId !== conn.roomId) {
+            this.sendError(conn.ws, "AUTH_FAILED", "Room ID mismatch during task.yield", env.id);
+            return;
+          }
+          const ok = this.jobs.yieldTask(payload.workerId, payload.roomId, payload.taskId, payload.reason);
+          this.sendEnvelope(
+            conn.ws,
+            createEnvelope("ack", "coordinator", {
+              refId: env.id,
+              ok,
+              message: ok ? "task yielded" : "task lease not found",
+            }),
+          );
           break;
         }
 

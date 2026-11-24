@@ -151,6 +151,25 @@ export class NodeWorkerDaemon {
 
     this.ws.send(encodeEnvelope(reg));
     console.log(`[node-worker] Registered capabilities (${cpus.length} cores, ${Math.round(totalMem / (1024 ** 3))}GB RAM).`);
+    this.pullNextTask();
+  }
+
+  public pullNextTask(batchSize?: number): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    try {
+      const payload: { workerId: string; roomId: string; batchSize?: number; maxTasks?: number } = {
+        workerId: this.workerId,
+        roomId: this.options.roomId,
+      };
+      if (batchSize !== undefined) {
+        payload.batchSize = batchSize;
+        payload.maxTasks = batchSize;
+      }
+      const env = createEnvelope("task.pull", this.workerId, payload);
+      this.ws.send(encodeEnvelope(env));
+    } catch {
+      // ignore
+    }
   }
 
   private startHeartbeat(): void {
@@ -304,6 +323,7 @@ export class NodeWorkerDaemon {
       }
     } finally {
       this.activeTasks.delete(taskId);
+      this.pullNextTask();
     }
   }
 
