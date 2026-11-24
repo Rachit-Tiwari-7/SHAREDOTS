@@ -87,7 +87,7 @@ export function JobStudioPanel({
   initialToken,
   initialCoordinator,
 }: Props) {
-  const [preset, setPreset] = useState<PresetType>("stress");
+  const [preset, setPreset] = useState<PresetType>("python");
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoomId || "");
   const [roomToken, setRoomToken] = useState<string>(initialToken || "sec_default");
 
@@ -562,11 +562,11 @@ export function JobStudioPanel({
         <div className="mb-5 flex flex-wrap items-center gap-1 border-b border-[#E2E8F0]">
           {(
             [
+              { id: "python", label: "Custom Python", icon: Terminal },
               { id: "stress", label: "Sustained Stress", icon: Flame },
               { id: "finance", label: "Financial Risk", icon: Zap },
               { id: "matmul", label: "Matrix MatMul", icon: Grid },
               { id: "pi", label: "Monte Carlo Pi", icon: Calculator },
-              { id: "python", label: "Custom Python", icon: Terminal },
               { id: "wasm", label: "WASM Sandbox", icon: Box },
             ] as const
           ).map((tab) => {
