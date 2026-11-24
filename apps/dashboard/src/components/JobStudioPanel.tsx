@@ -4,7 +4,9 @@ import {
   AlertCircle,
   Box,
   Calculator,
+  Check,
   CheckCircle,
+  Copy,
   Cpu,
   Flame,
   Globe,
@@ -15,6 +17,7 @@ import {
   RefreshCw,
   StopCircle,
   Terminal,
+  Wand2,
   Zap,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -31,6 +34,51 @@ interface Props {
 }
 
 type PresetType = "stress" | "finance" | "matmul" | "pi" | "python" | "wasm";
+
+const DEFAULT_PYTHON_SNIPPET = [
+  "import sys",
+  "import time",
+  "",
+  "",
+  "def run_partition() -> None:",
+  '    """Execute distributed compute workload on worker host."""',
+  '    print(f"Executing task on {sys.platform}...")',
+  "    started = time.perf_counter()",
+  "",
+  "    total = sum(i * i for i in range(10_000_000))",
+  "    elapsed_ms = (time.perf_counter() - started) * 1000",
+  "",
+  '    print(f"Result: {total} | Time: {elapsed_ms:.2f} ms")',
+  "",
+  "",
+  'if __name__ == "__main__":',
+  "    run_partition()",
+  "",
+].join("\n");
+
+const NUMPY_SAMPLE_SNIPPET = [
+  "import sys",
+  "import time",
+  "import numpy as np",
+  "",
+  "",
+  "def run_matrix_kernel(dim: int = 256) -> None:",
+  '    """Run randomized matrix dot product on assigned shard."""',
+  '    print(f"Executing NumPy partition on node: {sys.platform}")',
+  "    a = np.random.randn(dim, dim).astype(np.float32)",
+  "    b = np.random.randn(dim, dim).astype(np.float32)",
+  "",
+  "    started = time.perf_counter()",
+  "    c = np.dot(a, b)",
+  "    elapsed_ms = (time.perf_counter() - started) * 1000",
+  "",
+  '    print(f"Trace: {np.trace(c):.4f} | Compute: {elapsed_ms:.2f} ms")',
+  "",
+  "",
+  'if __name__ == "__main__":',
+  "    run_matrix_kernel()",
+  "",
+].join("\n");
 
 export function JobStudioPanel({
   rooms,
@@ -50,9 +98,7 @@ export function JobStudioPanel({
   const [samplesCount, setSamplesCount] = useState<number>(20000000);
   const [financePaths, setFinancePaths] = useState<number>(10000000);
   const [partitions, setPartitions] = useState<number>(4);
-  const [customCode, setCustomCode] = useState<string>(
-    `import sys\nimport time\n\nprint("Distributed task executing on worker host...")\n# Simulate compute work\nres = sum(i * i for i in range(10_000_000))\nprint(f"Task result computed: {res}")\n`,
-  );
+  const [customCode, setCustomCode] = useState<string>(DEFAULT_PYTHON_SNIPPET);
   const [cpuReq, setCpuReq] = useState<number>(1);
   const [memReqMb, setMemReqMb] = useState<number>(512);
 
@@ -561,51 +607,7 @@ export function JobStudioPanel({
 
         {/* Workspace Configuration Area */}
         {preset === "python" ? (
-          <div className="overflow-hidden rounded-xl border border-[#1F2328] bg-[#0D0F12] shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2328] bg-[#15181C] px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <Terminal className="h-3.5 w-3.5 text-[#B9F046]" />
-                <span className="font-mono text-xs font-semibold text-white">
-                  distributed_payload.py
-                </span>
-                <span className="rounded bg-[#1F2328] px-1.5 py-0.5 font-mono text-[10px] text-[#9CA3AF]">
-                  Python 3
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCustomCode(
-                      `import sys\nimport time\nimport numpy as np\n\n# Distributed task executing on worker host\nprint(f"Executing task partition on node: {sys.platform}")\n\nA = np.random.randn(256, 256).astype(np.float32)\nB = np.random.randn(256, 256).astype(np.float32)\nC = np.dot(A, B)\n\ntime.sleep(0.5)\nprint(f"Partition compute complete. Trace: {np.trace(C):.4f}")\n`,
-                    )
-                  }
-                  className="rounded-md border border-[#27272A] bg-[#1C1F23] px-2.5 py-1 font-mono text-[11px] font-medium text-[#D1D5DB] hover:bg-[#27272A] hover:text-white transition cursor-pointer"
-                >
-                  Load NumPy Sample
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCustomCode(
-                      `import sys\nimport time\n\nprint("Distributed task executing on worker host...")\n# Simulate compute work\nres = sum(i * i for i in range(10_000_000))\nprint(f"Task result computed: {res}")\n`,
-                    )
-                  }
-                  className="rounded-md border border-[#27272A] bg-[#1C1F23] px-2.5 py-1 font-mono text-[11px] font-medium text-[#9CA3AF] hover:bg-[#27272A] hover:text-white transition cursor-pointer"
-                >
-                  Reset
-                </button>
-              </div>
-            </div>
-            <textarea
-              value={customCode}
-              onChange={(e) => setCustomCode(e.target.value)}
-              rows={13}
-              spellCheck={false}
-              placeholder="# Write Python code to execute across mesh workers..."
-              className="w-full min-h-[280px] resize-y bg-[#0D0F12] p-4 font-mono text-[13px] leading-6 text-[#E2E8F0] placeholder:text-[#4B5563] focus:outline-none selection:bg-[#153026] selection:text-[#B9F046]"
-            />
-          </div>
+          <MacPythonEditor code={customCode} onChange={setCustomCode} />
         ) : (
           <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 text-xs">
             {preset === "stress" && (
@@ -1002,5 +1004,262 @@ function PresetButton({
         </div>
       </div>
     </button>
+  );
+}
+
+/** Normalize indentation, trailing spaces, and blank-line spacing (PEP-8 / Prettier style). */
+function formatPythonCode(source: string): string {
+  const normalized = source.replace(/\r\n/g, "\n").split("\n");
+  const out: string[] = [];
+  let consecutiveBlanks = 0;
+
+  for (const rawLine of normalized) {
+    // Convert leading tabs to 4 spaces and strip trailing whitespace
+    const leadingTabsReplaced = rawLine.replace(/^\t+/, (tabs) => "    ".repeat(tabs.length));
+    const trimmed = leadingTabsReplaced.replace(/[ \t]+$/, "");
+
+    if (trimmed === "") {
+      consecutiveBlanks += 1;
+      if (out.length > 0 && consecutiveBlanks <= 2) {
+        out.push("");
+      }
+      continue;
+    }
+
+    // Ensure clean 2-blank-line separation before top-level def/class statements
+    if (/^(def |class |if __name__ ==)/.test(trimmed) && out.length > 0) {
+      while (consecutiveBlanks < 2 && out[out.length - 1] !== undefined) {
+        if (out.length >= 2 && out[out.length - 1] === "" && out[out.length - 2] === "") {
+          break;
+        }
+        out.push("");
+        consecutiveBlanks += 1;
+      }
+    }
+
+    consecutiveBlanks = 0;
+    out.push(trimmed);
+  }
+
+  while (out.length > 0 && out[out.length - 1] === "") {
+    out.pop();
+  }
+
+  return `${out.join("\n")}\n`;
+}
+
+const PYTHON_TOKEN_REGEX =
+  /(#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|f?"(?:\\.|[^"\\])*"|f?'(?:\\.|[^'\\])*'|\b(?:import|from|as|def|class|return|yield|for|in|while|if|elif|else|try|except|finally|with|pass|break|continue|lambda|and|or|not|is|True|False|None|print|range|sum|len|int|float|str)\b|\b\d+(?:_\d+)*(?:\.\d+)?\b)/g;
+
+/** Render lightweight syntax-highlighted React spans matching the dark/greenish dashboard palette. */
+function renderHighlightedPython(code: string): React.ReactNode[] {
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  PYTHON_TOKEN_REGEX.lastIndex = 0;
+
+  while ((match = PYTHON_TOKEN_REGEX.exec(code)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(code.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    let className = "text-[#E5E7EB]";
+
+    if (token.startsWith("#")) {
+      className = "text-[#6B7280] italic";
+    } else if (
+      token.startsWith('"') ||
+      token.startsWith("'") ||
+      token.startsWith('f"') ||
+      token.startsWith("f'")
+    ) {
+      className = "text-[#B9F046]";
+    } else if (/^\d/.test(token)) {
+      className = "text-[#A7F3D0]";
+    } else {
+      className = "text-[#34D399] font-medium";
+    }
+
+    nodes.push(
+      <span key={`${match.index}-${token.length}`} className={className}>
+        {token}
+      </span>,
+    );
+    lastIndex = PYTHON_TOKEN_REGEX.lastIndex;
+  }
+
+  if (lastIndex < code.length) {
+    nodes.push(code.slice(lastIndex));
+  }
+  if (code.endsWith("\n")) {
+    nodes.push("\n");
+  }
+
+  return nodes;
+}
+
+/** macOS-style dark code window with line numbers, Prettier formatting, and syntax highlighting. */
+function MacPythonEditor({
+  code,
+  onChange,
+}: {
+  code: string;
+  onChange: (next: string) => void;
+}) {
+  const [formattedFlash, setFormattedFlash] = useState(false);
+  const [copiedFlash, setCopiedFlash] = useState(false);
+
+  const lines = code.split("\n");
+  const lineCount = Math.max(1, lines.length);
+  const rowCount = Math.max(14, lineCount + 1);
+
+  const handleFormat = () => {
+    onChange(formatPythonCode(code));
+    setFormattedFlash(true);
+    setTimeout(() => setFormattedFlash(false), 1400);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedFlash(true);
+      setTimeout(() => setCopiedFlash(false), 1400);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const target = e.currentTarget;
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      const updated = `${code.slice(0, start)}    ${code.slice(end)}`;
+      onChange(updated);
+      requestAnimationFrame(() => {
+        target.selectionStart = start + 4;
+        target.selectionEnd = start + 4;
+      });
+    }
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#22262C] bg-[#0B0D10] shadow-md">
+      {/* macOS Window Titlebar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#22262C] bg-[#16191E] px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          {/* macOS Traffic Lights */}
+          <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
+            <span className="h-3 w-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
+            <span className="h-3 w-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
+            <span className="h-3 w-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
+          </div>
+
+          {/* Active File Tab Pill */}
+          <div className="inline-flex items-center gap-2 rounded-md border border-[#272B33] bg-[#0B0D10] px-2.5 py-1">
+            <Terminal className="h-3 w-3 text-[#B9F046]" />
+            <span className="font-mono text-[11px] font-semibold text-[#E5E7EB]">
+              distributed_payload.py
+            </span>
+          </div>
+        </div>
+
+        {/* Editor Actions */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleFormat}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#E5E7EB] hover:bg-[#282D37] hover:text-white transition cursor-pointer"
+          >
+            {formattedFlash ? (
+              <>
+                <Check className="h-3 w-3 text-[#B9F046]" />
+                <span className="text-[#B9F046]">Formatted</span>
+              </>
+            ) : (
+              <>
+                <Wand2 className="h-3 w-3 text-[#B9F046]" />
+                <span>Format</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#D1D5DB] hover:bg-[#282D37] hover:text-white transition cursor-pointer"
+          >
+            {copiedFlash ? (
+              <>
+                <Check className="h-3 w-3 text-[#B9F046]" />
+                <span className="text-[#B9F046]">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3 text-[#9CA3AF]" />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChange(NUMPY_SAMPLE_SNIPPET)}
+            className="rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#D1D5DB] hover:bg-[#282D37] hover:text-white transition cursor-pointer"
+          >
+            NumPy Sample
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChange(DEFAULT_PYTHON_SNIPPET)}
+            className="rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#9CA3AF] hover:bg-[#282D37] hover:text-white transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Code Viewport with Line Numbers & Syntax Highlight Overlay */}
+      <div className="relative flex max-h-[420px] min-h-[300px] overflow-auto bg-[#0B0D10]">
+        {/* Line Number Gutter */}
+        <div
+          aria-hidden="true"
+          className="sticky left-0 z-10 min-w-[3rem] shrink-0 select-none border-r border-[#1A1E24] bg-[#0E1115] py-4 pr-3 pl-2 text-right font-mono text-[13px] leading-6 text-[#4B5563]"
+        >
+          {Array.from({ length: lineCount }, (_, idx) => (
+            <div key={idx}>{idx + 1}</div>
+          ))}
+        </div>
+
+        {/* Highlighted Layer + Transparent Editable Textarea */}
+        <div className="relative flex-1 min-w-max">
+          <pre
+            aria-hidden="true"
+            className="pointer-events-none m-0 min-h-full p-4 font-mono text-[13px] leading-6 whitespace-pre text-[#E5E7EB]"
+          >
+            {renderHighlightedPython(code)}
+          </pre>
+          <textarea
+            value={code}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            rows={rowCount}
+            spellCheck={false}
+            placeholder="# Write Python code to execute across mesh workers..."
+            className="absolute inset-0 h-full w-full resize-none overflow-hidden bg-transparent p-4 font-mono text-[13px] leading-6 whitespace-pre text-transparent caret-[#B9F046] placeholder:text-[#4B5563] focus:outline-none selection:bg-[#153026]/80"
+          />
+        </div>
+      </div>
+
+      {/* macOS Editor Footer Status Bar */}
+      <div className="flex items-center justify-between border-t border-[#1A1E24] bg-[#111419] px-4 py-1.5 font-mono text-[11px] text-[#6B7280]">
+        <span>Python 3 · UTF-8 · LF</span>
+        <span>
+          {lineCount} lines · Spaces: 4 · PEP-8
+        </span>
+      </div>
+    </div>
   );
 }
