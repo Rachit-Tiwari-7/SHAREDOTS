@@ -96,12 +96,15 @@ export function JobStudioPanel({
     };
   }, [activeJobId]);
 
-  const generateJobSpec = () => {
+  const generateJobSpec = (
+    scriptFilename = "matrix_worker.py",
+    sharedArtifacts: Array<{ artifactId: string; filename: string; sha256?: string; sizeBytes?: number }> = [],
+  ) => {
     if (preset === "matmul") {
       const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
         index: idx,
         name: `matmul-shard-${idx + 1}`,
-        entrypoint: "matrix_worker.py",
+        entrypoint: scriptFilename,
         args: [
           "--dim",
           String(matrixDim),
@@ -111,7 +114,7 @@ export function JobStudioPanel({
           String(partitions),
         ],
         env: {},
-        inputs: [],
+        inputs: sharedArtifacts,
         outputFilename: `matrix_part_${idx}.bin`,
       }));
 
@@ -129,8 +132,9 @@ export function JobStudioPanel({
           memory: `${memReqMb}MB`,
           gpu: "none" as const,
         },
-        entrypoint: "matrix_worker.py",
+        entrypoint: scriptFilename,
         args: ["--dim", String(matrixDim), "--partitions", String(partitions)],
+        sharedArtifacts,
         tasks: shardTasks,
         timeoutSec: 300,
       };
@@ -141,7 +145,7 @@ export function JobStudioPanel({
       const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
         index: idx,
         name: `pi-shard-${idx + 1}`,
-        entrypoint: "monte_carlo_pi.py",
+        entrypoint: scriptFilename,
         args: [
           "--samples",
           String(samplesPerShard),
@@ -151,7 +155,7 @@ export function JobStudioPanel({
           String(partitions),
         ],
         env: {},
-        inputs: [],
+        inputs: sharedArtifacts,
         outputFilename: `pi_part_${idx}.json`,
       }));
 
@@ -169,8 +173,9 @@ export function JobStudioPanel({
           memory: "256MB",
           gpu: "none" as const,
         },
-        entrypoint: "monte_carlo_pi.py",
+        entrypoint: scriptFilename,
         args: ["--samples", String(samplesCount), "--partitions", String(partitions)],
+        sharedArtifacts,
         tasks: shardTasks,
         timeoutSec: 180,
       };
@@ -212,10 +217,10 @@ export function JobStudioPanel({
     const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
       index: idx,
       name: `custom-task-${idx + 1}`,
-      entrypoint: "run.py",
-      args: ["-c", customCode, "--shard", String(idx)],
+      entrypoint: scriptFilename,
+      args: ["--shard", String(idx)],
       env: {},
-      inputs: [],
+      inputs: sharedArtifacts,
       outputFilename: `output_${idx}.txt`,
     }));
 
@@ -233,8 +238,9 @@ export function JobStudioPanel({
         memory: `${memReqMb}MB`,
         gpu: "none" as const,
       },
-      entrypoint: "run.py",
-      args: ["-c", customCode],
+      entrypoint: scriptFilename,
+      args: [],
+      sharedArtifacts,
       tasks: shardTasks,
       timeoutSec: 300,
     };
@@ -246,9 +252,54 @@ export function JobStudioPanel({
     setJobLogs([]);
 
     const currentRoom = selectedRoomId || (rooms[0]?.roomId ?? "default-room");
-    const spec = generateJobSpec();
+
+    let scriptCode = "";
+    let scriptFilename = "main.py";
+
+    if (preset === "matmul") {
+      scriptFilename = "matrix_worker.py";
+      scriptCode = `import argparse, json, os, time\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--dim", type=int, default=2048)\n    parser.add_argument("--partition", type=int, default=0)\n    parser.add_argument("--total-partitions", type=int, default=4)\n    args, _ = parser.parse_known_args()\n    dim = args.dim\n    part = args.partition\n    total = args.total_partitions\n    start = time.time()\n    rows = max(1, dim // total)\n    print(f"[worker] Computing matrix partition {part+1}/{total} ({rows} rows of {dim}x{dim})...")\n    checksum = 0\n    for r in range(rows):\n        checksum += sum((part + 1) * (c + 1) for c in range(min(dim, 2048)))\n    duration = time.time() - start\n    print(f"[worker] Partition {part+1} done in {duration:.2f}s! Checksum: {checksum}")\n    out = {"partition": part, "total": total, "dim": dim, "checksum": checksum, "duration": duration}\n    out_path = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")\n    try:\n        with open(out_path, "w") as f:\n            json.dump(out, f)\n    except Exception:\n        pass\nif __name__ == "__main__":\n    main()\n`;
+    } else if (preset === "pi") {
+      scriptFilename = "monte_carlo_pi.py";
+      scriptCode = `import argparse, json, os, random, time\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--samples", type=int, default=5000000)\n    parser.add_argument("--shard", type=int, default=0)\n    parser.add_argument("--total-shards", type=int, default=4)\n    args, _ = parser.parse_known_args()\n    samples = args.samples\n    shard = args.shard\n    total = args.total_shards\n    start = time.time()\n    print(f"[worker] Computing Monte Carlo Pi shard {shard+1}/{total} with {samples:,} samples...")\n    inside = 0\n    batch_size = 100_000\n    batches = max(1, samples // batch_size)\n    for b in range(batches):\n        for _ in range(batch_size):\n            x = random.random()\n            y = random.random()\n            if x * x + y * y <= 1.0:\n                inside += 1\n    duration = time.time() - start\n    pi_est = 4.0 * inside / (batches * batch_size)\n    print(f"[worker] Shard {shard+1} complete! pi estimate: {pi_est:.5f} in {duration:.2f}s")\n    out = {"shard": shard, "total": total, "samples": batches * batch_size, "inside": inside, "pi": pi_est}\n    out_path = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")\n    try:\n        with open(out_path, "w") as f:\n            json.dump(out, f)\n    except Exception:\n        pass\nif __name__ == "__main__":\n    main()\n`;
+    } else if (preset === "python") {
+      scriptFilename = "run.py";
+      scriptCode = customCode;
+    }
 
     try {
+      let sharedArtifacts: Array<{ artifactId: string; filename: string; sha256?: string; sizeBytes?: number }> = [];
+      if (scriptCode) {
+        const upHeaders: Record<string, string> = {
+          "content-type": "text/plain",
+          "x-sharedots-room": currentRoom,
+          "x-sharedots-token": roomToken,
+        };
+        if (initialCoordinator) {
+          upHeaders["x-sharedots-coordinator"] = initialCoordinator;
+        }
+
+        const upRes = await fetch(`/api/coordinator/artifacts/upload?filename=${encodeURIComponent(scriptFilename)}`, {
+          method: "POST",
+          headers: upHeaders,
+          body: scriptCode,
+        });
+
+        if (upRes.ok) {
+          const art = (await upRes.json()) as { artifactId: string; sha256?: string; sizeBytes?: number };
+          sharedArtifacts = [
+            {
+              artifactId: art.artifactId,
+              filename: scriptFilename,
+              sha256: art.sha256,
+              sizeBytes: art.sizeBytes,
+            },
+          ];
+        }
+      }
+
+      const spec = generateJobSpec(scriptFilename, sharedArtifacts);
+
       const headers: Record<string, string> = {
         "content-type": "application/json",
         "x-sharedots-room": currentRoom,
