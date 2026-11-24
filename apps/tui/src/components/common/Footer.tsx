@@ -4,26 +4,32 @@ import React from "react";
 import { useCluster } from "../../context/ClusterContext.js";
 import { useDaemon } from "../../context/DaemonContext.js";
 
-export const Footer: React.FC = () => {
+export interface FooterProps {
+  columns?: number;
+}
+
+export const Footer: React.FC<FooterProps> = ({ columns = 80 }) => {
   const { status: daemonStatus, pid } = useDaemon();
   const { overview, activeJobs } = useCluster();
 
-  let daemonTicker = chalk.dim("Daemon: STOPPED");
+  const isNarrow = columns < 85;
+
+  let daemonTicker = isNarrow ? chalk.dim("Daemon: OFF") : chalk.dim("Daemon: STOPPED");
   if (daemonStatus === "RUNNING") {
-    daemonTicker = chalk.greenBright(`Daemon: RUNNING (PID ${pid ?? "?"})`);
+    daemonTicker = chalk.greenBright(isNarrow ? `Daemon: ON(${pid ?? "?"})` : `Daemon: RUNNING (PID ${pid ?? "?"})`);
   } else if (daemonStatus === "DETACHED") {
-    daemonTicker = chalk.gray(`Daemon: DETACHED (PID ${pid ?? "?"})`);
+    daemonTicker = chalk.gray(isNarrow ? `Daemon: BG(${pid ?? "?"})` : `Daemon: DETACHED (PID ${pid ?? "?"})`);
   } else if (daemonStatus === "SPAWNING") {
     daemonTicker = chalk.yellowBright("Daemon: SPAWNING");
   }
 
   const nodesTicker = overview.onlineNodes > 0
-    ? chalk.cyan(`${overview.onlineNodes} node${overview.onlineNodes > 1 ? "s" : ""} online`)
-    : chalk.gray("0 nodes");
+    ? chalk.cyan(isNarrow ? `${overview.onlineNodes}N online` : `${overview.onlineNodes} node${overview.onlineNodes > 1 ? "s" : ""} online`)
+    : chalk.gray(isNarrow ? "0N" : "0 nodes");
 
   const runningJobs = activeJobs.filter((j) => j.status === "running").length;
   const jobsTicker = runningJobs > 0
-    ? chalk.yellowBright(`${runningJobs} job active`)
+    ? chalk.yellowBright(isNarrow ? `${runningJobs}J active` : `${runningJobs} job active`)
     : chalk.dim("idle");
 
   return (
@@ -31,8 +37,8 @@ export const Footer: React.FC = () => {
       <Box>
         <Text color="gray">
           {chalk.cyan("[1-5]")} View {chalk.dim("│")} {chalk.cyan("[w]")} Web {chalk.dim("│")}{" "}
-          {chalk.cyan("[?]")} Help {chalk.dim("│")} {chalk.cyan("[r]")} Refresh {chalk.dim("│")}{" "}
-          {chalk.cyan("[q]")} Exit
+          {chalk.cyan("[?]")} Help {!isNarrow && <>{chalk.dim("│")} {chalk.cyan("[r]")} Refresh </>}
+          {chalk.dim("│")} {chalk.cyan("[q]")} Exit
         </Text>
       </Box>
       <Box>

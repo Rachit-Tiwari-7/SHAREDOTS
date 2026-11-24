@@ -8,6 +8,7 @@ import { useTailscale } from "../../context/TailscaleContext.js";
 export interface HeaderProps {
   activeTab: number;
   onSelectTab?: (tab: number) => void;
+  columns?: number;
 }
 
 const TABS = [
@@ -18,7 +19,7 @@ const TABS = [
   { id: 5, label: "5:LOGS" },
 ];
 
-export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
+export const Header: React.FC<HeaderProps> = ({ activeTab, columns = 80 }) => {
   const { roomId, roomToken, isConnected } = useCluster();
   const { status, lanIPs } = useTailscale();
   const [timeStr, setTimeStr] = useState<string>("");
@@ -37,19 +38,37 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
   const memGb = Math.round((os.totalmem() || 16 * 1024 ** 3) / (1024 ** 3));
   const activeIp = status?.primaryIp || (lanIPs.length > 0 && lanIPs[0] ? lanIPs[0].address : "127.0.0.1");
 
+  const isNarrow = columns < 105;
+  const isUltraNarrow = columns < 75;
+
   // Format network badge & prominent connection pill
-  let netBadge = chalk.gray(`● IDLE | ${cpuCores} Cores | ${memGb} GB`);
+  let netBadge = chalk.gray(`● IDLE | ${cpuCores}C/${memGb}G`);
   if (isConnected) {
-    netBadge = chalk.bgGreen.black(" ● ONLINE ") + chalk.greenBright(` (${activeIp}) | ${cpuCores} Cores | ${memGb} GB`);
+    if (isUltraNarrow) {
+      netBadge = chalk.bgGreen.black(" ● ONLINE ") + chalk.greenBright(` | ${cpuCores}C/${memGb}G`);
+    } else {
+      netBadge = chalk.bgGreen.black(" ● ONLINE ") + chalk.greenBright(` (${activeIp}) | ${cpuCores}C/${memGb}G`);
+    }
   } else if (status?.running && status.primaryIp) {
-    netBadge = chalk.magentaBright(`⚡ MESH (${status.primaryIp}) | ${cpuCores} Cores | ${memGb} GB`);
+    netBadge = isUltraNarrow
+      ? chalk.magentaBright(`⚡ MESH | ${cpuCores}C/${memGb}G`)
+      : chalk.magentaBright(`⚡ MESH (${status.primaryIp}) | ${cpuCores}C/${memGb}G`);
   } else if (lanIPs.length > 0 && lanIPs[0]) {
-    netBadge = chalk.blueBright(`● LAN (${lanIPs[0].address}) | ${cpuCores} Cores | ${memGb} GB`);
+    netBadge = isUltraNarrow
+      ? chalk.blueBright(`● LAN | ${cpuCores}C/${memGb}G`)
+      : chalk.blueBright(`● LAN (${lanIPs[0].address}) | ${cpuCores}C/${memGb}G`);
   }
 
-  const roomDisplay = isConnected && roomId
-    ? chalk.greenBright(`ROOM: ${roomId.slice(0, 12)}`) + (roomToken ? chalk.dim(` [${roomToken.slice(0, 6)}...]`) : "")
-    : chalk.gray("ROOM: NONE");
+  let roomDisplay = chalk.gray("ROOM: NONE");
+  if (isConnected && roomId) {
+    if (isUltraNarrow) {
+      roomDisplay = chalk.greenBright(`RM: ${roomId.slice(0, 8)}`);
+    } else if (isNarrow) {
+      roomDisplay = chalk.greenBright(`ROOM: ${roomId.slice(0, 10)}`);
+    } else {
+      roomDisplay = chalk.greenBright(`ROOM: ${roomId.slice(0, 12)}`) + (roomToken ? chalk.dim(` [${roomToken.slice(0, 6)}...]`) : "");
+    }
+  }
 
   return (
     <Box flexDirection="column" borderStyle="single" borderColor="cyan" paddingX={1} marginBottom={0}>
@@ -64,9 +83,11 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
           <Text>{chalk.dim(" │ ")}</Text>
           <Text>{netBadge}</Text>
         </Box>
-        <Box>
-          <Text color="gray">{timeStr}</Text>
-        </Box>
+        {!isUltraNarrow && (
+          <Box>
+            <Text color="gray">{timeStr}</Text>
+          </Box>
+        )}
       </Box>
 
       <Box marginTop={0} justifyContent="flex-start">
