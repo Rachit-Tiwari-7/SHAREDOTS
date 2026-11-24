@@ -29,6 +29,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({ onClose: _onClose }) =
           </Text>
           <Text>{chalk.cyan("  1..5 / F1..F5  ")} Switch View (Mesh / Daemon / Fleet / Jobs / Logs)</Text>
           <Text>{chalk.cyan("  Tab / S-Tab    ")} Cycle tabs forward / backward</Text>
+          <Text>{chalk.cyan("  w              ")} Open Web Dashboard bridge in browser</Text>
           <Text>{chalk.cyan("  r              ")} Force instant refresh of network and cluster</Text>
           <Text>{chalk.cyan("  ?              ")} Toggle this Help overlay</Text>
           <Text>{chalk.cyan("  q / Ctrl+C     ")} Open Graceful Shutdown dialog</Text>
