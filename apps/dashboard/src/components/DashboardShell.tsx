@@ -189,16 +189,6 @@ export function DashboardShell() {
 
         {/* Right action icons */}
         <div className="flex items-center gap-3 text-[#64748B]">
-          <button
-            type="button"
-            onClick={() => setViewMode("galaxy")}
-            className="flex items-center gap-1.5 rounded-lg bg-[#111315] hover:bg-black text-[#B9F046] px-3 py-1 text-xs font-bold transition shadow-xs border border-[#27272A]"
-            title="Explore the interactive mesh map"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Interactive View</span>
-          </button>
-
           <div className="flex items-center gap-1.5 rounded bg-white/60 px-2 py-0.5 text-[11px] font-bold text-black border border-[#D0D5DD]">
             <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-rose-500"}`} />
             {online ? "CONNECTED" : "DISCONNECTED"}
