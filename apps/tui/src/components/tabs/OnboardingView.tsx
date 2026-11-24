@@ -8,7 +8,12 @@ import { useTailscale } from "../../context/TailscaleContext.js";
 import { generateQrCode } from "../../services/tailscale.js";
 import { Badge } from "../common/Badge.js";
 
-export const OnboardingView: React.FC = () => {
+export interface OnboardingViewProps {
+  columns?: number;
+  rows?: number;
+}
+
+export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, rows = 24 }) => {
   const { status: tsStatus, lanIPs, peerLatencies, pingPeer, getPreferredMeshUrl } =
     useTailscale();
   const {
@@ -164,6 +169,9 @@ export const OnboardingView: React.FC = () => {
     ? `sharedots join ${hostInviteCode} --foreground`
     : "";
 
+  const canFitQr = columns >= 105 && rows >= 30;
+  const isCompact = rows < 28;
+
   return (
     <Box flexDirection="column" paddingX={1}>
       {/* 1. TAILSCALE DETECTION & NETWORK TOPOLOGY */}
@@ -172,7 +180,7 @@ export const OnboardingView: React.FC = () => {
         borderStyle="single"
         borderColor={tsStatus?.running ? "magenta" : "gray"}
         paddingX={1}
-        marginBottom={1}
+        marginBottom={isCompact ? 0 : 1}
       >
         <Box justifyContent="space-between">
           <Text bold color="magentaBright">
@@ -215,13 +223,13 @@ export const OnboardingView: React.FC = () => {
             </Box>
           </Box>
         ) : (
-          <Box flexDirection="column" marginTop={1}>
+          <Box flexDirection="column" marginTop={isCompact ? 0 : 1}>
             <Text color="yellow">
               {tsStatus?.installed
                 ? "Tailscale is installed but not connected. Run 'tailscale up' or pair directly via LAN fallback."
                 : "Tailscale binary not detected on PATH. Using high-speed Local LAN Subnet Discovery."}
             </Text>
-            {lanIPs.length > 0 && (
+            {lanIPs.length > 0 && !isCompact && (
               <Box marginTop={1}>
                 <Text color="cyan">
                   Available LAN IPs: {lanIPs.map((l) => `${l.name} (${l.address})`).join(", ")}
@@ -233,14 +241,14 @@ export const OnboardingView: React.FC = () => {
       </Box>
 
       {/* 2. ROOM CONTROLS: HOST VS JOIN */}
-      <Box flexDirection="row" justifyContent="space-between" marginBottom={1}>
+      <Box flexDirection="row" justifyContent="space-between" marginBottom={isCompact ? 0 : 1}>
         {/* Left Column: Mode selection & Form */}
         <Box
           flexDirection="column"
           borderStyle="single"
           borderColor="cyan"
           paddingX={1}
-          width={qrCodeStr ? "55%" : "100%"}
+          width={canFitQr && qrCodeStr ? "55%" : "100%"}
         >
           <Box justifyContent="space-between" marginBottom={1}>
             <Text bold color="cyanBright">
@@ -260,28 +268,34 @@ export const OnboardingView: React.FC = () => {
               {isConnected && roomId ? (
                 <>
                   <Text color="greenBright">✔ Active Room Hosted Successfully</Text>
-                  <Text>{chalk.dim("Room ID:       ")} {chalk.whiteBright(roomId)}</Text>
-                  <Text>{chalk.dim("Secret Token:  ")} {chalk.yellow(roomToken || "")}</Text>
+                  <Box justifyContent="space-between">
+                    <Text>{chalk.dim("Room ID:       ")} {chalk.whiteBright(roomId)}</Text>
+                    {roomToken && (
+                      <Text>{chalk.dim("Token: ")} {chalk.yellow(`${roomToken.slice(0, 10)}...`)}</Text>
+                    )}
+                  </Box>
                   <Text>{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
 
                   {hostInviteCode && (
-                    <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
-                      <Text bold color="yellowBright">
-                        Unified Invite Code (1-Click Join):
-                      </Text>
-                      <Text color="whiteBright">{hostInviteCode}</Text>
-                      <Box marginTop={1}>
-                        <Text color="cyan">1-Line CLI: sharedots join {hostInviteCode}</Text>
+                    <Box marginTop={isCompact ? 0 : 1} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
+                      <Box justifyContent="space-between">
+                        <Text bold color="yellowBright">Worker Join Command:</Text>
+                        <Text color="gray">[Auto-P2P]</Text>
                       </Box>
+                      <Text color="green" wrap="wrap">
+                        sharedots join {hostInviteCode}
+                      </Text>
                     </Box>
                   )}
 
-                  <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1}>
-                    <Text bold color="white">
-                      Worker Join Command (Auto-P2P):
-                    </Text>
-                    <Text color="green">{joinCmd}</Text>
-                  </Box>
+                  {!canFitQr && (
+                    <Box marginTop={isCompact ? 0 : 1} justifyContent="space-between">
+                      <Text color="cyanBright">
+                        🌐 Web Dashboard & QR: {chalk.underline(`https://sharedots.vercel.app/?room=${roomId}`)}
+                      </Text>
+                      <Text color="gray">[Press w to open]</Text>
+                    </Box>
+                  )}
                 </>
               ) : (
                 <Box flexDirection="column" paddingY={1}>
@@ -363,8 +377,8 @@ export const OnboardingView: React.FC = () => {
           )}
         </Box>
 
-        {/* Right Column: QR Code Display (if hosted) */}
-        {qrCodeStr ? (
+        {/* Right Column: QR Code Display (if hosted and fits terminal) */}
+        {canFitQr && qrCodeStr ? (
           <Box
             flexDirection="column"
             borderStyle="single"

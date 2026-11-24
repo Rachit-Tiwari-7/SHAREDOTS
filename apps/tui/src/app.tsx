@@ -54,6 +54,12 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
   useEffect(() => {
     if (!stdout) return;
     const handleResize = () => {
+      try {
+        // Clear screen buffer and home cursor to eliminate ghost artifacts on resize
+        stdout.write("\x1b[2J\x1b[0;0H");
+      } catch {
+        // ignore
+      }
       setDims({
         columns: stdout.columns || 80,
         rows: stdout.rows || 24,
@@ -218,10 +224,10 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
   }
 
   return (
-    <Box flexDirection="column" width="100%" height={dims.rows || MIN_ROWS}>
-      <Header activeTab={activeTab} />
+    <Box flexDirection="column" width="100%">
+      <Header activeTab={activeTab} columns={dims.columns} />
 
-      <Box marginY={0} flexDirection="column" flexGrow={1} overflow="hidden">
+      <Box marginY={0} flexDirection="column">
         {showHelp ? (
           <HelpOverlay onClose={() => setShowHelp(false)} />
         ) : showExitDialog ? (
@@ -231,7 +237,7 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
           />
         ) : (
           <>
-            {activeTab === 1 && <OnboardingView />}
+            {activeTab === 1 && <OnboardingView columns={dims.columns} rows={dims.rows} />}
             {activeTab === 2 && <DaemonTunerView />}
             {activeTab === 3 && <ClusterView />}
             {activeTab === 4 && <JobStudioView />}
@@ -240,7 +246,7 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
         )}
       </Box>
 
-      <Footer />
+      <Footer columns={dims.columns} />
     </Box>
   );
 };
