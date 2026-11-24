@@ -33,7 +33,14 @@ export const Footer: React.FC<FooterProps> = ({ columns = 80 }) => {
     : chalk.dim("idle");
 
   return (
-    <Box flexDirection="row" justifyContent="space-between" borderStyle="single" borderColor="gray" paddingX={1}>
+    <Box
+      flexDirection="row"
+      justifyContent="space-between"
+      borderStyle="single"
+      borderColor="gray"
+      paddingX={1}
+      flexShrink={0}
+    >
       <Box>
         <Text color="gray">
           {chalk.cyan("[1-5]")} View {chalk.dim("│")} {chalk.cyan("[w]")} Web {chalk.dim("│")}{" "}

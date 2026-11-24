@@ -71,13 +71,13 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, columns = 80 }) => {
   }
 
   return (
-    <Box flexDirection="column" borderStyle="single" borderColor="cyan" paddingX={1} marginBottom={0}>
+    <Box flexDirection="column" borderStyle="single" borderColor="cyan" paddingX={1} marginBottom={0} flexShrink={0}>
       <Box justifyContent="space-between" width="100%">
         <Box>
           <Text bold color="cyan">
             SHAREDOTS
           </Text>
-          <Text color="gray"> v0.1.0 </Text>
+          <Text color="gray"> v0.1.9 </Text>
           <Text>{chalk.dim("│ ")}</Text>
           <Text>{roomDisplay}</Text>
           <Text>{chalk.dim(" │ ")}</Text>

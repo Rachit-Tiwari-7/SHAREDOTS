@@ -169,8 +169,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
     ? `sharedots join ${hostInviteCode} --foreground`
     : "";
 
-  const canFitQr = columns >= 105 && rows >= 30;
-  const isCompact = rows < 28;
+  const canFitQr = columns >= 110 && rows >= 38;
+  const isCompact = rows < 30;
 
   return (
     <Box flexDirection="column" paddingX={1}>
