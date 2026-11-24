@@ -169,18 +169,20 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
     ? `sharedots join ${hostInviteCode} --foreground`
     : "";
 
-  const canFitQr = columns >= 110 && rows >= 38;
-  const isCompact = rows < 30;
+  // Dynamic line budget calculated against actual rendered QR string height
+  const qrLineCount = qrCodeStr ? qrCodeStr.trim().split("\n").length : 0;
+  const fitsRelatively = Boolean(qrCodeStr && rows && rows > (qrLineCount + 18));
 
   return (
-    <Box flexDirection="column" paddingX={1}>
+    <Box flexDirection="column" paddingX={1} width="100%">
       {/* 1. TAILSCALE DETECTION & NETWORK TOPOLOGY */}
       <Box
         flexDirection="column"
         borderStyle="single"
         borderColor={tsStatus?.running ? "magenta" : "gray"}
         paddingX={1}
-        marginBottom={isCompact ? 0 : 1}
+        marginBottom={0}
+        flexShrink={0}
       >
         <Box justifyContent="space-between">
           <Text bold color="magentaBright">
@@ -223,15 +225,15 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
             </Box>
           </Box>
         ) : (
-          <Box flexDirection="column" marginTop={isCompact ? 0 : 1}>
+          <Box flexDirection="column" marginTop={0}>
             <Text color="yellow">
               {tsStatus?.installed
                 ? "Tailscale is installed but not connected. Run 'tailscale up' or pair directly via LAN fallback."
                 : "Tailscale binary not detected on PATH. Using high-speed Local LAN Subnet Discovery."}
             </Text>
-            {lanIPs.length > 0 && !isCompact && (
-              <Box marginTop={1}>
-                <Text color="cyan">
+            {lanIPs.length > 0 && (
+              <Box marginTop={0}>
+                <Text color="cyan" wrap="truncate-end">
                   Available LAN IPs: {lanIPs.map((l) => `${l.name} (${l.address})`).join(", ")}
                 </Text>
               </Box>
@@ -241,16 +243,17 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
       </Box>
 
       {/* 2. ROOM CONTROLS: HOST VS JOIN */}
-      <Box flexDirection="row" justifyContent="space-between" marginBottom={isCompact ? 0 : 1}>
+      <Box flexDirection="row" justifyContent="space-between" marginBottom={0} width="100%">
         {/* Left Column: Mode selection & Form */}
         <Box
           flexDirection="column"
           borderStyle="single"
           borderColor="cyan"
           paddingX={1}
-          width={canFitQr && qrCodeStr ? "55%" : "100%"}
+          flexGrow={1}
+          flexShrink={1}
         >
-          <Box justifyContent="space-between" marginBottom={1}>
+          <Box justifyContent="space-between" marginBottom={0}>
             <Text bold color="cyanBright">
               ROOM MANAGEMENT & PEER PAIRING
             </Text>
@@ -268,16 +271,16 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
               {isConnected && roomId ? (
                 <>
                   <Text color="greenBright">✔ Active Room Hosted Successfully</Text>
-                  <Box justifyContent="space-between">
+                  <Box justifyContent="space-between" width="100%">
                     <Text>{chalk.dim("Room ID:       ")} {chalk.whiteBright(roomId)}</Text>
                     {roomToken && (
-                      <Text>{chalk.dim("Token: ")} {chalk.yellow(`${roomToken.slice(0, 10)}...`)}</Text>
+                      <Text wrap="truncate-end">{chalk.dim("Token: ")} {chalk.yellow(roomToken)}</Text>
                     )}
                   </Box>
-                  <Text>{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
+                  <Text wrap="truncate-end">{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
 
                   {hostInviteCode && (
-                    <Box marginTop={isCompact ? 0 : 1} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
+                    <Box marginTop={0} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
                       <Box justifyContent="space-between">
                         <Text bold color="yellowBright">Worker Join Command:</Text>
                         <Text color="gray">[Auto-P2P]</Text>
@@ -288,9 +291,9 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
                     </Box>
                   )}
 
-                  {!canFitQr && (
-                    <Box marginTop={isCompact ? 0 : 1} justifyContent="space-between">
-                      <Text color="cyanBright">
+                  {!fitsRelatively && (
+                    <Box marginTop={0} justifyContent="space-between">
+                      <Text color="cyanBright" wrap="truncate-end">
                         🌐 Web Dashboard & QR: {chalk.underline(`https://sharedots.vercel.app/?room=${roomId}`)}
                       </Text>
                       <Text color="gray">[Press w to open]</Text>
@@ -298,12 +301,12 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
                   )}
                 </>
               ) : (
-                <Box flexDirection="column" paddingY={1}>
+                <Box flexDirection="column" paddingY={0}>
                   <Text>
                     Instantly host a new compute room bound to your Tailscale mesh IP (
                     {chalk.cyan(boundMeshUrl)}) with zero port-forwarding.
                   </Text>
-                  <Box marginTop={1}>
+                  <Box marginTop={0}>
                     <Text color="cyanBright">
                       Press {chalk.bold("[Enter]")} or {chalk.bold("[H]")} to generate Room & QR Code
                     </Text>
@@ -320,7 +323,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
               </Text>
 
               {/* Unified 1-field Invite Code Input */}
-              <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
+              <Box marginTop={0} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
                 <Text bold color="yellowBright">
                   Single-Field Invite Code (Fast Join):
                 </Text>
@@ -338,7 +341,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
                 )}
               </Box>
 
-              <Box marginTop={1} flexDirection="column">
+              <Box marginTop={0} flexDirection="column">
                 <Text color="gray">Or configure manually:</Text>
                 <Box>
                   <Text color={focusedField === "url" ? "cyan" : "gray"}>Coordinator URL: </Text>
@@ -367,7 +370,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
                 </Box>
               </Box>
 
-              <Box marginTop={1} justifyContent="space-between">
+              <Box marginTop={0} justifyContent="space-between">
                 <Text color="gray">Use [Tab] to switch fields, [Enter] to join</Text>
                 {isConnected && <Text color="greenBright">✔ Connected</Text>}
               </Box>
@@ -377,14 +380,15 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
           )}
         </Box>
 
-        {/* Right Column: QR Code Display (if hosted and fits terminal) */}
-        {canFitQr && qrCodeStr ? (
+        {/* Right Column: QR Code Display (only if fits dynamically within relative line budget) */}
+        {fitsRelatively ? (
           <Box
             flexDirection="column"
             borderStyle="single"
             borderColor="greenBright"
             paddingX={1}
-            width="43%"
+            marginLeft={1}
+            flexShrink={0}
             alignItems="center"
           >
             <Text bold color="greenBright">
@@ -396,7 +400,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
       </Box>
 
       {/* 3. MESH PEER LATENCY & WIREGUARD DIAGNOSTICS */}
-      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1}>
+      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1} flexShrink={0} width="100%">
         <Box justifyContent="space-between">
           <Text bold color="white">
             MESH PEER TOPOLOGY & WIREGUARD LATENCY DIAGNOSTICS
