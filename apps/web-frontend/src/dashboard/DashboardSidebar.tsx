@@ -1,0 +1,319 @@
+"use client";
+
+import {
+  Bell,
+  CreditCard,
+  FileText,
+  HelpCircle,
+  Layers,
+  Plus,
+  Server,
+  Settings,
+} from "lucide-react";
+import type { LiveJob, LiveWorker } from "@/lib/types";
+import type { TopSubTab } from "./DashboardTopBar";
+
+export type SidebarNav =
+  | "servers"
+  | "reports"
+  | "backups"
+  | "notifications"
+  | "finances"
+  | "settings"
+  | "help";
+
+interface SidebarProps {
+  sidebarNav: SidebarNav;
+  onSelectSidebar: (nav: SidebarNav) => void;
+  onSelectTopTab: (tab: TopSubTab) => void;
+  workers: LiveWorker[];
+  activeWorkers: LiveWorker[];
+  shutdownWorkers: LiveWorker[];
+  selectedWorker: LiveWorker | undefined;
+  onSelectWorker: (workerId: string) => void;
+  jobs: LiveJob[];
+  onOpenOnboardModal: () => void;
+}
+
+/** Dark navigation rail paired with the active/offline fleet node selector column. */
+export function DashboardSidebar({
+  sidebarNav,
+  onSelectSidebar,
+  onSelectTopTab,
+  workers,
+  activeWorkers,
+  shutdownWorkers,
+  selectedWorker,
+  onSelectWorker,
+  jobs,
+  onOpenOnboardModal,
+}: SidebarProps) {
+  return (
+    <>
+      {/* Column 1: Dark Left Navigation Rail */}
+      <aside className="flex w-[220px] shrink-0 flex-col justify-between border-r border-[#1F2328] bg-[#111315] text-[#9CA3AF]">
+        <div>
+          <div className="flex h-16 items-center px-6">
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 w-7 items-center justify-center rounded bg-[#B9F046] text-black font-black text-xs">
+                SD
+              </div>
+              <span className="font-mono text-base font-extrabold tracking-tight text-white">
+                s.host<span className="text-[#B9F046]">.</span>
+              </span>
+            </div>
+          </div>
+
+          <nav className="mt-2 space-y-1 px-3">
+            <div
+              onClick={() => {
+                onSelectSidebar("servers");
+                onSelectTopTab("overview");
+              }}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                sidebarNav === "servers"
+                  ? "bg-[#B9F046] text-[#0A0B0D] shadow-sm font-extrabold"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Server className="h-4 w-4" />
+                <span>Servers</span>
+              </div>
+              {sidebarNav === "servers" ? (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenOnboardModal();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.stopPropagation();
+                      onOpenOnboardModal();
+                    }
+                  }}
+                  className="hover:scale-110 transition-transform p-0.5 rounded cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
+              ) : (
+                <span className="text-[10px] bg-[#1F2328] px-1.5 py-0.5 rounded text-white font-mono">
+                  {workers.length}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSidebar("reports");
+                onSelectTopTab("benchmarks");
+              }}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "reports"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              <span>Reports &amp; Bench</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSidebar("backups");
+                onSelectTopTab("jobs");
+              }}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "backups"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <Layers className="h-4 w-4" />
+              <span>Job Shards</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectSidebar("notifications")}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "notifications"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Bell className="h-4 w-4" />
+                <span>Notifications</span>
+              </div>
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#E02424] text-[9px] font-extrabold text-white">
+                {jobs.filter((j) => j.status === "failed").length || 2}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectSidebar("finances")}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "finances"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <CreditCard className="h-4 w-4" />
+              <span>Resource Quota</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectSidebar("settings")}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "settings"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <Settings className="h-4 w-4" />
+              <span>Settings</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectSidebar("help")}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "help"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span>Help</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="border-t border-[#1F2328] p-3">
+          <div className="flex items-center gap-2.5 rounded-lg p-2 hover:bg-[#1C1F23] transition-colors cursor-pointer">
+            <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-[#B9F046] to-[#153026] flex items-center justify-center text-black font-extrabold text-xs">
+              RT
+            </div>
+            <div className="flex flex-1 flex-col truncate">
+              <span className="text-xs font-bold text-white leading-tight">Sharedots Operator</span>
+              <span className="text-[11px] text-[#6B7280] truncate">r.operator@mesh</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Column 2: Server List Rail */}
+      <section className="flex w-[290px] shrink-0 flex-col border-r border-[#D8DCE3] bg-[#F7F8FA]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-extrabold text-[#101828]">
+                Active servers <span className="text-[#98A2B3] font-normal">{activeWorkers.length}</span>
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              {activeWorkers.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[#CBD5E1] p-3 text-center text-xs text-[#64748B]">
+                  No active workers connected.
+                </div>
+              ) : (
+                activeWorkers.map((w) => {
+                  const isSelected = selectedWorker?.workerId === w.workerId;
+                  const name = w.capabilities.hostname || `worker-${w.workerId.slice(0, 8)}`;
+                  const ramGb = Math.round(w.capabilities.memory.total / 1024 ** 3);
+                  const cores = w.capabilities.cpu.cores;
+                  const ip = w.ip || "10.0.0.1";
+
+                  return (
+                    <div
+                      key={w.workerId}
+                      onClick={() => onSelectWorker(w.workerId)}
+                      className={`cursor-pointer rounded-lg p-3 transition-all ${
+                        isSelected
+                          ? "bg-[#153026] text-white shadow-sm"
+                          : "bg-white text-[#101828] border border-[#E2E8F0] hover:border-[#CBD5E1] hover:bg-white/90"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-xs">
+                        <span className="truncate">{name}</span>
+                        <span className={`text-[10px] ${isSelected ? "text-[#B9F046]" : "text-[#64748B]"}`}>
+                          {cores} core, {ramGb} GB
+                        </span>
+                      </div>
+                      <div className={`mt-1 font-mono text-[11px] ${isSelected ? "text-[#9CA3AF]" : "text-[#64748B]"}`}>
+                        {ip}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-extrabold text-[#101828]">
+                Shutdown servers <span className="text-[#98A2B3] font-normal">{shutdownWorkers.length}</span>
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              {shutdownWorkers.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[#CBD5E1] p-3 text-center text-xs text-[#64748B]">
+                  No offline nodes.
+                </div>
+              ) : (
+                shutdownWorkers.map((w) => {
+                  const isSelected = selectedWorker?.workerId === w.workerId;
+                  const name = w.capabilities.hostname || `worker-${w.workerId.slice(0, 8)}`;
+                  const ramGb = Math.round(w.capabilities.memory.total / 1024 ** 3);
+                  const cores = w.capabilities.cpu.cores;
+                  const ip = w.ip || "offline";
+
+                  return (
+                    <div
+                      key={w.workerId}
+                      onClick={() => onSelectWorker(w.workerId)}
+                      className={`cursor-pointer rounded-lg p-3 transition-all ${
+                        isSelected
+                          ? "bg-[#153026] text-white shadow-sm"
+                          : "bg-white text-[#64748B] border border-[#E2E8F0] hover:border-[#CBD5E1]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-xs">
+                        <span className="truncate">{name}</span>
+                        <span className="text-[10px] text-[#94A3B8]">
+                          {cores} core, {ramGb} GB
+                        </span>
+                      </div>
+                      <div className="mt-1 font-mono text-[11px] text-[#94A3B8]">{ip}</div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-[#D8DCE3] p-4 bg-white/50">
+          <button
+            type="button"
+            onClick={onOpenOnboardModal}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#B9F046] py-2.5 text-xs font-black text-[#0A0B0D] shadow-sm transition-transform hover:bg-[#A5DF35] active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>+ ADD SERVER</span>
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}
