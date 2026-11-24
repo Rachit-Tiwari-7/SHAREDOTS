@@ -106,10 +106,6 @@ export function NodeOnboardingModal({
       .catch((err) => console.error("Failed to generate QR code", err));
   }, [origin, selectedRoomId, roomToken, activeCoord]);
 
-  const scriptUrl = `${origin}/api/install.${osTab === "windows" ? "ps1" : "sh"}?coordinator=${encodeURIComponent(
-    activeCoord,
-  )}&room=${selectedRoomId}&token=${roomToken}`;
-
   const windowsScript = `irm "${origin}/api/install.ps1?coordinator=${encodeURIComponent(
     activeCoord,
   )}&room=${selectedRoomId}&token=${roomToken}" | iex`;
@@ -283,15 +279,23 @@ export function NodeOnboardingModal({
                   </button>
                 </div>
 
-                {/* Syntax-Highlighted Single-Line Scrollable Command (Never wraps ugly mid-URL) */}
-                <div className="overflow-x-auto px-4 py-5 font-mono text-[12.5px] leading-6 whitespace-nowrap select-all selection:bg-[#153026] selection:text-[#B9F046]">
-                  <span className="text-[#6B7280] select-none mr-2.5">
+                {/* Syntax-Highlighted Two-Line Command (Zero horizontal scrollbar, clean breakpoint wrap) */}
+                <div className="px-4 py-4 font-mono text-[12px] leading-6 whitespace-normal [overflow-wrap:anywhere] select-all selection:bg-[#153026] selection:text-[#B9F046]">
+                  <span className="text-[#6B7280] select-none mr-2">
                     {osTab === "windows" ? "PS>" : "$"}
                   </span>
                   <span className="text-[#34D399] font-medium">
                     {osTab === "windows" ? "irm" : "curl -fsSL"}
                   </span>{" "}
-                  <span className="text-[#B9F046]">&quot;{scriptUrl}&quot;</span>{" "}
+                  <span className="text-[#B9F046]">
+                    &quot;{origin}/api/install.{osTab === "windows" ? "ps1" : "sh"}
+                    <wbr />
+                    ?coordinator={encodeURIComponent(activeCoord)}
+                    <wbr />
+                    &amp;room={selectedRoomId}
+                    <wbr />
+                    &amp;token={roomToken}&quot;
+                  </span>{" "}
                   <span className="text-[#9CA3AF]">|</span>{" "}
                   <span className="text-[#34D399] font-medium">
                     {osTab === "windows" ? "iex" : "sh"}
@@ -358,8 +362,8 @@ export function NodeOnboardingModal({
                         )}
                       </button>
                     </div>
-                    <div className="overflow-x-auto whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-[#B9F046]">
-                      {`${origin}/?room=${selectedRoomId}&token=${roomToken}`}
+                    <div className="px-3 py-2.5 font-mono text-[11px] leading-5 text-[#B9F046] [overflow-wrap:anywhere]">
+                      {origin}/?<wbr />room={selectedRoomId}<wbr />&amp;token={roomToken}
                     </div>
                   </div>
 
@@ -409,7 +413,7 @@ export function NodeOnboardingModal({
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto whitespace-nowrap px-4 py-4 font-mono text-xs text-[#B9F046] select-all">
+                  <div className="px-4 py-4 font-mono text-xs leading-5 text-[#B9F046] [overflow-wrap:anywhere] select-all">
                     {inviteCode}
                   </div>
                 </div>
