@@ -14,7 +14,7 @@ interface Props {
   initialCoordinator?: string;
 }
 
-type PresetType = "matmul" | "pi" | "finance" | "python" | "wasm";
+type PresetType = "stress" | "finance" | "matmul" | "pi" | "python" | "wasm";
 
 export function JobStudioPanel({
   rooms,
@@ -24,11 +24,12 @@ export function JobStudioPanel({
   initialToken,
   initialCoordinator,
 }: Props) {
-  const [preset, setPreset] = useState<PresetType>("finance");
+  const [preset, setPreset] = useState<PresetType>("stress");
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoomId || "");
   const [roomToken, setRoomToken] = useState<string>(initialToken || "sec_default");
 
   // Preset parameters
+  const [stressDuration, setStressDuration] = useState<number>(30);
   const [matrixDim, setMatrixDim] = useState<number>(2048);
   const [samplesCount, setSamplesCount] = useState<number>(20000000);
   const [financePaths, setFinancePaths] = useState<number>(10000000);
@@ -101,7 +102,45 @@ export function JobStudioPanel({
     scriptFilename = "matrix_worker.py",
     sharedArtifacts: Array<{ artifactId: string; filename: string; sha256?: string; sizeBytes?: number }> = [],
   ) => {
-    if (preset === "finance") {
+    if (preset === "stress") {
+      const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `cpu-stress-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: [
+          "--seconds",
+          String(stressDuration),
+          "--shard",
+          String(idx),
+          "--total-shards",
+          String(partitions),
+        ],
+        env: { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
+        inputs: sharedArtifacts,
+        outputFilename: `stress_part_${idx}.json`,
+      }));
+
+      return {
+        specVersion: 1 as const,
+        name: `sustained-cpu-stress-${stressDuration}s`,
+        runtime: "python" as const,
+        execution: {
+          strategy: "task-parallel" as const,
+          workers: partitions,
+          partitions,
+        },
+        resources: {
+          cpu: cpuReq,
+          memory: `${memReqMb}MB`,
+          gpu: "none" as const,
+        },
+        entrypoint: scriptFilename,
+        args: ["--seconds", String(stressDuration), "--partitions", String(partitions)],
+        sharedArtifacts,
+        tasks: shardTasks,
+        timeoutSec: Math.max(300, stressDuration + 60),
+      };
+    } else if (preset === "finance") {
       const pathsPerShard = Math.floor(financePaths / partitions);
       const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
         index: idx,
@@ -296,7 +335,10 @@ export function JobStudioPanel({
     let scriptCode = "";
     let scriptFilename = "main.py";
 
-    if (preset === "finance") {
+    if (preset === "stress") {
+      scriptFilename = "stress_worker.py";
+      scriptCode = `import argparse, json, math, os, sys, time\nif hasattr(sys.stdout, "reconfigure"):\n    try:\n        sys.stdout.reconfigure(encoding="utf-8", errors="replace")\n    except Exception:\n        pass\nif hasattr(sys.stderr, "reconfigure"):\n    try:\n        sys.stderr.reconfigure(encoding="utf-8", errors="replace")\n    except Exception:\n        pass\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--seconds", type=int, default=30)\n    parser.add_argument("--shard", type=int, default=0)\n    parser.add_argument("--total-shards", type=int, default=4)\n    args, _ = parser.parse_known_args()\n    target_sec = args.seconds\n    shard = args.shard\n    total = args.total_shards\n    pid = os.getpid()\n    print("=" * 60, flush=True)\n    print(f"[STRESS BENCHMARK] Shard {shard+1}/{total} (PID {pid})", flush=True)\n    print(f"Target Sustained Load: {target_sec} seconds @ 100% CPU utilization", flush=True)\n    print("Mathematical engine: Floating-point sin/cos/sqrt dense tensor", flush=True)\n    print("=" * 60, flush=True)\n    start_time = time.time()\n    last_print = start_time\n    total_ops = 0\n    total_val = 0.0\n    batch_size = 200_000\n    while True:\n        now = time.time()\n        elapsed = now - start_time\n        if elapsed >= target_sec:\n            break\n        for i in range(batch_size):\n            total_val += math.sin(i + shard) * math.cos(i - shard) * math.sqrt(i + 1.0)\n        total_ops += batch_size\n        if now - last_print >= 2.5:\n            pct = min(99, int((elapsed / target_sec) * 100))\n            mops = (total_ops / elapsed) / 1e6\n            print(f"  [Shard {shard+1}] {elapsed:.1f}s / {target_sec}s ({pct}%) | {total_ops:,} ops @ {mops:.2f} Mops/s", flush=True)\n            last_print = now\n    total_elapsed = max(0.001, time.time() - start_time)\n    final_mops = (total_ops / total_elapsed) / 1e6\n    gflops = final_mops * 12.0 / 1000.0\n    print("-" * 60, flush=True)\n    print(f"[OK] SHARD {shard+1} FINISHED IN {total_elapsed:.2f}s!", flush=True)\n    print(f"Total Ops: {total_ops:,} | Sustained Compute: {final_mops:.2f} Mops/s ({gflops:.2f} GFLOPS)", flush=True)\n    print("-" * 60, flush=True)\n    out = {\n        "shard": shard,\n        "total_shards": total,\n        "target_seconds": target_sec,\n        "elapsed_seconds": total_elapsed,\n        "total_ops": total_ops,\n        "mops": final_mops,\n        "gflops": gflops,\n        "checksum": round(total_val % 10000, 4),\n    }\n    out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")\n    try:\n        with open(out_p, "w", encoding="utf-8") as f:\n            json.dump(out, f)\n    except Exception:\n        pass\nif __name__ == "__main__":\n    main()\n`;
+    } else if (preset === "finance") {
       scriptFilename = "finance_worker.py";
       scriptCode = `import argparse, json, math, os, random, sys, time\nif hasattr(sys.stdout, "reconfigure"):\n    try:\n        sys.stdout.reconfigure(encoding="utf-8", errors="replace")\n    except Exception:\n        pass\nif hasattr(sys.stderr, "reconfigure"):\n    try:\n        sys.stderr.reconfigure(encoding="utf-8", errors="replace")\n    except Exception:\n        pass\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--samples", type=int, default=2500000)\n    parser.add_argument("--shard", type=int, default=0)\n    parser.add_argument("--total-shards", type=int, default=4)\n    args, _ = parser.parse_known_args()\n    samples = args.samples\n    shard = args.shard\n    total = args.total_shards\n    start = time.time()\n    pid = os.getpid()\n    print("=" * 60)\n    print(f"[SHARD {shard+1}/{total}] [PID {pid}] SIMULATING {samples:,} PORTFOLIO RISK PATHS...")\n    print("Model: Black-Scholes Geometric Brownian Motion (VaR 99%)")\n    print("=" * 60)\n    s0 = 100.0\n    mu = 0.08\n    sigma = 0.25\n    dt = 1.0 / 252.0\n    drift = (mu - 0.5 * sigma * sigma) * dt\n    vol = sigma * math.sqrt(dt)\n    losses = 0\n    total_val = 0.0\n    batch_size = 50_000\n    batches = max(1, samples // batch_size)\n    for b in range(batches):\n        if b % max(1, batches // 5) == 0 and b > 0:\n            pct = int((b / batches) * 100)\n            print(f"  [Shard {shard+1}] Crunching simulation batch... {pct}% complete")\n        for _ in range(batch_size):\n            u1 = max(1e-15, random.random())\n            u2 = random.random()\n            z = math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)\n            price = s0 * math.exp(drift + vol * z)\n            total_val += price\n            if price < 98.5:\n                losses += 1\n    dur = max(0.001, time.time() - start)\n    actual_n = batches * batch_size\n    gflops = (actual_n * 15.0 / dur) / 1e9\n    var_99 = (losses / actual_n) * 100.0\n    print("-" * 60)\n    print(f"[OK] SHARD {shard+1} FINISHED IN {dur:.2f}s | Throughput: {gflops:.2f} GFLOPS")\n    print(f"  Mean Price: \${total_val/actual_n:.2f} | 1-Day Risk (VaR 99%): {var_99:.2f}%")\n    print("-" * 60)\n    out = {"shard": shard, "samples": actual_n, "duration_sec": dur, "gflops": gflops, "var_99": var_99}\n    out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")\n    try:\n        with open(out_p, "w", encoding="utf-8") as f:\n            json.dump(out, f)\n    except Exception:\n        pass\nif __name__ == "__main__":\n    main()\n`;
     } else if (preset === "matmul") {
@@ -444,7 +486,24 @@ export function JobStudioPanel({
         </div>
 
         {/* Preset Selector Tabs */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 mb-6">
+          <button
+            type="button"
+            onClick={() => setPreset("stress")}
+            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
+              preset === "stress"
+                ? "border-black bg-black text-white shadow-md"
+                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
+            }`}
+          >
+            <span className="font-black text-xs uppercase tracking-tight flex items-center gap-1.5">
+              <span>🔥</span> Sustained CPU Stress
+            </span>
+            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "stress" ? "text-silver-300" : "text-silver-600"}`}>
+              10-60s 100% CPU lock
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setPreset("finance")}
@@ -525,6 +584,53 @@ export function JobStudioPanel({
 
         {/* Preset Parameter Controls */}
         <div className="rounded-md border border-silver-300 bg-white/90 p-5 space-y-4 text-xs shadow-xs">
+          {preset === "stress" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
+                  Target Sustained Duration: <span className="font-mono text-black font-black">{stressDuration} Seconds (100% CPU Core Lock)</span>
+                </label>
+                <input
+                  type="range"
+                  min="10"
+                  max="60"
+                  step="5"
+                  value={stressDuration}
+                  onChange={(e) => setStressDuration(Number(e.target.value))}
+                  className="w-full accent-black cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                  <span>10s</span>
+                  <span>20s</span>
+                  <span>30s (Ideal for Judges)</span>
+                  <span>45s</span>
+                  <span>60s (Heavy)</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
+                  Cluster Shards: <span className="font-mono text-black font-black">{partitions} partitions</span>
+                </label>
+                <input
+                  type="range"
+                  min="2"
+                  max="16"
+                  step="2"
+                  value={partitions}
+                  onChange={(e) => setPartitions(Number(e.target.value))}
+                  className="w-full accent-black cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                  <span>2 shards</span>
+                  <span>4 shards</span>
+                  <span>8 shards</span>
+                  <span>16 shards</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {preset === "finance" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
