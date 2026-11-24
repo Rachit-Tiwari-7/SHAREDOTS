@@ -90,10 +90,9 @@ export function BenchmarksPanel({ benchmarks }: Props) {
         <ModernMetricCard
           label="Distributed Wall-Clock"
           value={formatDuration(latest.distributedWallClockMs)}
-          icon={<Zap className="h-4 w-4 text-[#B9F046]" />}
+          icon={<Zap className="h-4 w-4 text-[#15803D]" />}
           badge="Accelerated"
-          badgeColor="bg-[#B9F046] text-[#0A0B0D] border-[#B9F046] font-extrabold"
-          highlight
+          badgeColor="bg-[#B9F046]/25 text-[#153026] border-[#B9F046]/50 font-bold"
         />
         <ModernMetricCard
           label="Transfer Overhead"
@@ -434,50 +433,34 @@ export function BenchmarksPanel({ benchmarks }: Props) {
   );
 }
 
-// Modern Top Metric Card (Image 2 style with sleek greenish & blackish palette matching Dashboard shell)
+// Modern Top Metric Card (Clean white card with cohesive greenish & blackish accents)
 function ModernMetricCard({
   label,
   value,
   icon,
   badge,
   badgeColor,
-  highlight = false,
 }: {
   label: string;
   value: string;
   icon: React.ReactNode;
   badge: string;
   badgeColor: string;
-  highlight?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-2xl p-5 transition-all relative overflow-hidden ${
-        highlight
-          ? "bg-black text-white border-2 border-black shadow-[0_4px_24px_-4px_rgba(0,0,0,0.3)] hover:shadow-lg"
-          : "bg-white border border-[#E2E8F0] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] hover:shadow-md"
-      }`}
-    >
+    <div className="rounded-2xl p-5 transition-all relative overflow-hidden bg-white border border-[#E2E8F0] shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] hover:shadow-md">
       <div className="flex items-center justify-between mb-3">
-        <span
-          className={`p-2 rounded-xl ${
-            highlight ? "bg-[#1C1F23] border border-[#27272A] text-[#B9F046]" : "bg-[#F8FAFC] border border-[#E2E8F0]"
-          }`}
-        >
+        <span className="p-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
           {icon}
         </span>
         <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${badgeColor}`}>
           {badge}
         </span>
       </div>
-      <div className={`text-[11px] font-semibold uppercase tracking-wider ${highlight ? "text-[#9CA3AF]" : "text-[#64748B]"}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
         {label}
       </div>
-      <div
-        className={`mt-1 font-mono text-2xl font-black tracking-tight ${
-          highlight ? "text-[#B9F046]" : "text-[#101828]"
-        }`}
-      >
+      <div className="mt-1 font-mono text-2xl font-black tracking-tight text-[#101828]">
         {value}
       </div>
     </div>
