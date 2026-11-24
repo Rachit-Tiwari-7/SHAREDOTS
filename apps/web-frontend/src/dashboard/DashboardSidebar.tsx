@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import {
   Bell,
   CreditCard,
   FileText,
   HelpCircle,
+  Home,
   Layers,
   Plus,
   Server,
@@ -65,6 +67,14 @@ export function DashboardSidebar({
           </div>
 
           <nav className="mt-2 space-y-1 px-3">
+            <Link
+              href="/"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white transition-all"
+            >
+              <Home className="h-4 w-4" />
+              <span>Home</span>
+            </Link>
+
             <div
               onClick={() => {
                 onSelectSidebar("servers");
