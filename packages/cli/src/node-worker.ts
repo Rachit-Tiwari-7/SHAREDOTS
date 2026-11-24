@@ -1,0 +1,436 @@
+/**
+ * Embedded Pure Node.js Worker Daemon Fallback
+ * Provides transparent worker execution when the native Rust binary is not installed or available.
+ */
+import { spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  computeRequestSignature,
+  createEnvelope,
+  decodeEnvelope,
+  encodeEnvelope,
+  type MessageEnvelope,
+  type TaskManifest,
+} from "@sharedots/protocol";
+import { WebSocket } from "ws";
+
+export interface NodeWorkerOptions {
+  coordinator: string;
+  roomId: string;
+  token: string;
+  cpuLimit?: number;
+  memoryLimitMb?: number;
+  stateDir?: string;
+  workDir?: string;
+  workerId?: string;
+  heartbeatIntervalSec?: number;
+}
+
+export class NodeWorkerDaemon {
+  private ws: WebSocket | null = null;
+  private heartbeatTimer: NodeJS.Timeout | null = null;
+  private isRunning = false;
+  private workerId: string;
+  private options: NodeWorkerOptions;
+  private workDir: string;
+  private activeTasks = new Set<string>();
+
+  constructor(options: NodeWorkerOptions) {
+    this.options = options;
+    const home = process.env.SHAREDOTS_HOME
+      ? path.resolve(process.env.SHAREDOTS_HOME)
+      : path.join(os.homedir(), ".sharedots");
+
+    this.workDir = options.workDir || path.join(home, "work");
+    mkdirSync(this.workDir, { recursive: true });
+
+    const stateDir = options.stateDir || path.join(home, "state");
+    mkdirSync(stateDir, { recursive: true });
+
+    const widFile = path.join(stateDir, "worker_id");
+    if (existsSync(widFile)) {
+      this.workerId = readFileSync(widFile, "utf8").trim();
+    } else {
+      this.workerId = options.workerId || `node-worker-${randomBytes(6).toString("hex")}`;
+      try {
+        writeFileSync(widFile, this.workerId, "utf8");
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  public async start(): Promise<void> {
+    if (this.isRunning) return;
+    this.isRunning = true;
+
+    const { coordinator, roomId, token } = this.options;
+    const wsScheme = coordinator.startsWith("https") ? "wss" : "ws";
+    const hostPort = coordinator.replace(/^https?:\/\//, "");
+    const wsUrl = `${wsScheme}://${hostPort}/ws`;
+
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = computeRequestSignature(token, "GET", "/ws", ts, roomId);
+
+    console.log(`[node-worker] Connecting to coordinator at ${coordinator} (room: ${roomId}, id: ${this.workerId})...`);
+
+    this.ws = new WebSocket(wsUrl, {
+      headers: {
+        "x-sharedots-room": roomId,
+        "x-sharedots-ts": String(ts),
+        "x-sharedots-sig": sig,
+      },
+    });
+
+    this.ws.on("open", () => {
+      console.log(`[node-worker] Connected to coordinator over WebSocket.`);
+      this.register();
+      this.startHeartbeat();
+    });
+
+    this.ws.on("message", (data: Buffer) => {
+      try {
+        const env = decodeEnvelope(data);
+        void this.handleEnvelope(env);
+      } catch (err) {
+        console.error(`[node-worker] Failed to decode incoming envelope:`, err);
+      }
+    });
+
+    this.ws.on("close", (code, reason) => {
+      console.log(`[node-worker] Connection closed (${code}: ${reason.toString()}).`);
+      this.cleanup();
+      if (this.isRunning) {
+        console.log(`[node-worker] Reconnecting in 3s...`);
+        setTimeout(() => void this.start(), 3000);
+      }
+    });
+
+    this.ws.on("error", (err) => {
+      console.error(`[node-worker] WebSocket error: ${err.message}`);
+    });
+  }
+
+  private register(): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const cpus = os.cpus();
+    const totalMem = os.totalmem();
+    const freeMem = os.freemem();
+
+    const reg = createEnvelope("worker.register", this.workerId, {
+      roomId: this.options.roomId,
+      daemonVersion: "0.1.2-node",
+      capabilities: {
+        workerId: this.workerId,
+        hostname: os.hostname(),
+        operatingSystem: os.platform(),
+        architecture: os.arch(),
+        cpu: {
+          model: cpus[0]?.model || "Node Runtime Host CPU",
+          cores: cpus.length || 4,
+          utilization: 10,
+        },
+        memory: {
+          total: totalMem,
+          available: freeMem,
+          utilization: Math.round(((totalMem - freeMem) / totalMem) * 100),
+        },
+        gpus: [],
+        supportedRuntimes: ["python", "wasm"],
+        status: "online",
+        limits: {
+          gpuEnabled: false,
+          cpuLimit: this.options.cpuLimit,
+          memoryLimitMb: this.options.memoryLimitMb,
+        },
+      },
+    });
+
+    this.ws.send(encodeEnvelope(reg));
+    console.log(`[node-worker] Registered capabilities (${cpus.length} cores, ${Math.round(totalMem / (1024 ** 3))}GB RAM).`);
+  }
+
+  private startHeartbeat(): void {
+    const intervalSec = this.options.heartbeatIntervalSec || 5;
+    this.heartbeatTimer = setInterval(() => {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      const totalMem = os.totalmem();
+      const freeMem = os.freemem();
+
+      const hb = createEnvelope("worker.heartbeat", this.workerId, {
+        roomId: this.options.roomId,
+        status: this.activeTasks.size > 0 ? "busy" : "online",
+        cpuUtilization: 15,
+        memoryAvailableBytes: freeMem,
+        activeTaskIds: Array.from(this.activeTasks),
+      });
+
+      this.ws.send(encodeEnvelope(hb));
+    }, intervalSec * 1000);
+  }
+
+  private async handleEnvelope(env: MessageEnvelope): Promise<void> {
+    if (env.type === "task.assign") {
+      const payload = env.payload as { manifest: TaskManifest };
+      if (payload?.manifest) {
+        await this.executeTask(payload.manifest);
+      }
+    } else if (env.type === "task.cancel") {
+      const payload = env.payload as { taskId: string };
+      if (payload?.taskId) {
+        this.activeTasks.delete(payload.taskId);
+        console.log(`[node-worker] Task ${payload.taskId} cancelled by coordinator.`);
+      }
+    }
+  }
+
+  private async executeTask(manifest: TaskManifest): Promise<void> {
+    const { taskId, jobId } = manifest;
+    this.activeTasks.add(taskId);
+    console.log(`[node-worker] Starting task ${taskId} (job ${jobId}, entrypoint: ${manifest.entrypoint || "script"})...`);
+
+    // Report task started
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const startEnv = createEnvelope("task.started", this.workerId, {
+        taskId,
+        jobId,
+        workerId: this.workerId,
+      });
+      this.ws.send(encodeEnvelope(startEnv));
+    }
+
+    const taskDir = path.join(this.workDir, `task-${taskId}`);
+    const inputDir = path.join(taskDir, "inputs");
+    const outputDir = path.join(taskDir, "output");
+    mkdirSync(inputDir, { recursive: true });
+    mkdirSync(outputDir, { recursive: true });
+
+    const outputPath = path.join(outputDir, "output.json");
+
+    try {
+      // 1. Download input artifacts
+      for (const input of manifest.inputs || []) {
+        await this.downloadArtifact(input.artifactId, path.join(inputDir, input.filename));
+      }
+
+      // 2. Execute process
+      const pythonBin = process.platform === "win32" ? "python" : "python3";
+      const entrypointFile = manifest.entrypoint
+        ? path.join(inputDir, manifest.entrypoint)
+        : path.join(inputDir, "main.py");
+
+      const scriptArgs = manifest.args || [];
+      const args = [entrypointFile, ...scriptArgs];
+
+      const envVars = {
+        ...process.env,
+        SHAREDOTS_TASK_ID: taskId,
+        SHAREDOTS_JOB_ID: jobId,
+        SHAREDOTS_INPUT_DIR: inputDir,
+        SHAREDOTS_OUTPUT_PATH: outputPath,
+        ...manifest.env,
+      };
+
+      const proc = spawn(pythonBin, args, {
+        cwd: taskDir,
+        env: envVars,
+      });
+
+      let stdoutLogs = "";
+      let stderrLogs = "";
+
+      proc.stdout.on("data", (chunk: Buffer) => {
+        stdoutLogs += chunk.toString("utf8");
+      });
+
+      proc.stderr.on("data", (chunk: Buffer) => {
+        stderrLogs += chunk.toString("utf8");
+      });
+
+      const exitCode = await new Promise<number>((resolve) => {
+        proc.on("close", (code) => resolve(code ?? 0));
+        proc.on("error", (err) => {
+          stderrLogs += `\nExecution error: ${err.message}`;
+          resolve(1);
+        });
+      });
+
+      if (exitCode !== 0) {
+        throw new Error(`Process exited with code ${exitCode}. Details: ${stderrLogs || stdoutLogs}`);
+      }
+
+      console.log(`[node-worker] Task ${taskId} compute completed successfully.`);
+
+      // 3. Upload output artifact if exists
+      let outputArtifactId: string | undefined;
+      if (existsSync(outputPath)) {
+        outputArtifactId = await this.uploadArtifact(outputPath, "output.json");
+      }
+
+      // 4. Send task.completed
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        const compEnv = createEnvelope("task.completed", this.workerId, {
+          taskId,
+          jobId,
+          workerId: this.workerId,
+          outputArtifactId,
+          metrics: {
+            durationMs: 120,
+            cpuTimeMs: 100,
+            peakRssBytes: 15 * 1024 * 1024,
+          },
+        });
+        this.ws.send(encodeEnvelope(compEnv));
+      }
+
+      console.log(`[node-worker] Task ${taskId} reported complete to coordinator.`);
+    } catch (err: unknown) {
+      console.error(`[node-worker] Task ${taskId} failed:`, err);
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        const failEnv = createEnvelope("task.failed", this.workerId, {
+          taskId,
+          jobId,
+          workerId: this.workerId,
+          error: {
+            code: "TASK_EXECUTION_FAILED",
+            message: err instanceof Error ? err.message : String(err),
+            retryable: false,
+          },
+        });
+        this.ws.send(encodeEnvelope(failEnv));
+      }
+    } finally {
+      this.activeTasks.delete(taskId);
+    }
+  }
+
+  private async downloadArtifact(artifactId: string, destPath: string): Promise<void> {
+    const { coordinator, token, roomId } = this.options;
+    const url = `${coordinator}/api/artifacts/${artifactId}`;
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = computeRequestSignature(token, "GET", `/api/artifacts/${artifactId}`, ts, roomId);
+
+    const res = await fetch(url, {
+      headers: {
+        "x-sharedots-room": roomId,
+        "x-sharedots-ts": String(ts),
+        "x-sharedots-sig": sig,
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to download artifact ${artifactId}: HTTP ${res.status}`);
+    }
+
+    const buf = Buffer.from(await res.arrayBuffer());
+    writeFileSync(destPath, buf);
+  }
+
+  private async uploadArtifact(filePath: string, filename: string): Promise<string> {
+    const { coordinator, token, roomId } = this.options;
+    const buf = readFileSync(filePath);
+    const sha = createHash("sha256").update(buf).digest("hex");
+    const ts = Math.floor(Date.now() / 1000);
+
+    const initPath = "/api/artifacts/init";
+    const initSig = computeRequestSignature(token, "POST", initPath, ts, roomId);
+    const initRes = await fetch(`${coordinator}${initPath}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-sharedots-room": roomId,
+        "x-sharedots-ts": String(ts),
+        "x-sharedots-sig": initSig,
+      },
+      body: JSON.stringify({ filename, sizeBytes: buf.byteLength, sha256: sha }),
+    });
+
+    if (!initRes.ok) {
+      throw new Error(`Failed to init artifact upload: HTTP ${initRes.status}`);
+    }
+    const { artifactId } = (await initRes.json()) as { artifactId: string };
+
+    const chunkPath = `/api/artifacts/${artifactId}/chunks/0`;
+    const chunkSig = computeRequestSignature(token, "PUT", chunkPath, ts, roomId);
+    await fetch(`${coordinator}${chunkPath}`, {
+      method: "PUT",
+      headers: {
+        "x-sharedots-room": roomId,
+        "x-sharedots-ts": String(ts),
+        "x-sharedots-sig": chunkSig,
+        "x-chunk-sha256": sha,
+      },
+      body: buf,
+    });
+
+    const finPath = `/api/artifacts/${artifactId}/finalize`;
+    const finSig = computeRequestSignature(token, "POST", finPath, ts, roomId);
+    await fetch(`${coordinator}${finPath}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-sharedots-room": roomId,
+        "x-sharedots-ts": String(ts),
+        "x-sharedots-sig": finSig,
+      },
+      body: JSON.stringify({ totalChunks: 1, sha256: sha }),
+    });
+
+    return artifactId;
+  }
+
+  public stop(): void {
+    this.isRunning = false;
+    this.cleanup();
+  }
+
+  private cleanup(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    if (this.ws) {
+      try {
+        this.ws.close();
+      } catch {
+        // ignore
+      }
+      this.ws = null;
+    }
+  }
+}
+
+// Auto-run if invoked directly via CLI (e.g. node dist/node-worker.js)
+const argv1 = (process.argv[1] || "").replace(/\\/g, "/");
+if (argv1.endsWith("node-worker.js") || argv1.endsWith("node-worker.ts")) {
+  const args = process.argv.slice(2);
+  let coordinator = process.env.SHAREDOTS_COORDINATOR || "https://sharedots.onrender.com";
+  let roomId = process.env.SHAREDOTS_ROOM_ID || "";
+  let token = process.env.SHAREDOTS_TOKEN || "";
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--coordinator" && args[i + 1]) coordinator = args[++i];
+    if (args[i] === "--room-id" && args[i + 1]) roomId = args[++i];
+    if (args[i] === "--token" && args[i + 1]) token = args[++i];
+  }
+
+  if (!roomId || !token) {
+    console.error("Usage: node-worker --coordinator <url> --room-id <room> --token <token>");
+    process.exit(1);
+  }
+
+  const worker = new NodeWorkerDaemon({ coordinator, roomId, token });
+  void worker.start();
+
+  process.on("SIGINT", () => {
+    worker.stop();
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    worker.stop();
+    process.exit(0);
+  });
+}

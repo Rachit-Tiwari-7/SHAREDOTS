@@ -55,13 +55,16 @@ export function writeConfig(cfg: LocalWorkerConfig): void {
   writeFileSync(configPath(), `${JSON.stringify(cfg, null, 2)}\n`, "utf8");
 }
 
-export function resolveDaemonBinary(): string {
+export function resolveDaemonBinary(): string | null {
   if (process.env.SHAREDOTS_DAEMON_BIN && existsSync(process.env.SHAREDOTS_DAEMON_BIN)) {
     return process.env.SHAREDOTS_DAEMON_BIN;
   }
   const exe = process.platform === "win32" ? "sharedots-daemon.exe" : "sharedots-daemon";
   const repoRoot = resolve(__dirname, "../../..");
   const candidates = [
+    join(__dirname, "..", "bin", exe),
+    join(__dirname, "bin", exe),
+    join(getHomeDir(), "bin", exe),
     join(repoRoot, "target", "release", exe),
     join(repoRoot, "target", "debug", exe),
     join(process.cwd(), "target", "release", exe),
@@ -70,7 +73,20 @@ export function resolveDaemonBinary(): string {
   for (const c of candidates) {
     if (existsSync(c)) return c;
   }
-  return exe; // fallback to PATH
+  return null;
+}
+
+export function resolveNodeWorkerScript(): string | null {
+  const candidates = [
+    join(__dirname, "node-worker.js"),
+    join(__dirname, "..", "dist", "node-worker.js"),
+    join(__dirname, "node-worker.ts"),
+    join(__dirname, "..", "src", "node-worker.ts"),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return null;
 }
 
 export function isProcessRunning(pid: number): boolean {
@@ -93,9 +109,16 @@ export interface StartDaemonOptions {
 }
 
 export function startDaemonProcess(options: StartDaemonOptions): { pid?: number; foreground: boolean } {
-  const bin = resolveDaemonBinary();
+  const nativeBin = resolveDaemonBinary();
+  const nodeWorker = resolveNodeWorkerScript();
   const home = getHomeDir();
+
+  const useNodeWorker = !nativeBin;
+  const bin = useNodeWorker ? process.execPath : nativeBin;
+  const initialArgs = useNodeWorker && nodeWorker ? [nodeWorker] : [];
+
   const args = [
+    ...initialArgs,
     "--coordinator",
     options.coordinator,
     "--room-id",
