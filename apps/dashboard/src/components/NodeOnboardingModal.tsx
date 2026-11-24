@@ -4,6 +4,8 @@ import {
   Check,
   Copy,
   Download,
+  Globe,
+  Key,
   Monitor,
   QrCode,
   Server,
@@ -39,7 +41,7 @@ export function NodeOnboardingModal({
   rooms = [],
   workers = [],
 }: NodeOnboardingModalProps) {
-  const activeRoom = initialRoomId || currentRoom || (rooms[0]?.roomId ?? "room-default");
+  const activeRoom = initialRoomId || (rooms[0]?.roomId ?? currentRoom) || "room-default";
   const activeToken = initialToken || defaultToken || "sec_auto";
   const activeCoord = initialCoordinator || coordinatorUrl || "https://sharedots.onrender.com";
 
@@ -58,8 +60,12 @@ export function NodeOnboardingModal({
   }, []);
 
   useEffect(() => {
-    setSelectedRoomId(activeRoom);
-  }, [activeRoom]);
+    if (initialRoomId) {
+      setSelectedRoomId(initialRoomId);
+    } else if (rooms.length > 0 && !rooms.some((r) => r.roomId === selectedRoomId)) {
+      setSelectedRoomId(rooms[0]!.roomId);
+    }
+  }, [initialRoomId, rooms, selectedRoomId]);
 
   useEffect(() => {
     if (activeToken) {
@@ -67,7 +73,6 @@ export function NodeOnboardingModal({
     }
   }, [activeToken]);
 
-  // Compute Base64 unified invite code: sd_join_<base64(json)>
   const inviteCode = useMemo(() => {
     try {
       const payload = {
@@ -85,16 +90,15 @@ export function NodeOnboardingModal({
     }
   }, [activeCoord, selectedRoomId, roomToken]);
 
-  // Generate QR Code data URL whenever room or token changes
   useEffect(() => {
     const joinPayloadUrl = `${origin}/?room=${selectedRoomId}&token=${roomToken}&coordinator=${encodeURIComponent(
-      activeCoord
+      activeCoord,
     )}`;
     QRCode.toDataURL(joinPayloadUrl, {
       width: 256,
       margin: 2,
       color: {
-        dark: "#1E293B",
+        dark: "#111315",
         light: "#FFFFFF",
       },
     })
@@ -102,13 +106,16 @@ export function NodeOnboardingModal({
       .catch((err) => console.error("Failed to generate QR code", err));
   }, [origin, selectedRoomId, roomToken, activeCoord]);
 
-  // One-line install scripts pointing to live API endpoints
+  const scriptUrl = `${origin}/api/install.${osTab === "windows" ? "ps1" : "sh"}?coordinator=${encodeURIComponent(
+    activeCoord,
+  )}&room=${selectedRoomId}&token=${roomToken}`;
+
   const windowsScript = `irm "${origin}/api/install.ps1?coordinator=${encodeURIComponent(
-    activeCoord
+    activeCoord,
   )}&room=${selectedRoomId}&token=${roomToken}" | iex`;
 
   const linuxScript = `curl -fsSL "${origin}/api/install.sh?coordinator=${encodeURIComponent(
-    activeCoord
+    activeCoord,
   )}&room=${selectedRoomId}&token=${roomToken}" | sh`;
 
   const currentScript = osTab === "windows" ? windowsScript : linuxScript;
@@ -116,13 +123,13 @@ export function NodeOnboardingModal({
   const handleCopyScript = () => {
     void navigator.clipboard.writeText(currentScript);
     setCopiedScript(true);
-    setTimeout(() => setCopiedScript(false), 2000);
+    setTimeout(() => setCopiedScript(false), 1800);
   };
 
   const handleCopyInviteCode = () => {
     void navigator.clipboard.writeText(inviteCode);
     setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+    setTimeout(() => setCopiedCode(false), 1800);
   };
 
   if (!isOpen) return null;
@@ -130,299 +137,323 @@ export function NodeOnboardingModal({
   const connectedNodes = workers.filter((w) => w.status !== "offline").length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white shadow-xl overflow-hidden">
-        {/* Header Bar */}
-        <div className="flex items-center justify-between border-b border-[#F1F5F9] px-6 py-5 bg-white">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#18181B] text-white shadow-xs">
-              <Server className="h-5 w-5" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0B0D]/60 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="flex items-center justify-between border-b border-[#F1F5F9] px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111315] text-[#B9F046]">
+              <Server className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#0F172A] tracking-tight">
-                1-Click Node Onboarding
+              <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
+                Connect a Worker Node
               </h2>
               <p className="text-xs text-[#64748B]">
-                Connect any laptop, workstation, or cloud VM to your compute room in seconds
+                Pair a workstation, laptop, or cloud VM to your mesh room in one command
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-[#94A3B8] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition"
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#101828] transition cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-4">
-          {/* Room Selector Card */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold uppercase tracking-wider text-[11px] text-[#475467]">
-                Target Room:
-              </span>
-              {rooms.length > 0 ? (
-                <select
-                  value={selectedRoomId}
-                  onChange={(e) => setSelectedRoomId(e.target.value)}
-                  className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0F172A] focus:border-[#0F172A] focus:outline-none shadow-xs"
+        {/* Clean Toolbar Row: OS Tabs + Compact Room / Secret Pill */}
+        <div className="px-6 pt-5 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Compact Target Room & Secret Control */}
+            <div className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] text-xs self-start">
+              <label className="flex items-center gap-2 px-3 py-1.5 cursor-pointer">
+                <Globe className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+                <span className="text-[11px] font-semibold text-[#64748B]">Room</span>
+                {rooms.length > 0 ? (
+                  <select
+                    value={selectedRoomId}
+                    onChange={(e) => setSelectedRoomId(e.target.value)}
+                    className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
+                  >
+                    {rooms.map((r) => (
+                      <option key={r.roomId} value={r.roomId}>
+                        {r.name ? `${r.name} (${r.roomId.slice(0, 8)})` : r.roomId}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="font-mono text-xs font-bold text-[#101828]">
+                    {selectedRoomId}
+                  </span>
+                )}
+              </label>
+
+              <label className="flex items-center gap-2 px-3 py-1.5">
+                <Key className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+                <span className="text-[11px] font-semibold text-[#64748B]">Secret</span>
+                <input
+                  type="text"
+                  value={roomToken}
+                  onChange={(e) => setRoomToken(e.target.value)}
+                  placeholder="sec_..."
+                  className="w-24 bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Clean Pro Underlined / Pill Switcher */}
+          <div className="flex items-center gap-1 border-b border-[#E2E8F0]">
+            {(
+              [
+                { id: "windows", label: "Windows", icon: Monitor },
+                { id: "linux", label: "Linux / macOS", icon: Terminal },
+                { id: "qr", label: "Scan QR", icon: QrCode },
+                { id: "code", label: "Invite / App", icon: Download },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = osTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setOsTab(tab.id)}
+                  className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+                    isActive
+                      ? "text-[#153026]"
+                      : "text-[#64748B] hover:text-[#101828]"
+                  }`}
                 >
-                  {rooms.map((r) => (
-                    <option key={r.roomId} value={r.roomId}>
-                      {r.name ? `${r.name} (${r.roomId.slice(0, 8)})` : r.roomId}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="font-mono font-semibold text-[#0F172A] bg-white px-2.5 py-1 rounded-md border border-[#E2E8F0]">
-                  {selectedRoomId}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="font-semibold uppercase tracking-wider text-[11px] text-[#475467]">
-                Room Secret:
-              </span>
-              <input
-                type="text"
-                value={roomToken}
-                onChange={(e) => setRoomToken(e.target.value)}
-                placeholder="sec_..."
-                className="w-32 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono text-xs font-semibold text-[#0F172A] focus:border-[#0F172A] focus:outline-none shadow-xs"
-              />
-            </div>
+                  <Icon className={`h-3.5 w-3.5 ${isActive ? "text-[#153026]" : "text-[#94A3B8]"}`} />
+                  <span>{tab.label}</span>
+                  {isActive && (
+                    <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[#153026] rounded-full" />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {/* OS Selector Tabs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 gap-1">
-            <button
-              type="button"
-              onClick={() => setOsTab("windows")}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold tracking-wide transition-all ${
-                osTab === "windows"
-                  ? "bg-[#18181B] text-white shadow-xs"
-                  : "text-[#64748B] hover:text-[#0F172A] hover:bg-white"
-              }`}
-            >
-              <Monitor className="h-4 w-4" />
-              Windows
-            </button>
-            <button
-              type="button"
-              onClick={() => setOsTab("linux")}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold tracking-wide transition-all ${
-                osTab === "linux"
-                  ? "bg-[#18181B] text-white shadow-xs"
-                  : "text-[#64748B] hover:text-[#0F172A] hover:bg-white"
-              }`}
-            >
-              <Terminal className="h-4 w-4" />
-              Linux / Mac
-            </button>
-            <button
-              type="button"
-              onClick={() => setOsTab("qr")}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold tracking-wide transition-all ${
-                osTab === "qr"
-                  ? "bg-[#18181B] text-white shadow-xs"
-                  : "text-[#64748B] hover:text-[#0F172A] hover:bg-white"
-              }`}
-            >
-              <QrCode className="h-4 w-4" />
-              Scan QR
-            </button>
-            <button
-              type="button"
-              onClick={() => setOsTab("code")}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold tracking-wide transition-all ${
-                osTab === "code"
-                  ? "bg-[#18181B] text-white shadow-xs"
-                  : "text-[#64748B] hover:text-[#0F172A] hover:bg-white"
-              }`}
-            >
-              <Download className="h-4 w-4" />
-              Invite / App
-            </button>
-          </div>
-
-          {/* Tab Content */}
-          {osTab === "windows" || osTab === "linux" ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#0F172A]">
-                  Paste this 1-line command into {osTab === "windows" ? "PowerShell" : "Terminal"}:
-                </span>
-                <span className="text-[11px] text-[#64748B]">
-                  No pre-install needed (runs via npx)
-                </span>
-              </div>
-
-              {/* Clean Dark Terminal Frame */}
-              <div className="overflow-hidden rounded-xl border border-[#27272A] bg-[#121316] shadow-md">
-                {/* Window Header */}
-                <div className="flex items-center justify-between border-b border-[#27272A] bg-[#18191E] px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]/90" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/90" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]/90" />
-                    <span className="ml-2 font-mono text-[11px] text-[#94A3B8]">
-                      {osTab === "windows" ? "PowerShell" : "bash / zsh"}
-                    </span>
+          {/* Active Tab Content */}
+          <div className="pb-6">
+            {osTab === "windows" || osTab === "linux" ? (
+              <div className="overflow-hidden rounded-xl border border-[#22262C] bg-[#0B0D10] shadow-md">
+                {/* macOS Window Titlebar */}
+                <div className="flex items-center justify-between border-b border-[#22262C] bg-[#16191E] px-4 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
+                      <span className="h-3 w-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
+                      <span className="h-3 w-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
+                      <span className="h-3 w-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 rounded-md border border-[#272B33] bg-[#0B0D10] px-2.5 py-0.5">
+                      <Terminal className="h-3 w-3 text-[#B9F046]" />
+                      <span className="font-mono text-[11px] font-semibold text-[#E5E7EB]">
+                        {osTab === "windows" ? "powershell" : "bash / zsh"}
+                      </span>
+                    </div>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleCopyScript}
-                    className="flex items-center gap-1.5 rounded-md border border-[#3F3F46] bg-[#27272A] px-3 py-1 font-mono text-xs font-medium text-white hover:bg-[#3F3F46] active:scale-95 transition"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#E5E7EB] hover:bg-[#282D37] hover:text-white transition cursor-pointer"
                   >
                     {copiedScript ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        <span>Copied!</span>
+                        <Check className="h-3 w-3 text-[#B9F046]" />
+                        <span className="text-[#B9F046]">Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5 text-neutral-300" />
-                        <span>Copy</span>
+                        <Copy className="h-3 w-3 text-[#9CA3AF]" />
+                        <span>Copy Command</span>
                       </>
                     )}
                   </button>
                 </div>
 
-                {/* Command Line with Clean Monochrome Text */}
-                <div className="p-4 font-mono text-xs leading-relaxed text-[#E2E8F0] break-all select-all selection:bg-neutral-700 selection:text-white">
-                  {currentScript}
-                </div>
-              </div>
-            </div>
-          ) : osTab === "qr" ? (
-            <div className="flex flex-col sm:flex-row items-center gap-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-              <div className="flex flex-col items-center justify-center p-2 rounded-xl border border-[#E2E8F0] bg-white shadow-xs">
-                {qrDataUrl ? (
-                  <img src={qrDataUrl} alt="Room QR Code" className="h-44 w-44 rounded-lg object-contain" />
-                ) : (
-                  <div className="h-44 w-44 flex items-center justify-center text-xs font-mono text-[#64748B]">
-                    Generating QR...
-                  </div>
-                )}
-              </div>
-
-              <div className="flex-1 space-y-3 text-xs">
-                <div>
-                  <h3 className="font-semibold text-[#0F172A] text-xs uppercase tracking-wide">
-                    Scan with Phone / Mobile Worker
-                  </h3>
-                  <p className="text-[11px] text-[#64748B] leading-relaxed mt-1">
-                    Scan with your camera or QR reader to instantly open this compute room, inspect live tasks, and pair remote nodes.
-                  </p>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="font-semibold uppercase tracking-wider text-[10px] text-[#475467]">
-                    Direct Web Join Link:
+                {/* Syntax-Highlighted Single-Line Scrollable Command (Never wraps ugly mid-URL) */}
+                <div className="overflow-x-auto px-4 py-5 font-mono text-[12.5px] leading-6 whitespace-nowrap select-all selection:bg-[#153026] selection:text-[#B9F046]">
+                  <span className="text-[#6B7280] select-none mr-2.5">
+                    {osTab === "windows" ? "PS>" : "$"}
                   </span>
-                  <div className="relative rounded-lg border border-[#27272A] bg-[#121316] p-2.5 font-mono text-xs text-[#E2E8F0]">
-                    <div className="break-all pr-14 leading-relaxed">{`${origin}/?room=${selectedRoomId}&token=${roomToken}`}</div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(`${origin}/?room=${selectedRoomId}&token=${roomToken}`);
-                        setCopiedScript(true);
-                        setTimeout(() => setCopiedScript(false), 2000);
-                      }}
-                      className="absolute right-2 top-2 flex items-center gap-1 rounded bg-[#27272A] hover:bg-[#3F3F46] px-2 py-1 text-[10px] font-medium text-white transition border border-[#3F3F46]"
-                    >
-                      {copiedScript ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                      {copiedScript ? "Copied" : "Copy"}
-                    </button>
-                  </div>
+                  <span className="text-[#34D399] font-medium">
+                    {osTab === "windows" ? "irm" : "curl -fsSL"}
+                  </span>{" "}
+                  <span className="text-[#B9F046]">&quot;{scriptUrl}&quot;</span>{" "}
+                  <span className="text-[#9CA3AF]">|</span>{" "}
+                  <span className="text-[#34D399] font-medium">
+                    {osTab === "windows" ? "iex" : "sh"}
+                  </span>
                 </div>
 
-                {qrDataUrl && (
+                {/* macOS Terminal Footer */}
+                <div className="flex items-center justify-between border-t border-[#1A1E24] bg-[#111419] px-4 py-1.5 font-mono text-[11px] text-[#6B7280]">
+                  <span>No pre-install needed · Runs via npx</span>
+                  <span>room: {selectedRoomId}</span>
+                </div>
+              </div>
+            ) : osTab === "qr" ? (
+              <div className="flex flex-col sm:flex-row items-center gap-6 py-1">
+                <div className="shrink-0 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shadow-2xs">
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt="Room QR Code"
+                      className="h-40 w-40 rounded-lg object-contain"
+                    />
+                  ) : (
+                    <div className="h-40 w-40 flex items-center justify-center text-xs font-mono text-[#64748B]">
+                      Generating QR...
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0 space-y-3 text-xs">
                   <div>
+                    <h3 className="font-bold text-[#101828]">
+                      Scan with Mobile / Remote Device
+                    </h3>
+                    <p className="text-[#64748B] mt-0.5 leading-relaxed">
+                      Open camera or QR scanner to jump straight into room{" "}
+                      <code className="font-mono text-[#101828] font-semibold">{selectedRoomId}</code>.
+                    </p>
+                  </div>
+
+                  <div className="overflow-hidden rounded-lg border border-[#22262C] bg-[#0B0D10]">
+                    <div className="flex items-center justify-between border-b border-[#1A1E24] bg-[#16191E] px-3 py-1.5">
+                      <span className="font-mono text-[10px] text-[#9CA3AF]">join_url</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(
+                            `${origin}/?room=${selectedRoomId}&token=${roomToken}`,
+                          );
+                          setCopiedScript(true);
+                          setTimeout(() => setCopiedScript(false), 1800);
+                        }}
+                        className="inline-flex items-center gap-1 font-mono text-[10px] text-[#E5E7EB] hover:text-[#B9F046] transition cursor-pointer"
+                      >
+                        {copiedScript ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#B9F046]" />
+                            <span className="text-[#B9F046]">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="overflow-x-auto whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-[#B9F046]">
+                      {`${origin}/?room=${selectedRoomId}&token=${roomToken}`}
+                    </div>
+                  </div>
+
+                  {qrDataUrl && (
                     <a
                       href={qrDataUrl}
                       download={`sharedots-room-${selectedRoomId}-qr.png`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#27272A] transition"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#111315] px-3.5 py-2 text-xs font-bold text-[#B9F046] hover:bg-black transition"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Save QR Image (PNG)
+                      <span>Download QR PNG</span>
                     </a>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#0F172A]">
-                  Unified Base64 Mesh Invite Code:
-                </div>
-                <div className="relative rounded-xl border border-[#27272A] bg-[#121316] p-3.5 font-mono text-xs text-[#E2E8F0]">
-                  <div className="break-all pr-16">{inviteCode}</div>
-                  <button
-                    type="button"
-                    onClick={handleCopyInviteCode}
-                    className="absolute right-3 top-3 flex items-center gap-1.5 rounded-md border border-[#3F3F46] bg-[#27272A] px-3 py-1 text-xs font-medium text-white hover:bg-[#3F3F46] transition"
-                  >
-                    {copiedCode ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-neutral-300" />
-                        <span>Copy Code</span>
-                      </>
-                    )}
-                  </button>
+                  )}
                 </div>
               </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="overflow-hidden rounded-xl border border-[#22262C] bg-[#0B0D10] shadow-md">
+                  <div className="flex items-center justify-between border-b border-[#22262C] bg-[#16191E] px-4 py-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2 shrink-0" aria-hidden="true">
+                        <span className="h-3 w-3 rounded-full bg-[#FF5F56] border border-[#E0443E]" />
+                        <span className="h-3 w-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]" />
+                        <span className="h-3 w-3 rounded-full bg-[#27C93F] border border-[#1AAB29]" />
+                      </div>
+                      <span className="font-mono text-[11px] font-semibold text-[#E5E7EB]">
+                        invite_token.b64
+                      </span>
+                    </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs space-y-2">
-                <div className="font-semibold uppercase tracking-wide text-[#0F172A]">
-                  Prefer a Desktop Tray Companion App?
+                    <button
+                      type="button"
+                      onClick={handleCopyInviteCode}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#2B303A] bg-[#1E2229] px-2.5 py-1 font-mono text-[11px] font-medium text-[#E5E7EB] hover:bg-[#282D37] transition cursor-pointer"
+                    >
+                      {copiedCode ? (
+                        <>
+                          <Check className="h-3 w-3 text-[#B9F046]" />
+                          <span className="text-[#B9F046]">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3 text-[#9CA3AF]" />
+                          <span>Copy Invite</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto whitespace-nowrap px-4 py-4 font-mono text-xs text-[#B9F046] select-all">
+                    {inviteCode}
+                  </div>
                 </div>
-                <p className="text-[#64748B] text-[11px] leading-relaxed">
-                  Run Sharedots with a native OS system tray icon. Adjust CPU and RAM allocation sliders, view real-time task progress, and keep compute online with zero terminal windows.
-                </p>
-                <div className="pt-1">
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs">
+                  <div>
+                    <div className="font-bold text-[#101828]">Desktop Tray Companion</div>
+                    <p className="text-[11px] text-[#64748B]">
+                      Run with native CPU/RAM sliders and zero terminal windows via <code className="font-mono">apps/desktop</code>
+                    </p>
+                  </div>
                   <a
                     href="#desktop"
                     onClick={(e) => {
                       e.preventDefault();
                       alert("Tauri desktop companion app is located in apps/desktop.");
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 py-1.5 font-medium text-xs text-white hover:bg-[#27272A] transition"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#111315] px-3 py-1.5 text-xs font-bold text-[#B9F046] hover:bg-black transition"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Launch Desktop App (apps/desktop)
+                    <span>Desktop App</span>
                   </a>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
 
-          {/* Minimal Clean Status Indicator */}
-          <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span className="text-[#475467]">
-                Active Nodes in Room:{" "}
-                <span className="font-semibold text-[#0F172A]">
-                  {connectedNodes} connected
-                </span>
-              </span>
-            </div>
-            <span className="text-[11px] text-[#94A3B8] font-mono">
-              Auto-discovering peers via coordinator...
+        {/* Flush Modal Footer Bar */}
+        <div className="flex items-center justify-between border-t border-[#F1F5F9] bg-[#F8FAFC] px-6 py-3 text-xs">
+          <div className="flex items-center gap-2 font-mono">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                connectedNodes > 0 ? "bg-emerald-500 animate-pulse" : "bg-[#94A3B8]"
+              }`}
+            />
+            <span className="text-[#475467]">
+              Active Nodes:{" "}
+              <strong className="text-[#101828]">{connectedNodes} connected</strong>
             </span>
           </div>
+          <span className="font-mono text-[11px] text-[#64748B]">
+            Auto-discovering peers via coordinator
+          </span>
         </div>
       </div>
     </div>

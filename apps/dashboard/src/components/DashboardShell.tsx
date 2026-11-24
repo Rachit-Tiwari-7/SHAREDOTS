@@ -34,13 +34,14 @@ import type {
 import { BenchmarksPanel } from "./BenchmarksPanel";
 import { JobStudioPanel } from "./JobStudioPanel";
 import { JobsTopologyPanel } from "./JobsTopologyPanel";
+import { LiveLogsPanel } from "./LiveLogsPanel";
 import { NodeOnboardingModal } from "./NodeOnboardingModal";
 import { OverviewPanel } from "./OverviewPanel";
 import { WorkersPanel } from "./WorkersPanel";
 import { MeshTopologyGalaxy } from "./galaxy/MeshTopologyGalaxy";
 
 type SidebarNav = "servers" | "reports" | "backups" | "notifications" | "finances" | "settings" | "help";
-type TopSubTab = "overview" | "processes" | "firewall" | "jobs" | "benchmarks";
+type TopSubTab = "overview" | "processes" | "firewall" | "jobs" | "benchmarks" | "logs";
 
 export function DashboardShell() {
   const [viewMode, setViewMode] = useState<"standard" | "galaxy">("standard");
@@ -564,6 +565,19 @@ export function DashboardShell() {
 
               <button
                 type="button"
+                onClick={() => setTopTab("logs")}
+                className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-extrabold transition-all ${
+                  topTab === "logs"
+                    ? "bg-[#153026] text-white shadow-xs"
+                    : "text-[#64748B] hover:text-[#101828] hover:bg-[#F2F4F7]"
+                }`}
+              >
+                <Terminal className="h-3.5 w-3.5" />
+                <span>Logs</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setViewMode("galaxy")}
                 className="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-extrabold text-[#0A0B0D] bg-[#B9F046] hover:bg-[#A3E635] transition-all shadow-xs"
                 title="Explore the interactive mesh map"
@@ -623,6 +637,16 @@ export function DashboardShell() {
 
             {topTab === "benchmarks" && (
               <BenchmarksPanel benchmarks={benchmarks} />
+            )}
+
+            {topTab === "logs" && (
+              <LiveLogsPanel
+                jobs={jobs}
+                workers={workers}
+                overview={overview}
+                online={online}
+                coordinatorUrl={cliCoordinator || undefined}
+              />
             )}
           </div>
         </main>

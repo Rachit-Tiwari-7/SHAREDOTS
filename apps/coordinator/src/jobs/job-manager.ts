@@ -1288,6 +1288,11 @@ export class JobManager extends EventEmitter {
     return this.db.listJobLogs(jobId, limit);
   }
 
+  /** Fetch recent backend logs across all distributed jobs and workers. */
+  getRecentLogs(limit = 500) {
+    return this.db.listRecentLogs(limit);
+  }
+
   private emitEvent(event: JobEvent): void {
     this.emit("event", event);
   }

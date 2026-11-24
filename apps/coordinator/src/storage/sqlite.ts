@@ -441,15 +441,17 @@ export class CoordinatorDatabase {
     const rows = this.db
       .prepare(`SELECT * FROM job_logs WHERE job_id = ? ORDER BY id ASC LIMIT ?`)
       .all(jobId, limit) as Array<Record<string, unknown>>;
-    return rows.map((r) => ({
-      id: Number(r.id),
-      jobId: String(r.job_id),
-      taskId: String(r.task_id),
-      workerId: String(r.worker_id),
-      stream: String(r.stream),
-      line: String(r.line),
-      ts: Number(r.ts),
-    }));
+    return rows.map(mapJobLogRow);
+  }
+
+  /** Return the most recent log rows across all jobs in chronological order. */
+  listRecentLogs(limit = 500): JobLogRow[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM (SELECT * FROM job_logs ORDER BY id DESC LIMIT ?) ORDER BY id ASC`,
+      )
+      .all(limit) as Array<Record<string, unknown>>;
+    return rows.map(mapJobLogRow);
   }
 
   insertArtifact(art: ArtifactRow): void {
@@ -561,5 +563,17 @@ function mapTaskRow(r: Record<string, unknown>): TaskRow {
     startedAt: r.started_at !== null && r.started_at !== undefined ? Number(r.started_at) : null,
     completedAt:
       r.completed_at !== null && r.completed_at !== undefined ? Number(r.completed_at) : null,
+  };
+}
+
+function mapJobLogRow(r: Record<string, unknown>): JobLogRow {
+  return {
+    id: Number(r.id),
+    jobId: String(r.job_id),
+    taskId: String(r.task_id),
+    workerId: String(r.worker_id),
+    stream: String(r.stream),
+    line: String(r.line),
+    ts: Number(r.ts),
   };
 }
