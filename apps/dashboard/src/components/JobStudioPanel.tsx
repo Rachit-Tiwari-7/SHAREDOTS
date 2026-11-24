@@ -14,7 +14,7 @@ interface Props {
   initialCoordinator?: string;
 }
 
-type PresetType = "matmul" | "pi" | "python" | "wasm";
+type PresetType = "matmul" | "pi" | "finance" | "python" | "wasm";
 
 export function JobStudioPanel({
   rooms,
@@ -24,13 +24,14 @@ export function JobStudioPanel({
   initialToken,
   initialCoordinator,
 }: Props) {
-  const [preset, setPreset] = useState<PresetType>("matmul");
+  const [preset, setPreset] = useState<PresetType>("finance");
   const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoomId || "");
   const [roomToken, setRoomToken] = useState<string>(initialToken || "sec_default");
 
   // Preset parameters
   const [matrixDim, setMatrixDim] = useState<number>(2048);
   const [samplesCount, setSamplesCount] = useState<number>(20000000);
+  const [financePaths, setFinancePaths] = useState<number>(10000000);
   const [partitions, setPartitions] = useState<number>(4);
   const [customCode, setCustomCode] = useState<string>(
     `import sys\nimport time\n\nprint("Distributed task executing on worker host...")\n# Simulate compute work\nres = sum(i * i for i in range(10_000_000))\nprint(f"Task result computed: {res}")\n`,
@@ -100,7 +101,46 @@ export function JobStudioPanel({
     scriptFilename = "matrix_worker.py",
     sharedArtifacts: Array<{ artifactId: string; filename: string; sha256?: string; sizeBytes?: number }> = [],
   ) => {
-    if (preset === "matmul") {
+    if (preset === "finance") {
+      const pathsPerShard = Math.floor(financePaths / partitions);
+      const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `var-risk-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: [
+          "--samples",
+          String(pathsPerShard),
+          "--shard",
+          String(idx),
+          "--total-shards",
+          String(partitions),
+        ],
+        env: {},
+        inputs: sharedArtifacts,
+        outputFilename: `risk_part_${idx}.json`,
+      }));
+
+      return {
+        specVersion: 1 as const,
+        name: `financial-risk-var-${(financePaths / 1_000_000).toFixed(0)}m-paths`,
+        runtime: "python" as const,
+        execution: {
+          strategy: "task-parallel" as const,
+          workers: partitions,
+          partitions,
+        },
+        resources: {
+          cpu: cpuReq,
+          memory: `${memReqMb}MB`,
+          gpu: "none" as const,
+        },
+        entrypoint: scriptFilename,
+        args: ["--samples", String(financePaths), "--partitions", String(partitions)],
+        sharedArtifacts,
+        tasks: shardTasks,
+        timeoutSec: 300,
+      };
+    } else if (preset === "matmul") {
       const shardTasks = Array.from({ length: partitions }, (_, idx) => ({
         index: idx,
         name: `matmul-shard-${idx + 1}`,
@@ -256,7 +296,10 @@ export function JobStudioPanel({
     let scriptCode = "";
     let scriptFilename = "main.py";
 
-    if (preset === "matmul") {
+    if (preset === "finance") {
+      scriptFilename = "finance_worker.py";
+      scriptCode = `import argparse, json, math, os, random, time\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--samples", type=int, default=2500000)\n    parser.add_argument("--shard", type=int, default=0)\n    parser.add_argument("--total-shards", type=int, default=4)\n    args, _ = parser.parse_known_args()\n    samples = args.samples\n    shard = args.shard\n    total = args.total_shards\n    start = time.time()\n    pid = os.getpid()\n    print("=" * 60)\n    print(f"⚡ [WORKER PID {pid}] SIMULATING {samples:,} PORTFOLIO RISK PATHS...")\n    print(f"Shard {shard+1}/{total} | Model: Black-Scholes Geometric Brownian Motion")\n    print("=" * 60)\n    s0 = 100.0\n    mu = 0.08\n    sigma = 0.25\n    dt = 1.0 / 252.0\n    drift = (mu - 0.5 * sigma * sigma) * dt\n    vol = sigma * math.sqrt(dt)\n    losses = 0\n    total_val = 0.0\n    batch_size = 50_000\n    batches = max(1, samples // batch_size)\n    for b in range(batches):\n        if b % max(1, batches // 5) == 0 and b > 0:\n            pct = int((b / batches) * 100)\n            print(f"  [Worker {shard+1}] Crunching simulation batch... {pct}% complete")\n        for _ in range(batch_size):\n            u1 = max(1e-15, random.random())\n            u2 = random.random()\n            z = math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)\n            price = s0 * math.exp(drift + vol * z)\n            total_val += price\n            if price < 98.5:\n                losses += 1\n    dur = max(0.001, time.time() - start)\n    actual_n = batches * batch_size\n    gflops = (actual_n * 15.0 / dur) / 1e9\n    var_99 = (losses / actual_n) * 100.0\n    print("-" * 60)\n    print(f"✔ SHARD {shard+1} FINISHED IN {dur:.2f}s | Throughput: {gflops:.2f} GFLOPS")\n    print(f"  Mean Price: \${total_val/actual_n:.2f} | 1-Day Risk (VaR 99%): {var_99:.2f}%")\n    print("-" * 60)\n    out = {"shard": shard, "samples": actual_n, "duration_sec": dur, "gflops": gflops, "var_99": var_99}\n    out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")\n    try:\n        with open(out_p, "w") as f:\n            json.dump(out, f)\n    except Exception:\n        pass\nif __name__ == "__main__":\n    main()\n`;
+    } else if (preset === "matmul") {
       scriptFilename = "matrix_worker.py";
       scriptCode = `import argparse, json, os, time\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--dim", type=int, default=2048)\n    parser.add_argument("--partition", type=int, default=0)\n    parser.add_argument("--total-partitions", type=int, default=4)\n    args, _ = parser.parse_known_args()\n    dim = args.dim\n    part = args.partition\n    total = args.total_partitions\n    start = time.time()\n    rows = max(1, dim // total)\n    print(f"[worker] Computing matrix partition {part+1}/{total} ({rows} rows of {dim}x{dim})...")\n    checksum = 0\n    for r in range(rows):\n        checksum += sum((part + 1) * (c + 1) for c in range(min(dim, 2048)))\n    duration = time.time() - start\n    print(f"[worker] Partition {part+1} done in {duration:.2f}s! Checksum: {checksum}")\n    out = {"partition": part, "total": total, "dim": dim, "checksum": checksum, "duration": duration}\n    out_path = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")\n    try:\n        with open(out_path, "w") as f:\n            json.dump(out, f)\n    except Exception:\n        pass\nif __name__ == "__main__":\n    main()\n`;
     } else if (preset === "pi") {
@@ -401,7 +444,24 @@ export function JobStudioPanel({
         </div>
 
         {/* Preset Selector Tabs */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 mb-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-6">
+          <button
+            type="button"
+            onClick={() => setPreset("finance")}
+            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
+              preset === "finance"
+                ? "border-black bg-black text-white shadow-md"
+                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
+            }`}
+          >
+            <span className="font-black text-xs uppercase tracking-tight flex items-center gap-1.5">
+              <span>⚡</span> Financial Risk (VaR)
+            </span>
+            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "finance" ? "text-silver-300" : "text-silver-600"}`}>
+              10M+ Monte Carlo paths
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setPreset("matmul")}
@@ -465,6 +525,52 @@ export function JobStudioPanel({
 
         {/* Preset Parameter Controls */}
         <div className="rounded-md border border-silver-300 bg-white/90 p-5 space-y-4 text-xs shadow-xs">
+          {preset === "finance" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
+                  Monte Carlo Paths: <span className="font-mono text-black font-black">{(financePaths / 1_000_000).toFixed(0)} Million Paths</span>
+                </label>
+                <input
+                  type="range"
+                  min="2000000"
+                  max="40000000"
+                  step="2000000"
+                  value={financePaths}
+                  onChange={(e) => setFinancePaths(Number(e.target.value))}
+                  className="w-full accent-black cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                  <span>2M (~3s)</span>
+                  <span>10M (~12s)</span>
+                  <span>20M (~24s)</span>
+                  <span>40M (~48s)</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
+                  Cluster Shards: <span className="font-mono text-black font-black">{partitions} partitions</span>
+                </label>
+                <input
+                  type="range"
+                  min="2"
+                  max="16"
+                  step="2"
+                  value={partitions}
+                  onChange={(e) => setPartitions(Number(e.target.value))}
+                  className="w-full accent-black cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                  <span>2 shards</span>
+                  <span>4 shards</span>
+                  <span>8 shards</span>
+                  <span>16 shards</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {preset === "matmul" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
