@@ -100,6 +100,7 @@
    Elements inside the hero (logo-belt) are handled by a separate
    observer with a stricter trigger so they only fade in after a
    real scroll, never at page load even if partially in view. */
+(function () {
 const heroReveals = document.querySelectorAll('.hero-section .reveal');
 const heroSkip = new Set(heroReveals);
 const revealEls = Array.from(document.querySelectorAll('.reveal')).filter(el => !heroSkip.has(el));
@@ -146,6 +147,7 @@ if (heroReveals.length) {
   window.addEventListener('scroll', tryDesktopHeroRevealsAfterScroll, { passive: true });
   tryDesktopHeroRevealsAfterScroll();
 }
+})();
 /* ── Hero ambiance — mutable state read by canvas render ── */
 window._heroAmb = {
   hR: 140, hG: 40, hB: 255,

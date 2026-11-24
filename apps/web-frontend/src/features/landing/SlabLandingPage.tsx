@@ -28,8 +28,8 @@ function loadScriptSequentially(src: string, signal: { cancelled: boolean }): Pr
       resolve();
       return;
     }
+    document.querySelectorAll(`script[data-slab-engine="${src}"]`).forEach((el) => el.remove());
     const s = document.createElement("script");
-    // Cache-bust query isn't needed for HTTP cache, use dataset marker so SPA re-navigation re-executes cleanly
     s.src = `${src}?v=${Date.now()}`;
     s.async = false;
     s.dataset.slabEngine = src;
@@ -44,20 +44,19 @@ export function SlabLandingPage() {
     document.body.classList.add("homepage-v3");
     const signal = { cancelled: false };
 
-    (async () => {
-      // Wait a microtask/frame so React hydration settles cleanly before DOM scripts animate nodes
-      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    const timer = window.setTimeout(async () => {
       if (signal.cancelled) return;
 
       delete (window as unknown as { __heroSplitDone?: boolean }).__heroSplitDone;
       for (const src of ENGINE_SCRIPTS) {
-        await loadScriptSequentially(src, signal);
         if (signal.cancelled) return;
+        await loadScriptSequentially(src, signal);
       }
-    })();
+    }, 0);
 
     return () => {
       signal.cancelled = true;
+      window.clearTimeout(timer);
       document.body.classList.remove("homepage-v3");
       delete (window as unknown as { __heroSplitDone?: boolean }).__heroSplitDone;
       document.querySelectorAll("script[data-slab-engine]").forEach((el) => el.remove());
