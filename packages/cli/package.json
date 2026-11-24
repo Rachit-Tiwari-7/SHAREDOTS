@@ -1,11 +1,12 @@
 {
   "name": "@sharedots/cli",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "sharedots": "./dist/index.js"
+    "sharedots": "./dist/index.js",
+    "sharedots-daemon": "./bin/sharedots-daemon.exe"
   },
   "files": [
     "dist",

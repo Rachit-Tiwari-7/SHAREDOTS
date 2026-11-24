@@ -49,10 +49,12 @@ export function resolveDaemonBinary(): string {
   // Check known repo and package locations
   const cwd = process.cwd();
   const home = getSharedotsHome();
+  const appDataNpm = process.env.APPDATA ? path.join(process.env.APPDATA, "npm", exe) : null;
   const candidates = [
     path.join(__dirname, "..", "bin", exe),
     path.join(__dirname, "bin", exe),
     path.join(home, "bin", exe),
+    ...(appDataNpm ? [appDataNpm] : []),
     path.resolve(__dirname, "../../../packages/cli/bin", exe),
     path.resolve(__dirname, "../../packages/cli/bin", exe),
     path.join(cwd, "packages", "cli", "bin", exe),
@@ -73,6 +75,8 @@ export function resolveDaemonBinary(): string {
 
 export function resolveNodeWorkerScript(): string | null {
   const candidates = [
+    path.resolve(__dirname, "node-worker.js"),
+    path.resolve(__dirname, "..", "dist", "node-worker.js"),
     path.resolve(__dirname, "../../../packages/cli/dist/node-worker.js"),
     path.resolve(__dirname, "../../packages/cli/dist/node-worker.js"),
     path.resolve(__dirname, "../../../packages/cli/src/node-worker.ts"),
