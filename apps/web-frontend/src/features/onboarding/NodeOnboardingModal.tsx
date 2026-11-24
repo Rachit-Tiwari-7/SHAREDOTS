@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
-import type { LiveWorker, RoomSummary } from "../lib/types";
+import type { LiveWorker, RoomSummary } from "@/lib/types";
 
 interface NodeOnboardingModalProps {
   isOpen: boolean;

@@ -10,7 +10,7 @@ import { GalaxyStatsBar } from "./GalaxyStatsBar";
 import { GalaxyDetailPanel } from "./GalaxyDetailPanel";
 import { GalaxyFindModal } from "./GalaxyFindModal";
 import { GalaxyReportModal } from "./GalaxyReportModal";
-import { NodeOnboardingModal } from "../NodeOnboardingModal";
+import { NodeOnboardingModal } from "@/features/onboarding";
 import type { LiveWorker, LiveJob, RoomSummary } from "@/lib/types";
 
 interface MeshTopologyGalaxyProps {
