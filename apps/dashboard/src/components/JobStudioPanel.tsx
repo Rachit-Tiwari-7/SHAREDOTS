@@ -1,6 +1,22 @@
 "use client";
 
-import { AlertCircle, CheckCircle, Cpu, Loader2, Play, RefreshCw, StopCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Box,
+  Calculator,
+  CheckCircle,
+  Cpu,
+  Flame,
+  Globe,
+  Grid,
+  Key,
+  Loader2,
+  Play,
+  RefreshCw,
+  StopCircle,
+  Terminal,
+  Zap,
+} from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { LiveJob, LiveJobLog, LiveWorker, RoomSummary } from "@/lib/types";
 import { JobLogsViewer } from "./JobLogsViewer";
@@ -449,147 +465,112 @@ export function JobStudioPanel({
   return (
     <div className="space-y-6">
       {/* Studio Header & Configuration */}
-      <div className="machined-silver-card rounded-lg p-6 shadow-sm border border-silver-300">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-silver-200 pb-4">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)]">
+        <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-5">
           <div>
-            <h2 className="text-base font-black text-black tracking-tight uppercase flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-black" />
-              Distributed Job Studio & Compute Playground
-            </h2>
-            <p className="text-xs font-semibold text-silver-700">
+            <div className="flex items-center gap-2.5">
+              <span className="p-2 rounded-xl bg-[#111315] text-[#B9F046] border border-[#1F2328] shadow-xs">
+                <Cpu className="h-4 w-4" />
+              </span>
+              <h2 className="text-base font-extrabold text-[#101828] tracking-tight uppercase">
+                Distributed Job Studio & Compute Playground
+              </h2>
+            </div>
+            <p className="mt-1.5 text-xs text-[#64748B] font-medium">
               Dispatch parallel tasks, adjust micro-chunk partitioning, and test work-stealing across your cluster
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-black text-black uppercase tracking-wider text-[11px]">Target Room:</span>
-            <select
-              value={selectedRoomId}
-              onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="rounded-md border border-silver-400 bg-white px-3 py-1.5 text-xs font-bold text-black focus:border-black focus:outline-none shadow-xs"
-            >
-              {rooms.map((r) => (
-                <option key={r.roomId} value={r.roomId}>
-                  {r.name ? `${r.name} (${r.roomId.slice(0, 8)})` : r.roomId}
-                </option>
-              ))}
-            </select>
-            <span className="font-black text-black uppercase tracking-wider text-[11px]">Room Secret:</span>
-            <input
-              type="text"
-              value={roomToken}
-              onChange={(e) => setRoomToken(e.target.value)}
-              placeholder="sec_..."
-              className="w-28 rounded-md border border-silver-400 bg-white px-2.5 py-1.5 font-mono text-[11px] text-black font-bold focus:border-black focus:outline-none shadow-xs"
-            />
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="flex items-center gap-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1.5">
+              <Globe className="h-3.5 w-3.5 text-[#94A3B8]" />
+              <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Room:</span>
+              <select
+                value={selectedRoomId}
+                onChange={(e) => setSelectedRoomId(e.target.value)}
+                className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
+              >
+                {rooms.map((r) => (
+                  <option key={r.roomId} value={r.roomId}>
+                    {r.name ? `${r.name} (${r.roomId.slice(0, 8)})` : r.roomId}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1.5">
+              <Key className="h-3.5 w-3.5 text-[#94A3B8]" />
+              <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Secret:</span>
+              <input
+                type="text"
+                value={roomToken}
+                onChange={(e) => setRoomToken(e.target.value)}
+                placeholder="sec_..."
+                className="w-24 bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Preset Selector Tabs */}
+        {/* Preset Selector Cards */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 mb-6">
-          <button
-            type="button"
+          <PresetButton
+            active={preset === "stress"}
             onClick={() => setPreset("stress")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
-              preset === "stress"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
-            }`}
-          >
-            <span className="font-black text-xs uppercase tracking-tight flex items-center gap-1.5">
-              <span>🔥</span> Sustained CPU Stress
-            </span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "stress" ? "text-silver-300" : "text-silver-600"}`}>
-              10-60s 100% CPU lock
-            </span>
-          </button>
-
-          <button
-            type="button"
+            icon={<Flame className="h-4 w-4 text-orange-500" />}
+            title="Sustained Stress"
+            subtitle="10-60s 100% CPU lock"
+          />
+          <PresetButton
+            active={preset === "finance"}
             onClick={() => setPreset("finance")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
-              preset === "finance"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
-            }`}
-          >
-            <span className="font-black text-xs uppercase tracking-tight flex items-center gap-1.5">
-              <span>⚡</span> Financial Risk (VaR)
-            </span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "finance" ? "text-silver-300" : "text-silver-600"}`}>
-              10M+ Monte Carlo paths
-            </span>
-          </button>
-
-          <button
-            type="button"
+            icon={<Zap className="h-4 w-4 text-[#B9F046]" />}
+            title="Financial Risk"
+            subtitle="10M+ Monte Carlo paths"
+          />
+          <PresetButton
+            active={preset === "matmul"}
             onClick={() => setPreset("matmul")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
-              preset === "matmul"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
-            }`}
-          >
-            <span className="font-black text-xs uppercase tracking-tight">Matrix Multiplication</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "matmul" ? "text-silver-300" : "text-silver-600"}`}>
-              NumPy block-partitioned dot
-            </span>
-          </button>
-
-          <button
-            type="button"
+            icon={<Grid className="h-4 w-4 text-emerald-500" />}
+            title="Matrix MatMul"
+            subtitle="NumPy block partitioned"
+          />
+          <PresetButton
+            active={preset === "pi"}
             onClick={() => setPreset("pi")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
-              preset === "pi"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
-            }`}
-          >
-            <span className="font-black text-xs uppercase tracking-tight">Monte Carlo Pi</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "pi" ? "text-silver-300" : "text-silver-600"}`}>
-              Stochastic simulation
-            </span>
-          </button>
-
-          <button
-            type="button"
+            icon={<Calculator className="h-4 w-4 text-blue-500" />}
+            title="Monte Carlo Pi"
+            subtitle="Stochastic simulation"
+          />
+          <PresetButton
+            active={preset === "python"}
             onClick={() => setPreset("python")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
-              preset === "python"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
-            }`}
-          >
-            <span className="font-black text-xs uppercase tracking-tight">Custom Python</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "python" ? "text-silver-300" : "text-silver-600"}`}>
-              Distributed script or payload
-            </span>
-          </button>
-
-          <button
-            type="button"
+            icon={<Terminal className="h-4 w-4 text-neutral-400" />}
+            title="Custom Python"
+            subtitle="Distributed script payload"
+          />
+          <PresetButton
+            active={preset === "wasm"}
             onClick={() => setPreset("wasm")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
-              preset === "wasm"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
-            }`}
-          >
-            <span className="font-black text-xs uppercase tracking-tight">WASM Sandbox</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "wasm" ? "text-silver-300" : "text-silver-600"}`}>
-              Sandboxed Wasmtime kernel
-            </span>
-          </button>
+            icon={<Box className="h-4 w-4 text-purple-400" />}
+            title="WASM Sandbox"
+            subtitle="Sandboxed Wasmtime"
+          />
         </div>
 
         {/* Preset Parameter Controls */}
-        <div className="rounded-md border border-silver-300 bg-white/90 p-5 space-y-4 text-xs shadow-xs">
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-5 text-xs">
           {preset === "stress" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Target Sustained Duration: <span className="font-mono text-black font-black">{stressDuration} Seconds (100% CPU Core Lock)</span>
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Target Sustained Duration
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#B9F046] bg-[#111315] px-2.5 py-0.5 rounded-md border border-neutral-800">
+                    {stressDuration}s (100% Core Lock)
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="10"
@@ -597,21 +578,26 @@ export function JobStudioPanel({
                   step="5"
                   value={stressDuration}
                   onChange={(e) => setStressDuration(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
-                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                <div className="flex justify-between text-[10px] text-[#64748B] font-mono font-semibold pt-1">
                   <span>10s</span>
                   <span>20s</span>
-                  <span>30s (Ideal for Judges)</span>
+                  <span className="text-[#15803D] font-bold">30s (Ideal for Judges)</span>
                   <span>45s</span>
                   <span>60s (Heavy)</span>
                 </div>
               </div>
 
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Cluster Shards: <span className="font-mono text-black font-black">{partitions} partitions</span>
-                </label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Cluster Shards
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#101828] bg-white px-2.5 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {partitions} partitions
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="2"
@@ -619,9 +605,9 @@ export function JobStudioPanel({
                   step="2"
                   value={partitions}
                   onChange={(e) => setPartitions(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
-                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                <div className="flex justify-between text-[10px] text-[#64748B] font-mono font-semibold pt-1">
                   <span>2 shards</span>
                   <span>4 shards</span>
                   <span>8 shards</span>
@@ -632,11 +618,16 @@ export function JobStudioPanel({
           )}
 
           {preset === "finance" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Monte Carlo Paths: <span className="font-mono text-black font-black">{(financePaths / 1_000_000).toFixed(0)} Million Paths</span>
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Monte Carlo Paths
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#B9F046] bg-[#111315] px-2.5 py-0.5 rounded-md border border-neutral-800">
+                    {(financePaths / 1_000_000).toFixed(0)} Million Paths
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="2000000"
@@ -644,9 +635,9 @@ export function JobStudioPanel({
                   step="2000000"
                   value={financePaths}
                   onChange={(e) => setFinancePaths(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
-                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                <div className="flex justify-between text-[10px] text-[#64748B] font-mono font-semibold pt-1">
                   <span>2M (~3s)</span>
                   <span>10M (~12s)</span>
                   <span>20M (~24s)</span>
@@ -654,10 +645,15 @@ export function JobStudioPanel({
                 </div>
               </div>
 
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Cluster Shards: <span className="font-mono text-black font-black">{partitions} partitions</span>
-                </label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Cluster Shards
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#101828] bg-white px-2.5 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {partitions} partitions
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="2"
@@ -665,9 +661,9 @@ export function JobStudioPanel({
                   step="2"
                   value={partitions}
                   onChange={(e) => setPartitions(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
-                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                <div className="flex justify-between text-[10px] text-[#64748B] font-mono font-semibold pt-1">
                   <span>2 shards</span>
                   <span>4 shards</span>
                   <span>8 shards</span>
@@ -678,11 +674,16 @@ export function JobStudioPanel({
           )}
 
           {preset === "matmul" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Matrix Dimension: <span className="font-mono text-black font-black">{matrixDim} × {matrixDim}</span>
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Matrix Dimension
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#101828] bg-white px-2.5 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {matrixDim} × {matrixDim}
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="512"
@@ -690,9 +691,9 @@ export function JobStudioPanel({
                   step="512"
                   value={matrixDim}
                   onChange={(e) => setMatrixDim(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
-                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                <div className="flex justify-between text-[10px] text-[#64748B] font-mono font-semibold pt-1">
                   <span>512</span>
                   <span>2048</span>
                   <span>4096</span>
@@ -700,10 +701,15 @@ export function JobStudioPanel({
                 </div>
               </div>
 
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Partitions Count: <span className="font-mono text-black font-black">{partitions} shards</span>
-                </label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Partitions Count
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#101828] bg-white px-2.5 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {partitions} shards
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="1"
@@ -711,9 +717,9 @@ export function JobStudioPanel({
                   step="1"
                   value={partitions}
                   onChange={(e) => setPartitions(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
-                <div className="flex justify-between text-[10px] text-silver-600 font-mono font-bold mt-1">
+                <div className="flex justify-between text-[10px] text-[#64748B] font-mono font-semibold pt-1">
                   <span>1</span>
                   <span>4</span>
                   <span>8</span>
@@ -724,11 +730,16 @@ export function JobStudioPanel({
           )}
 
           {preset === "pi" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Total Random Samples: <span className="font-mono text-black font-black">{(samplesCount / 1_000_000).toFixed(0)} Million</span>
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Total Random Samples
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#101828] bg-white px-2.5 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {(samplesCount / 1_000_000).toFixed(0)} Million
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="5000000"
@@ -736,14 +747,19 @@ export function JobStudioPanel({
                   step="5000000"
                   value={samplesCount}
                   onChange={(e) => setSamplesCount(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
               </div>
 
-              <div>
-                <label className="block mb-1.5 font-black text-black uppercase tracking-wider text-[11px]">
-                  Worker Partitions: <span className="font-mono text-black font-black">{partitions}</span>
-                </label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                    Worker Partitions
+                  </span>
+                  <span className="font-mono text-xs font-extrabold text-[#101828] bg-white px-2.5 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {partitions} shards
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="2"
@@ -751,7 +767,7 @@ export function JobStudioPanel({
                   step="2"
                   value={partitions}
                   onChange={(e) => setPartitions(Number(e.target.value))}
-                  className="w-full accent-black cursor-pointer"
+                  className="w-full accent-black cursor-pointer h-2 bg-[#E2E8F0] rounded-lg appearance-none"
                 />
               </div>
             </div>
@@ -759,53 +775,60 @@ export function JobStudioPanel({
 
           {preset === "python" && (
             <div className="space-y-3">
-              <label className="block font-black text-black uppercase tracking-wider text-[11px]">Python Execution Snippet:</label>
+              <div className="flex items-center justify-between">
+                <span className="font-extrabold text-[#101828] uppercase tracking-wider text-[11px]">
+                  Python Execution Snippet
+                </span>
+                <span className="text-[11px] font-mono text-[#64748B]">distributed_payload.py</span>
+              </div>
               <textarea
                 value={customCode}
                 onChange={(e) => setCustomCode(e.target.value)}
                 rows={5}
-                className="w-full rounded-md border border-silver-400 bg-neutral-950 p-3 font-mono text-[11px] text-silver-100 focus:border-black focus:outline-none shadow-inner"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-[#111315] p-3.5 font-mono text-xs text-[#E2E8F0] focus:border-black focus:outline-none shadow-inner"
               />
             </div>
           )}
 
           {preset === "wasm" && (
-            <div className="text-silver-700 font-semibold text-xs leading-relaxed">
+            <div className="rounded-lg bg-white p-4 border border-[#E2E8F0] text-[#64748B] font-medium text-xs leading-relaxed">
               Pre-packaged WASI Mandelbrot & linear algebraic benchmark module will execute across sandboxed wasmtime workers.
             </div>
           )}
 
-          {/* Resource Requirements */}
-          <div className="flex flex-wrap items-center gap-4 border-t border-silver-200 pt-3 text-[11px] text-silver-700">
-            <div className="flex items-center gap-2">
-              <span className="font-black text-black uppercase tracking-wider text-[10px]">CPU Core Req:</span>
-              <select
-                value={cpuReq}
-                onChange={(e) => setCpuReq(Number(e.target.value))}
-                className="rounded-md border border-silver-400 bg-white px-2.5 py-1 text-black font-bold shadow-xs"
-              >
-                <option value={1}>1 Core</option>
-                <option value={2}>2 Cores</option>
-                <option value={4}>4 Cores</option>
-                <option value={8}>8 Cores</option>
-              </select>
+          {/* Resource Requirements & Fleet Status Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-4">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#475467]">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-[#101828] uppercase tracking-wider text-[11px]">CPU Req:</span>
+                <select
+                  value={cpuReq}
+                  onChange={(e) => setCpuReq(Number(e.target.value))}
+                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-bold text-[#101828] shadow-xs focus:outline-none cursor-pointer"
+                >
+                  <option value={1}>1 Core</option>
+                  <option value={2}>2 Cores</option>
+                  <option value={4}>4 Cores</option>
+                  <option value={8}>8 Cores</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-[#101828] uppercase tracking-wider text-[11px]">Memory Limit:</span>
+                <select
+                  value={memReqMb}
+                  onChange={(e) => setMemReqMb(Number(e.target.value))}
+                  className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-bold text-[#101828] shadow-xs focus:outline-none cursor-pointer"
+                >
+                  <option value={256}>256 MB</option>
+                  <option value={512}>512 MB</option>
+                  <option value={1024}>1 GB</option>
+                  <option value={2048}>2 GB</option>
+                </select>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="font-black text-black uppercase tracking-wider text-[10px]">Memory Limit:</span>
-              <select
-                value={memReqMb}
-                onChange={(e) => setMemReqMb(Number(e.target.value))}
-                className="rounded-md border border-silver-400 bg-white px-2.5 py-1 text-black font-bold shadow-xs"
-              >
-                <option value={256}>256 MB</option>
-                <option value={512}>512 MB</option>
-                <option value={1024}>1 GB</option>
-                <option value={2048}>2 GB</option>
-              </select>
-            </div>
-
-            <div className="ml-auto text-black font-black flex items-center gap-1.5 font-mono">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold font-mono shadow-2xs">
               <CheckCircle className="h-3.5 w-3.5 text-emerald-600" />
               <span>{workers.filter((w) => w.status !== "offline").length} Nodes Ready</span>
             </div>
@@ -813,40 +836,37 @@ export function JobStudioPanel({
         </div>
 
         {submitError && (
-          <div className="mt-4 flex items-center gap-2 rounded-md border border-rose-300 bg-rose-50 p-3.5 text-xs text-rose-800 font-medium">
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 font-medium">
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             <span>Submission error: {submitError}</span>
           </div>
         )}
 
-        {/* Submit Action */}
-        <div className="mt-5 flex items-center justify-between">
+        {/* Action Button */}
+        <div className="mt-6 flex items-center justify-between">
           <button
             type="button"
             onClick={handleRunJob}
             disabled={isSubmitting}
-            className="group relative flex items-center gap-2 overflow-hidden rounded-md bg-black px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition-all duration-300 hover:bg-neutral-900 active:scale-[0.98] disabled:opacity-50 border border-neutral-800"
+            className="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-xl bg-[#111315] hover:bg-black px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-[#B9F046] shadow-md transition-all active:scale-[0.98] disabled:opacity-50 border border-[#27272A] cursor-pointer"
           >
-            <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:animate-shimmer" />
             {isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin text-silver-300" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#B9F046]" />
             ) : (
-              <Play className="h-4 w-4 fill-white text-white" />
+              <Play className="h-4 w-4 fill-[#B9F046] text-[#B9F046]" />
             )}
-            Run on Mesh Cluster
+            <span>Run on Mesh Cluster</span>
           </button>
 
           {activeJobId && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCancelJob}
-                className="flex items-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 transition shadow-xs"
-              >
-                <StopCircle className="h-3.5 w-3.5" />
-                Cancel Job
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleCancelJob}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-800 hover:bg-rose-100 transition shadow-xs cursor-pointer"
+            >
+              <StopCircle className="h-3.5 w-3.5" />
+              <span>Cancel Job</span>
+            </button>
           )}
         </div>
       </div>
@@ -904,5 +924,48 @@ export function JobStudioPanel({
         </div>
       )}
     </div>
+  );
+}
+
+function PresetButton({
+  active,
+  onClick,
+  icon,
+  title,
+  subtitle,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group relative flex flex-col justify-between rounded-xl p-3.5 text-left transition-all duration-200 border cursor-pointer ${
+        active
+          ? "bg-[#0A0B0D] text-white border-black shadow-md ring-2 ring-[#B9F046]/50"
+          : "bg-white border-[#E2E8F0] text-[#101828] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] shadow-2xs"
+      }`}
+    >
+      <div className="flex items-center justify-between w-full mb-2">
+        <span className={`p-1.5 rounded-lg ${active ? "bg-white/10" : "bg-[#F1F5F9]"}`}>
+          {icon}
+        </span>
+        {active && (
+          <span className="h-2 w-2 rounded-full bg-[#B9F046] animate-pulse" />
+        )}
+      </div>
+      <div>
+        <div className={`font-extrabold text-xs uppercase tracking-tight ${active ? "text-white" : "text-[#101828]"}`}>
+          {title}
+        </div>
+        <div className={`text-[11px] mt-0.5 font-medium leading-tight ${active ? "text-[#94A3B8]" : "text-[#64748B]"}`}>
+          {subtitle}
+        </div>
+      </div>
+    </button>
   );
 }
