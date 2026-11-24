@@ -41,6 +41,8 @@ export interface LiveWorker {
   activeTaskIds: string[];
   completedTasks: number;
   failedTasks: number;
+  ip?: string;
+  heartbeatJitterMs?: number;
   capacity?: {
     maxCpu: number;
     reservedCpu: number;

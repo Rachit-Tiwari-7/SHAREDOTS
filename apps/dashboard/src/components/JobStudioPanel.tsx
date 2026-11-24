@@ -449,24 +449,26 @@ export function JobStudioPanel({
   return (
     <div className="space-y-6">
       {/* Studio Header & Configuration */}
-      <div className="machined-silver-card rounded-lg p-6 shadow-sm border border-silver-300">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-silver-200 pb-4">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-5">
           <div>
-            <h2 className="text-base font-black text-black tracking-tight uppercase flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-black" />
+            <h2 className="text-base font-extrabold text-[#101828] tracking-tight uppercase flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-[#111315] text-[#B9F046]">
+                <Cpu className="h-4 w-4" />
+              </div>
               Distributed Job Studio & Compute Playground
             </h2>
-            <p className="text-xs font-semibold text-silver-700">
+            <p className="text-xs font-medium text-[#64748B] mt-1">
               Dispatch parallel tasks, adjust micro-chunk partitioning, and test work-stealing across your cluster
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-black text-black uppercase tracking-wider text-[11px]">Target Room:</span>
+            <span className="font-extrabold text-[#475467] uppercase tracking-wider text-[11px]">Target Room:</span>
             <select
               value={selectedRoomId}
               onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="rounded-md border border-silver-400 bg-white px-3 py-1.5 text-xs font-bold text-black focus:border-black focus:outline-none shadow-xs"
+              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-bold text-[#101828] focus:border-black focus:outline-none shadow-xs"
             >
               {rooms.map((r) => (
                 <option key={r.roomId} value={r.roomId}>
@@ -474,13 +476,13 @@ export function JobStudioPanel({
                 </option>
               ))}
             </select>
-            <span className="font-black text-black uppercase tracking-wider text-[11px]">Room Secret:</span>
+            <span className="font-extrabold text-[#475467] uppercase tracking-wider text-[11px]">Room Secret:</span>
             <input
               type="text"
               value={roomToken}
               onChange={(e) => setRoomToken(e.target.value)}
               placeholder="sec_..."
-              className="w-28 rounded-md border border-silver-400 bg-white px-2.5 py-1.5 font-mono text-[11px] text-black font-bold focus:border-black focus:outline-none shadow-xs"
+              className="w-28 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono text-xs text-[#101828] font-bold focus:border-black focus:outline-none shadow-xs"
             />
           </div>
         </div>
@@ -524,14 +526,14 @@ export function JobStudioPanel({
           <button
             type="button"
             onClick={() => setPreset("matmul")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
+            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-200 ${
               preset === "matmul"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
+                ? "border-[#111315] bg-[#111315] text-white shadow-md ring-2 ring-[#B9F046]/40"
+                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#101828] hover:shadow-xs"
             }`}
           >
-            <span className="font-black text-xs uppercase tracking-tight">Matrix Multiplication</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "matmul" ? "text-silver-300" : "text-silver-600"}`}>
+            <span className="font-extrabold text-xs uppercase tracking-tight">Matrix Multiplication</span>
+            <span className={`text-[11px] mt-1 font-medium ${preset === "matmul" ? "text-neutral-300" : "text-[#94A3B8]"}`}>
               NumPy block-partitioned dot
             </span>
           </button>
@@ -539,14 +541,14 @@ export function JobStudioPanel({
           <button
             type="button"
             onClick={() => setPreset("pi")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
+            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-200 ${
               preset === "pi"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
+                ? "border-[#111315] bg-[#111315] text-white shadow-md ring-2 ring-[#B9F046]/40"
+                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#101828] hover:shadow-xs"
             }`}
           >
-            <span className="font-black text-xs uppercase tracking-tight">Monte Carlo Pi</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "pi" ? "text-silver-300" : "text-silver-600"}`}>
+            <span className="font-extrabold text-xs uppercase tracking-tight">Monte Carlo Pi</span>
+            <span className={`text-[11px] mt-1 font-medium ${preset === "pi" ? "text-neutral-300" : "text-[#94A3B8]"}`}>
               Stochastic simulation
             </span>
           </button>
@@ -554,14 +556,14 @@ export function JobStudioPanel({
           <button
             type="button"
             onClick={() => setPreset("python")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
+            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-200 ${
               preset === "python"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
+                ? "border-[#111315] bg-[#111315] text-white shadow-md ring-2 ring-[#B9F046]/40"
+                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#101828] hover:shadow-xs"
             }`}
           >
-            <span className="font-black text-xs uppercase tracking-tight">Custom Python</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "python" ? "text-silver-300" : "text-silver-600"}`}>
+            <span className="font-extrabold text-xs uppercase tracking-tight">Custom Python</span>
+            <span className={`text-[11px] mt-1 font-medium ${preset === "python" ? "text-neutral-300" : "text-[#94A3B8]"}`}>
               Distributed script or payload
             </span>
           </button>
@@ -569,21 +571,21 @@ export function JobStudioPanel({
           <button
             type="button"
             onClick={() => setPreset("wasm")}
-            className={`flex flex-col items-start rounded-md border p-3.5 text-left transition-all duration-200 ${
+            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-200 ${
               preset === "wasm"
-                ? "border-black bg-black text-white shadow-md"
-                : "border-silver-300 bg-white/80 text-silver-700 hover:border-silver-400 hover:text-black hover:bg-white"
+                ? "border-[#111315] bg-[#111315] text-white shadow-md ring-2 ring-[#B9F046]/40"
+                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#101828] hover:shadow-xs"
             }`}
           >
-            <span className="font-black text-xs uppercase tracking-tight">WASM Sandbox</span>
-            <span className={`text-[11px] mt-0.5 font-semibold ${preset === "wasm" ? "text-silver-300" : "text-silver-600"}`}>
+            <span className="font-extrabold text-xs uppercase tracking-tight">WASM Sandbox</span>
+            <span className={`text-[11px] mt-1 font-medium ${preset === "wasm" ? "text-neutral-300" : "text-[#94A3B8]"}`}>
               Sandboxed Wasmtime kernel
             </span>
           </button>
         </div>
 
         {/* Preset Parameter Controls */}
-        <div className="rounded-md border border-silver-300 bg-white/90 p-5 space-y-4 text-xs shadow-xs">
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4 text-xs shadow-xs">
           {preset === "stress" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
@@ -676,7 +678,6 @@ export function JobStudioPanel({
               </div>
             </div>
           )}
-
           {preset === "matmul" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
@@ -758,14 +759,51 @@ export function JobStudioPanel({
           )}
 
           {preset === "python" && (
-            <div className="space-y-3">
-              <label className="block font-black text-black uppercase tracking-wider text-[11px]">Python Execution Snippet:</label>
-              <textarea
-                value={customCode}
-                onChange={(e) => setCustomCode(e.target.value)}
-                rows={5}
-                className="w-full rounded-md border border-silver-400 bg-neutral-950 p-3 font-mono text-[11px] text-silver-100 focus:border-black focus:outline-none shadow-inner"
-              />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block font-black text-black uppercase tracking-wider text-[11px]">
+                  Python Execution Snippet:
+                </label>
+                <span className="text-[11px] font-mono text-[#64748B]">
+                  Executes in parallel across connected mesh workers
+                </span>
+              </div>
+
+              {/* Terminal Code Editor Container */}
+              <div className="overflow-hidden rounded-xl border border-neutral-800 bg-[#0A0B0D] shadow-xl">
+                {/* Editor Header Bar */}
+                <div className="flex items-center justify-between border-b border-neutral-800/80 bg-[#111315] px-4 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
+                    <span className="ml-2 font-mono text-xs font-bold text-neutral-300">
+                      distributed_worker_payload.py
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCustomCode(`import sys\nimport time\nimport numpy as np\n\n# Distributed task executing on worker host\nprint(f"Executing task partition on node: {sys.platform}")\n\n# Generate simulated matrix workload\nA = np.random.randn(256, 256).astype(np.float32)\nB = np.random.randn(256, 256).astype(np.float32)\nC = np.dot(A, B)\n\ntime.sleep(0.5)\nprint(f"Partition compute complete. Trace: {np.trace(C):.4f}")\n`)
+                      }
+                      className="rounded bg-neutral-800 px-2 py-1 font-mono text-[10px] font-bold text-neutral-300 hover:bg-neutral-700 hover:text-white transition"
+                    >
+                      Load NumPy Sample
+                    </button>
+                  </div>
+                </div>
+
+                {/* Editor Textarea with ample height */}
+                <textarea
+                  value={customCode}
+                  onChange={(e) => setCustomCode(e.target.value)}
+                  rows={16}
+                  placeholder="# Enter Python code to distribute..."
+                  className="w-full resize-y bg-[#121316] p-4 font-mono text-xs leading-relaxed text-[#E2E8F0] focus:outline-none min-h-[360px] selection:bg-neutral-700 selection:text-white"
+                  spellCheck={false}
+                />
+              </div>
             </div>
           )}
 
@@ -853,11 +891,11 @@ export function JobStudioPanel({
 
       {/* Live Execution Panel */}
       {activeJobId && (
-        <div className="machined-silver-card rounded-lg p-6 space-y-4 shadow-sm border border-silver-300">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-silver-200 pb-3">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-sm text-black uppercase tracking-tight">
+                <span className="font-extrabold text-sm text-[#101828] uppercase tracking-tight">
                   {jobDetail?.name || "Active Job"}
                 </span>
                 <span
@@ -866,35 +904,35 @@ export function JobStudioPanel({
                       ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
                       : jobDetail?.status === "failed"
                         ? "bg-rose-100 text-rose-900 border border-rose-300"
-                        : "bg-black text-white border border-silver-400 animate-pulse"
+                        : "bg-[#111315] text-[#B9F046] border border-[#27272A] animate-pulse"
                   }`}
                 >
                   {jobDetail?.status?.toUpperCase() || "RUNNING"}
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-silver-700 font-bold mt-0.5">
+              <div className="font-mono text-[11px] text-[#64748B] font-bold mt-0.5">
                 Job ID: {activeJobId}
               </div>
             </div>
 
             <div className="flex items-center gap-4 text-xs font-mono">
-              <span className="text-silver-700 font-semibold">
+              <span className="text-[#64748B] font-semibold">
                 Tasks:{" "}
-                <strong className="text-black font-black">
+                <strong className="text-[#101828] font-extrabold">
                   {jobDetail?.progress?.completedTasks ?? 0} / {jobDetail?.progress?.totalTasks ?? partitions}
                 </strong>
               </span>
-              <span className="text-silver-700 font-semibold">
+              <span className="text-[#64748B] font-semibold">
                 Progress:{" "}
-                <strong className="text-black font-black">{jobDetail?.progress?.percent ?? 0}%</strong>
+                <strong className="text-[#101828] font-extrabold">{jobDetail?.progress?.percent ?? 0}%</strong>
               </span>
             </div>
           </div>
 
           {/* Progress bar */}
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-silver-200 border border-silver-400/80">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
             <div
-              className="h-full bg-black transition-all duration-500 rounded-full"
+              className="h-full bg-[#111315] transition-all duration-500 rounded-full"
               style={{ width: `${jobDetail?.progress?.percent ?? 10}%` }}
             />
           </div>

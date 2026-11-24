@@ -1,0 +1,86 @@
+.mesh-inspector {
+  z-index: 16;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  user-select: text;
+}
+.mesh-inspector > * { flex-shrink: 0; }
+.mesh-inspector > .xDyCiW_tag { padding-right: 32px; }
+.mesh-inspector h2 { padding-right: 24px; }
+.mesh-inspector h2:focus { outline: none; }
+.mesh-inspector .xDyCiW_row { align-items: center; }
+.mesh-inspector .xDyCiW_row span,
+.mesh-inspector h2,
+.mesh-task-sheet h2,
+.mesh-dialog .NjK3Oq_item span { overflow-wrap: anywhere; }
+.mesh-dismiss {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  min-width: 30px;
+  border-radius: 6px;
+  color: var(--dim);
+  background: transparent;
+}
+.mesh-inspector > .mesh-dismiss { position: absolute; right: 18px; top: 1px; }
+.mesh-dismiss:hover { background: var(--raise); color: var(--ink); }
+.mesh-facts {
+  display: grid;
+  margin: 12px 0 0;
+  font-size: .8rem;
+  line-height: 1.45;
+}
+.mesh-facts > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 1.7fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.mesh-facts dt,
+.mesh-page-controls { color: var(--dim); }
+.mesh-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.mesh-page-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: .73rem; }
+.mesh-page-controls button { background: var(--raise); color: var(--ink); border-radius: 5px; padding: 5px 8px; }
+.mesh-page-controls button:disabled { opacity: .45; }
+.mesh-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 11vh 20px 20px;
+  margin: 0;
+  border: none;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  user-select: text;
+}
+.mesh-dialog[open] { display: flex; align-items: flex-start; justify-content: center; }
+.mesh-dialog::backdrop { background: rgba(6, 8, 11, .82); }
+.mesh-dialog .NjK3Oq_box { max-height: min(72vh, 680px); }
+.mesh-dialog .NjK3Oq_list { min-height: 0; }
+.mesh-dialog .NjK3Oq_item { cursor: pointer; }
+.mesh-dialog .NjK3Oq_item span { align-items: center; }
+.mesh-dialog .NjK3Oq_item i { white-space: nowrap; }
+.mesh-dialog .NjK3Oq_none { padding: 10px 8px 18px; }
+.mesh-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 20px; }
+.mesh-sheet-body { padding: 20px 24px 28px; overflow-y: auto; }
+.mesh-task-sheet h2 { margin: 0 0 8px; font-size: 1.55rem; line-height: 1.15; font-weight: 450; }
+.mesh-task-sheet h3 { color: var(--dim); margin: 24px 0 6px; font-size: .8rem; font-weight: 500; }
+.mesh-task-sheet .mesh-facts { margin-top: 6px; }
+.mesh-error { overflow-wrap: anywhere; color: var(--red); font-size: .875rem; }
+.mesh-inspector button:focus-visible,
+.mesh-dialog button:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; }
+@media (max-width: 900px) {
+  .mesh-inspector > .mesh-dismiss { top: 8px; right: 10px; }
+}
+@media (max-width: 700px) {
+  .mesh-dialog { padding: 12px; }
+  .mesh-dialog .NjK3Oq_box { max-height: calc(100dvh - 24px); }
+  .mesh-dialog .NjK3Oq_bar input { font-size: .9375rem; }
+  .mesh-sheet-body { padding: 16px; }
+}
