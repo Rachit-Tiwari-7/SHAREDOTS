@@ -46,9 +46,16 @@ export function resolveDaemonBinary(): string {
   const isWin = process.platform === "win32";
   const exe = isWin ? "sharedots-daemon.exe" : "sharedots-daemon";
 
-  // Check known repo locations
+  // Check known repo and package locations
   const cwd = process.cwd();
+  const home = getSharedotsHome();
   const candidates = [
+    path.join(__dirname, "..", "bin", exe),
+    path.join(__dirname, "bin", exe),
+    path.join(home, "bin", exe),
+    path.resolve(__dirname, "../../../packages/cli/bin", exe),
+    path.resolve(__dirname, "../../packages/cli/bin", exe),
+    path.join(cwd, "packages", "cli", "bin", exe),
     path.join(cwd, "target", "release", exe),
     path.join(cwd, "target", "debug", exe),
     path.join(cwd, "..", "target", "release", exe),
@@ -62,6 +69,21 @@ export function resolveDaemonBinary(): string {
   }
 
   return exe; // PATH fallback
+}
+
+export function resolveNodeWorkerScript(): string | null {
+  const candidates = [
+    path.resolve(__dirname, "../../../packages/cli/dist/node-worker.js"),
+    path.resolve(__dirname, "../../packages/cli/dist/node-worker.js"),
+    path.resolve(__dirname, "../../../packages/cli/src/node-worker.ts"),
+    path.resolve(__dirname, "../../packages/cli/src/node-worker.ts"),
+    path.join(process.cwd(), "packages", "cli", "dist", "node-worker.js"),
+    path.join(process.cwd(), "packages", "cli", "src", "node-worker.ts"),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return path.resolve(c);
+  }
+  return null;
 }
 
 export function buildDaemonArgs(opts: DaemonLaunchOptions): string[] {
@@ -217,9 +239,19 @@ export class DaemonSupervisor {
     this.lastError = null;
     this.notifyStatus();
 
-    const bin = resolveDaemonBinary();
+    let bin = resolveDaemonBinary();
+    let args = buildDaemonArgs(options);
+
+    if (!existsSync(bin)) {
+      const nodeWorker = resolveNodeWorkerScript();
+      if (nodeWorker) {
+        this.emitLog(`[supervisor] Native daemon binary not found, launching embedded Node worker: ${nodeWorker}`);
+        bin = process.execPath;
+        args = [nodeWorker, ...args];
+      }
+    }
+
     this.binaryPath = bin;
-    const args = buildDaemonArgs(options);
 
     try {
       this.emitLog(`[supervisor] Spawning daemon binary: ${bin}`);

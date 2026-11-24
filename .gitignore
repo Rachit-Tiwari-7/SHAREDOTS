@@ -14,6 +14,8 @@ tsconfig.tsbuildinfo
 
 # Rust / Cargo
 target/
+packages/cli/bin/*
+!packages/cli/bin/.gitkeep
 **/*.rs.bk
 Cargo.lock.undo
 
