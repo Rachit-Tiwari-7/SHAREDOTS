@@ -5,7 +5,6 @@ import {
   Box,
   Calculator,
   Check,
-  CheckCircle,
   Copy,
   Cpu,
   Flame,
@@ -512,7 +511,8 @@ export function JobStudioPanel({
     <div className="space-y-5">
       {/* Studio Header & Configuration */}
       <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
-        <div className="mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-4">
+        {/* Top Title + Compact Room / Secret Pill */}
+        <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111315] text-[#B9F046]">
               <Cpu className="h-4 w-4" />
@@ -522,12 +522,11 @@ export function JobStudioPanel({
                 Distributed Job Studio
               </h2>
               <p className="text-xs text-[#64748B]">
-                Dispatch parallel workloads, tune micro-chunk partitioning, and inspect work-stealing
+                Parallel workload dispatch &amp; work-stealing across mesh nodes
               </p>
             </div>
           </div>
 
-          {/* Unified Room & Secret Bar */}
           <div className="inline-flex shrink-0 items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] text-xs self-start lg:self-auto">
             <label className="flex items-center gap-2 px-3 py-1.5 cursor-pointer">
               <Globe className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
@@ -559,280 +558,167 @@ export function JobStudioPanel({
           </div>
         </div>
 
-        {/* Preset Selector Grid (Clean 3x2 horizontal cards — zero awkward wrapping) */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 mb-5">
-          <PresetButton
-            active={preset === "stress"}
-            onClick={() => setPreset("stress")}
-            icon={<Flame className="h-4 w-4" />}
-            title="Sustained CPU Stress"
-            subtitle="10–60s multi-core 100% load test"
-          />
-          <PresetButton
-            active={preset === "finance"}
-            onClick={() => setPreset("finance")}
-            icon={<Zap className="h-4 w-4" />}
-            title="Financial Risk (VaR)"
-            subtitle="10M+ Monte Carlo pricing paths"
-          />
-          <PresetButton
-            active={preset === "matmul"}
-            onClick={() => setPreset("matmul")}
-            icon={<Grid className="h-4 w-4" />}
-            title="Matrix Multiplication"
-            subtitle="NumPy block-partitioned dot product"
-          />
-          <PresetButton
-            active={preset === "pi"}
-            onClick={() => setPreset("pi")}
-            icon={<Calculator className="h-4 w-4" />}
-            title="Monte Carlo Pi"
-            subtitle="Stochastic distributed estimation"
-          />
-          <PresetButton
-            active={preset === "python"}
-            onClick={() => setPreset("python")}
-            icon={<Terminal className="h-4 w-4" />}
-            title="Custom Python"
-            subtitle="Write & distribute custom scripts"
-          />
-          <PresetButton
-            active={preset === "wasm"}
-            onClick={() => setPreset("wasm")}
-            icon={<Box className="h-4 w-4" />}
-            title="WASM Sandbox"
-            subtitle="Isolated Wasmtime micro-kernel"
-          />
+        {/* Clean Pro Underlined Workload Tab Bar (Matches NodeOnboardingModal) */}
+        <div className="mb-5 flex flex-wrap items-center gap-1 border-b border-[#E2E8F0]">
+          {(
+            [
+              { id: "stress", label: "Sustained Stress", icon: Flame },
+              { id: "finance", label: "Financial Risk", icon: Zap },
+              { id: "matmul", label: "Matrix MatMul", icon: Grid },
+              { id: "pi", label: "Monte Carlo Pi", icon: Calculator },
+              { id: "python", label: "Custom Python", icon: Terminal },
+              { id: "wasm", label: "WASM Sandbox", icon: Box },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const isActive = preset === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPreset(tab.id)}
+                className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+                  isActive ? "text-[#153026]" : "text-[#64748B] hover:text-[#101828]"
+                }`}
+              >
+                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-[#153026]" : "text-[#94A3B8]"}`} />
+                <span>{tab.label}</span>
+                {isActive && (
+                  <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[#153026] rounded-full" />
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Workspace Configuration Area */}
-        {preset === "python" ? (
-          <MacPythonEditor code={customCode} onChange={setCustomCode} />
-        ) : (
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 text-xs">
-            {preset === "stress" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Sustained Duration
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#B9F046] bg-[#111315] px-2 py-0.5 rounded-md">
-                      {stressDuration}s · 100% Load
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="10"
-                    max="60"
-                    step="5"
-                    value={stressDuration}
-                    onChange={(e) => setStressDuration(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] font-mono">
-                    <span>10s</span>
-                    <span>20s</span>
-                    <span className="text-[#153026] font-bold">30s (Recommended)</span>
-                    <span>45s</span>
-                    <span>60s</span>
-                  </div>
-                </div>
+        <div className="space-y-5">
+          {preset === "python" && (
+            <MacPythonEditor code={customCode} onChange={setCustomCode} />
+          )}
 
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Cluster Shards
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#101828] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                      {partitions} partitions
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="2"
-                    max="16"
-                    step="2"
-                    value={partitions}
-                    onChange={(e) => setPartitions(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] font-mono">
-                    <span>2 shards</span>
-                    <span>4 shards</span>
-                    <span>8 shards</span>
-                    <span>16 shards</span>
-                  </div>
-                </div>
-              </div>
+          {preset === "wasm" && (
+            <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3.5 text-xs text-[#475467]">
+              <Box className="h-4 w-4 text-[#153026] shrink-0" />
+              <span>
+                Pre-packaged WASI Mandelbrot &amp; linear algebraic benchmark module executing across sandboxed Wasmtime workers.
+              </span>
+            </div>
+          )}
+
+          {/* Clean Aligned 2-Column Adjustment Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-5">
+            {preset === "stress" && (
+              <SegmentedControl
+                label="Sustained Duration"
+                hint="100% core lock"
+                value={stressDuration}
+                onChange={setStressDuration}
+                options={[
+                  { value: 10, label: "10s" },
+                  { value: 20, label: "20s" },
+                  { value: 30, label: "30s", tag: "Rec" },
+                  { value: 45, label: "45s" },
+                  { value: 60, label: "60s" },
+                ]}
+              />
             )}
 
             {preset === "finance" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Monte Carlo Paths
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#B9F046] bg-[#111315] px-2 py-0.5 rounded-md">
-                      {(financePaths / 1_000_000).toFixed(0)}M Paths
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="2000000"
-                    max="40000000"
-                    step="2000000"
-                    value={financePaths}
-                    onChange={(e) => setFinancePaths(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] font-mono">
-                    <span>2M (~3s)</span>
-                    <span>10M (~12s)</span>
-                    <span>20M (~24s)</span>
-                    <span>40M (~48s)</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Cluster Shards
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#101828] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                      {partitions} partitions
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="2"
-                    max="16"
-                    step="2"
-                    value={partitions}
-                    onChange={(e) => setPartitions(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] font-mono">
-                    <span>2 shards</span>
-                    <span>4 shards</span>
-                    <span>8 shards</span>
-                    <span>16 shards</span>
-                  </div>
-                </div>
-              </div>
+              <SegmentedControl
+                label="Monte Carlo Paths"
+                hint="VaR simulation scale"
+                value={financePaths}
+                onChange={setFinancePaths}
+                options={[
+                  { value: 2_000_000, label: "2M" },
+                  { value: 10_000_000, label: "10M", tag: "Rec" },
+                  { value: 20_000_000, label: "20M" },
+                  { value: 40_000_000, label: "40M" },
+                ]}
+              />
             )}
 
             {preset === "matmul" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Matrix Dimension
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#101828] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                      {matrixDim} × {matrixDim}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="512"
-                    max="8192"
-                    step="512"
-                    value={matrixDim}
-                    onChange={(e) => setMatrixDim(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] font-mono">
-                    <span>512</span>
-                    <span>2048</span>
-                    <span>4096</span>
-                    <span>8192</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Partitions Count
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#101828] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                      {partitions} shards
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="16"
-                    step="1"
-                    value={partitions}
-                    onChange={(e) => setPartitions(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] font-mono">
-                    <span>1</span>
-                    <span>4</span>
-                    <span>8</span>
-                    <span>16</span>
-                  </div>
-                </div>
-              </div>
+              <SegmentedControl
+                label="Matrix Dimension"
+                hint="Square float32"
+                value={matrixDim}
+                onChange={setMatrixDim}
+                options={[
+                  { value: 512, label: "512" },
+                  { value: 1024, label: "1024" },
+                  { value: 2048, label: "2048", tag: "Rec" },
+                  { value: 4096, label: "4096" },
+                  { value: 8192, label: "8192" },
+                ]}
+              />
             )}
 
             {preset === "pi" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Total Random Samples
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#101828] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                      {(samplesCount / 1_000_000).toFixed(0)}M Samples
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5000000"
-                    max="100000000"
-                    step="5000000"
-                    value={samplesCount}
-                    onChange={(e) => setSamplesCount(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#101828] text-xs">
-                      Worker Partitions
-                    </span>
-                    <span className="font-mono text-xs font-bold text-[#101828] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
-                      {partitions} shards
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="2"
-                    max="16"
-                    step="2"
-                    value={partitions}
-                    onChange={(e) => setPartitions(Number(e.target.value))}
-                    className="w-full accent-[#153026] cursor-pointer h-1.5 bg-[#E2E8F0] rounded-lg"
-                  />
-                </div>
-              </div>
+              <SegmentedControl
+                label="Random Samples"
+                hint="Stochastic trials"
+                value={samplesCount}
+                onChange={setSamplesCount}
+                options={[
+                  { value: 5_000_000, label: "5M" },
+                  { value: 20_000_000, label: "20M", tag: "Rec" },
+                  { value: 50_000_000, label: "50M" },
+                  { value: 100_000_000, label: "100M" },
+                ]}
+              />
             )}
 
-            {preset === "wasm" && (
-              <div className="flex items-center gap-3 text-[#475467] font-medium text-xs">
-                <Box className="h-4 w-4 text-[#153026] shrink-0" />
-                <span>
-                  Pre-packaged WASI Mandelbrot &amp; linear algebraic benchmark module will execute across sandboxed Wasmtime workers.
-                </span>
-              </div>
-            )}
+            <SegmentedControl
+              label="Cluster Shards"
+              hint="Work-stealing partitions"
+              value={partitions}
+              onChange={setPartitions}
+              options={
+                preset === "matmul"
+                  ? [
+                      { value: 1, label: "1" },
+                      { value: 4, label: "4" },
+                      { value: 8, label: "8" },
+                      { value: 16, label: "16" },
+                    ]
+                  : [
+                      { value: 2, label: "2" },
+                      { value: 4, label: "4" },
+                      { value: 8, label: "8" },
+                      { value: 16, label: "16" },
+                    ]
+              }
+            />
+
+            <SegmentedControl
+              label="CPU Core Request"
+              hint="Per-worker reservation"
+              value={cpuReq}
+              onChange={setCpuReq}
+              options={[
+                { value: 1, label: "1 Core" },
+                { value: 2, label: "2 Cores" },
+                { value: 4, label: "4 Cores" },
+                { value: 8, label: "8 Cores" },
+              ]}
+            />
+
+            <SegmentedControl
+              label="Memory Limit"
+              hint="Container / process cap"
+              value={memReqMb}
+              onChange={setMemReqMb}
+              options={[
+                { value: 256, label: "256 MB" },
+                { value: 512, label: "512 MB" },
+                { value: 1024, label: "1 GB" },
+                { value: 2048, label: "2 GB" },
+              ]}
+            />
           </div>
-        )}
+        </div>
 
         {submitError && (
           <div className="mt-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 font-medium">
@@ -841,43 +727,22 @@ export function JobStudioPanel({
           </div>
         )}
 
-        {/* Unified Bottom Execution & Resource Bar */}
+        {/* Flush Action Bar */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#F1F5F9] pt-4">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <div className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0]">
-              <label className="flex items-center gap-2 px-3 py-1.5">
-                <span className="text-[11px] font-semibold text-[#64748B]">CPU</span>
-                <select
-                  value={cpuReq}
-                  onChange={(e) => setCpuReq(Number(e.target.value))}
-                  className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
-                >
-                  <option value={1}>1 Core</option>
-                  <option value={2}>2 Cores</option>
-                  <option value={4}>4 Cores</option>
-                  <option value={8}>8 Cores</option>
-                </select>
-              </label>
-
-              <label className="flex items-center gap-2 px-3 py-1.5">
-                <span className="text-[11px] font-semibold text-[#64748B]">RAM</span>
-                <select
-                  value={memReqMb}
-                  onChange={(e) => setMemReqMb(Number(e.target.value))}
-                  className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
-                >
-                  <option value={256}>256 MB</option>
-                  <option value={512}>512 MB</option>
-                  <option value={1024}>1 GB</option>
-                  <option value={2048}>2 GB</option>
-                </select>
-              </label>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#153026]/5 text-[#153026] border border-[#153026]/15 text-xs font-semibold font-mono">
-              <CheckCircle className="h-3.5 w-3.5 text-emerald-600" />
-              <span>{workers.filter((w) => w.status !== "offline").length} Nodes Ready</span>
-            </div>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                workers.filter((w) => w.status !== "offline").length > 0
+                  ? "bg-emerald-500 animate-pulse"
+                  : "bg-[#94A3B8]"
+              }`}
+            />
+            <span className="text-[#475467]">
+              Fleet Readiness:{" "}
+              <strong className="text-[#101828]">
+                {workers.filter((w) => w.status !== "offline").length} nodes ready
+              </strong>
+            </span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -965,45 +830,60 @@ export function JobStudioPanel({
   );
 }
 
-function PresetButton({
-  active,
-  onClick,
-  icon,
-  title,
-  subtitle,
+/** Clean segmented pill selector replacing misaligned native range inputs. */
+function SegmentedControl<T extends number>({
+  label,
+  hint,
+  value,
+  onChange,
+  options,
 }: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
+  label: string;
+  hint: string;
+  value: T;
+  onChange: (next: T) => void;
+  options: Array<{ value: T; label: string; tag?: string }>;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors cursor-pointer ${
-        active
-          ? "bg-[#111315] text-white border-[#111315] shadow-xs"
-          : "bg-white border-[#E2E8F0] text-[#101828] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
-      }`}
-    >
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-bold text-[#101828]">{label}</span>
+        <span className="font-mono text-[11px] text-[#64748B]">{hint}</span>
+      </div>
       <div
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-          active ? "bg-[#153026] text-[#B9F046]" : "bg-[#F1F5F9] text-[#475467]"
-        }`}
+        className="grid gap-1 rounded-lg border border-[#E2E8F0] bg-white p-1"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
-        {icon}
+        {options.map((opt) => {
+          const isActive = opt.value === value;
+          return (
+            <button
+              key={String(opt.value)}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              className={`flex items-center justify-center gap-1 rounded-md py-1.5 px-2 font-mono text-xs font-bold transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-[#111315] text-[#B9F046] shadow-2xs"
+                  : "text-[#475467] hover:bg-[#F1F5F9] hover:text-[#101828]"
+              }`}
+            >
+              <span>{opt.label}</span>
+              {opt.tag && (
+                <span
+                  className={`text-[9px] uppercase tracking-wider px-1 rounded ${
+                    isActive
+                      ? "bg-[#153026] text-[#B9F046]"
+                      : "bg-[#F1F5F9] text-[#64748B]"
+                  }`}
+                >
+                  {opt.tag}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
-      <div className="min-w-0 flex-1">
-        <div className={`truncate text-xs font-bold tracking-tight ${active ? "text-white" : "text-[#101828]"}`}>
-          {title}
-        </div>
-        <div className={`truncate text-[11px] ${active ? "text-[#9CA3AF]" : "text-[#64748B]"}`}>
-          {subtitle}
-        </div>
-      </div>
-    </button>
+    </div>
   );
 }
 
