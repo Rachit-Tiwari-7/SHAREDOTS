@@ -29,8 +29,21 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export { parseFlags } from "./parser.js";
 import { parseFlags } from "./parser.js";
 
+const CLI_VERSION = "0.1.4";
+
+function getCliVersion(): string {
+  try {
+    const pkgPath = resolve(__dirname, "../package.json");
+    if (existsSync(pkgPath)) {
+      const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+      if (pkg.version) return pkg.version;
+    }
+  } catch {}
+  return CLI_VERSION;
+}
+
 function printHelp(): void {
-  console.log(`Sharedots CLI v0.1.0 — Universal Distributed Compute Network
+  console.log(`Sharedots CLI v${getCliVersion()} — Universal Distributed Compute Network
 
 Usage:
   sharedots up [--join CODE] [--cluster] [--contributor] [--yes]
@@ -53,6 +66,11 @@ Usage:
 async function main(): Promise<void> {
   const { positional, flags } = parseFlags(process.argv.slice(2));
   const [group, sub, ...rest] = positional;
+
+  if (flags.version || flags.v || group === "version") {
+    console.log(`@sharedots/cli v${getCliVersion()}`);
+    return;
+  }
 
   if (!group || flags.help || group === "help") {
     printHelp();
