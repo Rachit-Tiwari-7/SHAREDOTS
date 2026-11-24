@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Copy, Download, Monitor, Server, Terminal, X } from "lucide-react";
+import { Check, Copy, Download, Monitor, QrCode, Server, Terminal, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { encodeInviteCode } from "@sharedots/protocol/invite";
 import type { LiveWorker, RoomSummary } from "@/lib/types";
 
@@ -15,7 +16,7 @@ interface Props {
   initialCoordinator?: string;
 }
 
-type OSTab = "windows" | "linux" | "code";
+type OSTab = "windows" | "linux" | "qr" | "code";
 
 export function NodeOnboardingModal({
   isOpen,
@@ -32,6 +33,7 @@ export function NodeOnboardingModal({
   const [copiedScript, setCopiedScript] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [origin, setOrigin] = useState<string>("http://localhost:3000");
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -53,10 +55,25 @@ export function NodeOnboardingModal({
     }
   }, [initialToken]);
 
-  if (!isOpen) return null;
-
   const currentRoom = selectedRoomId || (rooms[0]?.roomId ?? "default-room");
   const coordinatorUrl = initialCoordinator || (origin.includes("localhost") || origin.includes("127.0.0.1") ? "https://sharedots.onrender.com" : origin);
+
+  // Generate high-resolution QR code
+  useEffect(() => {
+    const targetUrl = `${origin}/?room=${encodeURIComponent(currentRoom)}&token=${encodeURIComponent(roomToken)}&coordinator=${encodeURIComponent(coordinatorUrl)}`;
+    QRCode.toDataURL(targetUrl, {
+      margin: 2,
+      scale: 8,
+      color: {
+        dark: "#000000",
+        light: "#FFFFFF",
+      },
+    })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(""));
+  }, [currentRoom, roomToken, coordinatorUrl, origin]);
+
+  if (!isOpen) return null;
 
   // Compute invite code
   let inviteCode = "";
@@ -145,47 +162,59 @@ export function NodeOnboardingModal({
           </div>
 
           {/* OS Selector Tabs */}
-          <div className="flex rounded-lg border border-silver-300 bg-silver-200/70 p-1 gap-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-lg border border-silver-300 bg-silver-200/70 p-1 gap-1">
             <button
               type="button"
               onClick={() => setOsTab("windows")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
+              className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[11px] font-black uppercase tracking-wider transition-all duration-200 ${
                 osTab === "windows"
                   ? "bg-black text-white shadow-sm"
                   : "text-silver-700 hover:text-black hover:bg-white/50"
               }`}
             >
-              <Monitor className="h-4 w-4" />
-              Windows (PowerShell)
+              <Monitor className="h-3.5 w-3.5" />
+              Windows
             </button>
             <button
               type="button"
               onClick={() => setOsTab("linux")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
+              className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[11px] font-black uppercase tracking-wider transition-all duration-200 ${
                 osTab === "linux"
                   ? "bg-black text-white shadow-sm"
                   : "text-silver-700 hover:text-black hover:bg-white/50"
               }`}
             >
-              <Terminal className="h-4 w-4" />
-              Linux & macOS (Bash)
+              <Terminal className="h-3.5 w-3.5" />
+              Linux / Mac
+            </button>
+            <button
+              type="button"
+              onClick={() => setOsTab("qr")}
+              className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[11px] font-black uppercase tracking-wider transition-all duration-200 ${
+                osTab === "qr"
+                  ? "bg-black text-white shadow-sm"
+                  : "text-silver-700 hover:text-black hover:bg-white/50"
+              }`}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              Scan QR
             </button>
             <button
               type="button"
               onClick={() => setOsTab("code")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-xs font-black uppercase tracking-wider transition-all duration-200 ${
+              className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[11px] font-black uppercase tracking-wider transition-all duration-200 ${
                 osTab === "code"
                   ? "bg-black text-white shadow-sm"
                   : "text-silver-700 hover:text-black hover:bg-white/50"
               }`}
             >
-              <Download className="h-4 w-4" />
-              Invite Code & App
+              <Download className="h-3.5 w-3.5" />
+              Invite / App
             </button>
           </div>
 
           {/* Tab Content */}
-          {osTab !== "code" ? (
+          {osTab === "windows" || osTab === "linux" ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-black">
@@ -213,6 +242,61 @@ export function NodeOnboardingModal({
                     </>
                   )}
                 </button>
+              </div>
+            </div>
+          ) : osTab === "qr" ? (
+            <div className="flex flex-col sm:flex-row items-center gap-5 rounded-lg border border-silver-300 bg-white/90 p-4 shadow-xs">
+              <div className="flex flex-col items-center justify-center p-2 rounded-lg border border-silver-400 bg-white shadow-sm">
+                {qrDataUrl ? (
+                  <img src={qrDataUrl} alt="Room QR Code" className="h-44 w-44 rounded object-contain" />
+                ) : (
+                  <div className="h-44 w-44 flex items-center justify-center text-xs font-mono text-silver-500">
+                    Generating QR...
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 space-y-2.5 text-xs">
+                <div>
+                  <h3 className="font-black text-black uppercase tracking-wider text-xs">
+                    Scan with Phone / Mobile Worker
+                  </h3>
+                  <p className="text-[11px] text-silver-700 font-medium leading-relaxed mt-0.5">
+                    Scan with your camera or QR reader to instantly open this compute room, inspect live tasks, and pair remote nodes.
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="font-black text-black uppercase tracking-wider text-[10px]">Direct Web Join Link:</span>
+                  <div className="relative rounded-md border border-neutral-800 bg-neutral-950 p-2 font-mono text-[11px] text-emerald-400 shadow-inner">
+                    <div className="break-all pr-14 leading-relaxed">{`${origin}/?room=${currentRoom}&token=${roomToken}`}</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(`${origin}/?room=${currentRoom}&token=${roomToken}`);
+                        setCopiedScript(true);
+                        setTimeout(() => setCopiedScript(false), 2000);
+                      }}
+                      className="absolute right-2 top-2 flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-black transition"
+                    >
+                      {copiedScript ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                      {copiedScript ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+
+                {qrDataUrl && (
+                  <div className="pt-0.5">
+                    <a
+                      href={qrDataUrl}
+                      download={`sharedots-room-${currentRoom}-qr.png`}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-black px-3 py-1.5 text-xs font-bold text-white hover:bg-neutral-900 transition border border-neutral-800 shadow-sm"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Save QR Image (PNG)
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
