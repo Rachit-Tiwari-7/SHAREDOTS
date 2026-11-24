@@ -1,6 +1,8 @@
 const BOOLEAN_FLAGS = new Set([
   "help",
   "h",
+  "version",
+  "v",
   "yes",
   "y",
   "cluster",
