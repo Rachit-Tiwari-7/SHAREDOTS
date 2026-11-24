@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Globe, Home, Plus, Settings, Sparkles, Terminal } from "lucide-react";
+import { Globe, Home, Plus, Settings, Sparkles, Terminal, User } from "lucide-react";
 
 export type TopSubTab = "overview" | "processes" | "firewall" | "jobs" | "benchmarks" | "logs";
 
@@ -143,6 +143,14 @@ export function DashboardTopNav({
         >
           <Home className="h-3.5 w-3.5 text-[#475467]" />
           <span>Home</span>
+        </Link>
+        <Link
+          href="/home"
+          className="flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F2F4F7] transition-all"
+          title="Manage Account, MFA & Sessions"
+        >
+          <User className="h-3.5 w-3.5 text-[#475467]" />
+          <span>Account</span>
         </Link>
         <button
           type="button"
