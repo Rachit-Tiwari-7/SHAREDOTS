@@ -29,7 +29,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export { parseFlags } from "./parser.js";
 import { parseFlags } from "./parser.js";
 
-const CLI_VERSION = "0.1.7";
+const CLI_VERSION = "0.1.8";
 
 function getCliVersion(): string {
   try {

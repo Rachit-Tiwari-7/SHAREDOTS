@@ -15,7 +15,7 @@ describe("TUI Web Dashboard Bridge", () => {
     expect(localUrl).toContain("token=sec-tui-123");
     expect(localUrl).toContain("coordinator=https%3A%2F%2Fsharedots.onrender.com");
 
-    expect(hostedUrl).toContain("https://sharedots.onrender.com/?");
+    expect(hostedUrl).toContain("https://sharedots.vercel.app/?");
     expect(hostedUrl).toContain("room=room-tui-sync");
   });
 
@@ -28,7 +28,7 @@ describe("TUI Web Dashboard Bridge", () => {
       openBrowser: false,
     });
 
-    expect(targetUrl).toContain("https://sharedots.onrender.com/?");
+    expect(targetUrl).toContain("https://sharedots.vercel.app/?");
     expect(targetUrl).toContain("room=room-offline-test");
   });
 });
