@@ -3655,7 +3655,7 @@ html[data-nav-variant="enhanced"] .mobile-nav{display:none;}
 
 html{font-size:16px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
 
-body{font-family:var(--font-sans);background-color:var(--bg-primary);color:var(--text-primary);line-height:var(--line-height-normal);letter-spacing:0;}
+body.homepage-v3{font-family:var(--font-sans);background-color:var(--bg-primary);color:var(--text-primary);line-height:var(--line-height-normal);letter-spacing:0;}
 
 html.js-reveal .reveal:not(.is-visible){opacity:0;transform:translateY(40px);}
 
