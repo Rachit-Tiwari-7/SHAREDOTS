@@ -61,10 +61,12 @@ export function resolveDaemonBinary(): string | null {
   }
   const exe = process.platform === "win32" ? "sharedots-daemon.exe" : "sharedots-daemon";
   const repoRoot = resolve(__dirname, "../../..");
+  const appDataNpm = process.env.APPDATA ? join(process.env.APPDATA, "npm", exe) : null;
   const candidates = [
     join(__dirname, "..", "bin", exe),
     join(__dirname, "bin", exe),
     join(getHomeDir(), "bin", exe),
+    ...(appDataNpm ? [appDataNpm] : []),
     join(repoRoot, "target", "release", exe),
     join(repoRoot, "target", "debug", exe),
     join(process.cwd(), "target", "release", exe),

@@ -33,17 +33,19 @@ export const DaemonTunerView: React.FC = () => {
   const { roomId, roomToken, coordinatorUrl } = useCluster();
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
-  const getEffectiveRoomConfig = () => ({
-    coordinator: coordinatorUrl || "https://sharedots.onrender.com",
-    roomId: roomId || "room-mesh-alpha",
-    token: roomToken || "token-secret-alpha",
-  });
-
   const handleStart = async () => {
     try {
       setActionMessage("Starting daemon...");
-      await startDaemon(getEffectiveRoomConfig());
-      setActionMessage("Daemon process launched successfully.");
+      await startDaemon({
+        coordinator: coordinatorUrl || "https://sharedots.onrender.com",
+        roomId: roomId || "room-mesh-alpha",
+        token: roomToken || "token-secret-alpha",
+      });
+      if (!roomId) {
+        setActionMessage("Started in standalone mode. Note: Create or join a room on Tab 1 to join the mesh.");
+      } else {
+        setActionMessage("Daemon process launched successfully.");
+      }
     } catch (err: unknown) {
       setActionMessage(`Start failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -62,7 +64,11 @@ export const DaemonTunerView: React.FC = () => {
   const handleRestart = async () => {
     try {
       setActionMessage("Restarting daemon...");
-      await restartDaemon(getEffectiveRoomConfig());
+      await restartDaemon({
+        coordinator: coordinatorUrl || "https://sharedots.onrender.com",
+        roomId: roomId || "room-mesh-alpha",
+        token: roomToken || "token-secret-alpha",
+      });
       setActionMessage("Daemon restarted.");
     } catch (err: unknown) {
       setActionMessage(`Restart failed: ${err instanceof Error ? err.message : String(err)}`);
