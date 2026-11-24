@@ -125,7 +125,7 @@ describe("Dashboard URL Construction & Control Bridge", () => {
     expect(localUrl).toContain("token=secret-token-xyz");
     expect(localUrl).toContain("coordinator=https%3A%2F%2Fsharedots.onrender.com");
 
-    expect(hostedUrl).toContain("https://sharedots.onrender.com/?");
+    expect(hostedUrl).toContain("https://sharedots.vercel.app/?");
     expect(hostedUrl).toContain("room=mesh-alpha");
     expect(effectiveUrl).toBe(localUrl);
   });
@@ -137,7 +137,7 @@ describe("Dashboard URL Construction & Control Bridge", () => {
       token: "sec-1",
       hosted: true,
     });
-    expect(effectiveUrl).toContain("https://sharedots.onrender.com/?");
+    expect(effectiveUrl).toContain("https://sharedots.vercel.app/?");
   });
 
   it("openDashboardBridge returns target URL without throwing when openBrowser is false", async () => {
@@ -151,7 +151,7 @@ describe("Dashboard URL Construction & Control Bridge", () => {
     expect(url).toContain("room=room-bridge-test");
     expect(url).toContain("token=sec-bridge");
     // When port 9999 is offline, it routes to hosted cloud dashboard
-    expect(url).toContain("https://sharedots.onrender.com/?room=");
+    expect(url).toContain("https://sharedots.vercel.app/?room=");
   });
 
   it("openDashboardBridge properly escapes ampersands on Windows when spawning browser", async () => {

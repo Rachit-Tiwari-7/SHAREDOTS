@@ -5,6 +5,7 @@ node_modules/
 
 # Build Outputs & Bundles
 dist/
+!packages/protocol/dist/
 build/
 out/
 .next/
