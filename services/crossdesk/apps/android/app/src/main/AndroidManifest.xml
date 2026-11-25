@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application android:name=".CrossDeskApplication" android:localeConfig="@xml/locales_config"
-        android:theme="@style/AppTheme" android:label="Sharedots Remote"
+        android:theme="@style/AppTheme" android:label="Remote-Dots"
         android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
