@@ -150,7 +150,7 @@ class ConfigCenter {
   int server_port_default_ = 9099;
   bool enable_self_hosted_ = false;
   bool enable_autostart_ = false;
-  bool silent_autostart_ = false;
+  bool silent_autostart_ = true;
   bool enable_daemon_ = false;
   std::atomic<bool> enable_privacy_screen_{true};
   std::atomic<bool> privacy_local_unlock_allowed_{true};
