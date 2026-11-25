@@ -1,5 +1,4 @@
-# CrossDesk / C++ / Android Build Artifacts & Backups
-.xmake/
+# Remote-Dots / RustDesk / Android Build Artifacts & Backups
 .gradle/
 .native/
 local.properties

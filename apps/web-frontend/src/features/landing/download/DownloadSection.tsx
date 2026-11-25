@@ -16,11 +16,11 @@ export default function DownloadSection() {
             Cross-Platform Remote Desktop
           </span>
           <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white mb-4">
-            Download Sharedots Remote
+            Download Remote-Dots
           </h2>
           <p className="text-white/70 text-base md:text-lg">
-            Low-latency P2P remote desktop powered by MiniRTC. Control your Windows workstation
-            from Android with full virtual trackpad and pinch-to-zoom support.
+            High-bitrate, 60fps P2P remote desktop built on RustDesk. Control your Windows
+            workstation from Android with hardware-accelerated streaming and touch/trackpad support.
           </p>
         </div>
 
@@ -38,25 +38,25 @@ export default function DownloadSection() {
               </div>
 
               <h3 className="text-2xl font-semibold text-white mb-2">
-                Sharedots Remote Host (.exe)
+                Remote-Dots Desktop (.exe)
               </h3>
               <p className="text-white/65 text-sm leading-relaxed mb-6">
-                Native C++ host &amp; viewer with hardware-accelerated capture and unattended
-                Windows startup service.
+                Hardware-accelerated Windows host &amp; viewer (NVENC / AMF / QSV) with unattended
+                startup service.
               </p>
 
               <div className="rounded-xl bg-black/50 border border-white/10 p-4 mb-6 space-y-2 text-xs text-white/75">
                 <div className="flex items-start gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#7dd3fc] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-white">Setup &amp; Auto-Start:</strong> Run the{" "}
-                    <code className="text-[#7dd3fc]">.exe</code> installer and enable{" "}
-                    <strong className="text-white">Start on Boot</strong> to register the
+                    <strong className="text-white">Setup &amp; Auto-Start:</strong> Run{" "}
+                    <code className="text-[#7dd3fc]">Remote-Dots.exe</code> and enable{" "}
+                    <strong className="text-white">Start Service</strong> to register the
                     background Windows service (<code className="text-[#7dd3fc]">Remote-Dots Service</code>).
                   </span>
                 </div>
                 <div className="text-white/50 pl-6">
-                  1. Launch Sharedots Remote &rarr; copy your Device ID &amp; PIN.
+                  1. Launch Remote-Dots &rarr; copy your Device ID &amp; one-time/permanent password.
                   <br />
                   2. Keep the background service enabled for lock-screen &amp; UAC access.
                 </div>
@@ -64,12 +64,12 @@ export default function DownloadSection() {
             </div>
 
             <a
-              href="/downloads/sharedots-remote-win64.exe"
+              href="/downloads/sharedots-remote-win64.zip"
               download
               className="inline-flex items-center justify-center gap-2.5 w-full py-3.5 px-5 rounded-xl font-semibold text-sm bg-[#034963] hover:bg-[#045b7c] text-white border border-[#7dd3fc]/40 transition-colors"
             >
               <Download className="w-4 h-4" />
-              Download Windows (.exe)
+              Download Windows (.zip)
             </a>
           </div>
 
@@ -86,11 +86,11 @@ export default function DownloadSection() {
               </div>
 
               <h3 className="text-2xl font-semibold text-white mb-2">
-                Sharedots Remote Mobile (.apk)
+                Remote-Dots Mobile (.apk)
               </h3>
               <p className="text-white/65 text-sm leading-relaxed mb-6">
-                Connect from anywhere with precision virtual trackpad gestures, virtual mouse
-                buttons, and smooth pinch-to-zoom.
+                Connect from anywhere with precision virtual trackpad gestures, MPIN + biometric
+                app lock, and smooth 60fps MediaCodec decoding.
               </p>
 
               <div className="rounded-xl bg-black/50 border border-white/10 p-4 mb-6 space-y-2 text-xs text-white/75">
@@ -123,9 +123,9 @@ export default function DownloadSection() {
         </div>
 
         <p className="text-center text-xs text-white/45 mt-8">
-          Sharedots Remote is built on CrossDesk and licensed under{" "}
-          <span className="text-white/70 font-medium">GNU GPL-3.0</span>. Modified source code is
-          available in <code className="text-white/60">services/crossdesk</code>.
+          Remote-Dots is built on RustDesk and licensed under{" "}
+          <span className="text-white/70 font-medium">AGPL-3.0</span>. Modified source code is
+          available in <code className="text-white/60">services/rustdesk</code>.
         </p>
       </div>
     </section>
