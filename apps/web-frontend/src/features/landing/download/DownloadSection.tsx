@@ -52,7 +52,7 @@ export default function DownloadSection() {
                     <strong className="text-white">Setup &amp; Auto-Start:</strong> Run the{" "}
                     <code className="text-[#7dd3fc]">.exe</code> installer and enable{" "}
                     <strong className="text-white">Start on Boot</strong> to register the
-                    background Windows service (<code className="text-[#7dd3fc]">CrossDeskService</code>).
+                    background Windows service (<code className="text-[#7dd3fc]">Remote-Dots Service</code>).
                   </span>
                 </div>
                 <div className="text-white/50 pl-6">

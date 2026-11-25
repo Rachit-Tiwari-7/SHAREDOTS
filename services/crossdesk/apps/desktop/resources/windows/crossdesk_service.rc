@@ -1,4 +1,4 @@
-#define CROSSDESK_FILE_DESCRIPTION "Sharedots Remote Service"
+#define CROSSDESK_FILE_DESCRIPTION "Remote-Dots Service"
 #define CROSSDESK_ORIGINAL_FILENAME "crossdesk_service.exe"
 
 #include "version_info.rcinc"
