@@ -76,6 +76,11 @@ export default function Footer() {
                     Benchmarks
                   </a>
                 </li>
+                <li>
+                  <a href="#download" className={styles.navLink}>
+                    Desktop &amp; Mobile (.exe / .apk)
+                  </a>
+                </li>
               </ul>
             </div>
 

@@ -9,6 +9,7 @@ import HeroSection from "./hero/HeroSection";
 import HowItWorks from "./how-it-works/HowItWorks";
 import BentoGrid from "./bento/BentoGrid";
 import AgentPlatformSection from "./platform/AgentPlatformSection";
+import DownloadSection from "./download/DownloadSection";
 import Footer from "./footer/Footer";
 
 const ENGINE_SCRIPTS = [
@@ -71,6 +72,7 @@ export function SlabLandingPage() {
       <HowItWorks />
       <BentoGrid />
       <AgentPlatformSection />
+      <DownloadSection />
       <Footer />
     </div>
   );

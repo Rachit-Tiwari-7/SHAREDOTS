@@ -23,6 +23,9 @@ const heroHtml = `<section class="hero-section">
           <a href="#demo" class="btn btn-primary btn-md" data-ph-cta="hero-get-started">
             <span class="btn-text-wrapper"><span class="btn-text">Start building</span><span class="btn-text-clone">Start building</span></span>
           </a>
+          <a href="#download" class="btn btn-secondary btn-md" style="margin-left:12px;">
+            <span class="btn-text-wrapper"><span class="btn-text">Download App</span><span class="btn-text-clone">Download App</span></span>
+          </a>
           <a href="#hiwSection" class="btn btn-secondary btn-md" style="margin-left:12px;">
             <span class="btn-text-wrapper"><span class="btn-text">See how it works</span><span class="btn-text-clone">See how it works</span></span>
           </a>

@@ -1,6 +1,6 @@
 import os from "node:os";
 import chalk from "chalk";
-import { Box, Text } from "ink";
+import { Box, Text, useStdout } from "ink";
 import React, { useEffect, useMemo, useState } from "react";
 import { useCluster } from "../../context/ClusterContext.js";
 import { getLocalLanIPs } from "../../services/network.js";
@@ -12,17 +12,31 @@ export interface HeaderProps {
 }
 
 const TABS = [
-  { id: 1, label: "1:MESH" },
-  { id: 2, label: "2:DAEMON" },
-  { id: 3, label: "3:FLEET" },
-  { id: 4, label: "4:JOBS" },
-  { id: 5, label: "5:LOGS" },
+  { id: 1, label: "1:MESH", short: "1" },
+  { id: 2, label: "2:DAEMON", short: "2" },
+  { id: 3, label: "3:FLEET", short: "3" },
+  { id: 4, label: "4:JOBS", short: "4" },
+  { id: 5, label: "5:LOGS", short: "5" },
 ];
 
-export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
+export const Header: React.FC<HeaderProps> = ({ activeTab, columns }) => {
+  const { stdout } = useStdout();
   const { roomId, roomToken, isConnected } = useCluster();
   const lanIPs = useMemo(() => getLocalLanIPs(), []);
   const [timeStr, setTimeStr] = useState<string>("");
+  const [liveCols, setLiveCols] = useState<number>(stdout?.columns || 80);
+
+  useEffect(() => {
+    if (columns !== undefined || !stdout) return;
+    const onResize = () => setLiveCols(stdout.columns || 80);
+    stdout.on("resize", onResize);
+    return () => {
+      stdout.off("resize", onResize);
+    };
+  }, [columns, stdout]);
+
+  const effectiveCols = columns ?? liveCols;
+  const isCompact = effectiveCols < 60;
 
   useEffect(() => {
     const updateTime = () => {
@@ -51,34 +65,48 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
     : chalk.gray("ROOM: NONE");
 
   return (
-    <Box flexDirection="column" borderStyle="single" borderColor="cyan" paddingX={1} marginBottom={0} flexShrink={0} width="100%">
-      <Box justifyContent="space-between" width="100%" flexWrap="nowrap">
-        <Box flexGrow={1} flexShrink={1}>
+    <Box flexDirection="column" borderStyle="single" borderColor="cyan" paddingX={1} marginBottom={0} flexShrink={0} width="100%" minWidth={0}>
+      <Box justifyContent="space-between" width="100%" flexWrap="nowrap" minWidth={0}>
+        <Box flexGrow={1} flexShrink={1} minWidth={0}>
+          <Text bold color="cyanBright">
+            ◈{" "}
+          </Text>
           <Text bold color="cyan">
             SHAREDOTS
           </Text>
-          <Text color="gray"> v0.1.9 </Text>
-          <Text>{chalk.dim("│ ")}</Text>
+          {!isCompact && (
+            <>
+              <Text color="gray"> v0.1.9 </Text>
+              <Text>{chalk.dim("│ ")}</Text>
+            </>
+          )}
+          {isCompact && <Text> </Text>}
           <Text wrap="truncate-end">{roomDisplay}</Text>
-          <Text>{chalk.dim(" │ ")}</Text>
-          <Text wrap="truncate-end">{netBadge}</Text>
+          {!isCompact && (
+            <>
+              <Text>{chalk.dim(" │ ")}</Text>
+              <Text wrap="truncate-end">{netBadge}</Text>
+            </>
+          )}
         </Box>
-        <Box flexShrink={0} marginLeft={1}>
-          <Text color="gray">{timeStr}</Text>
-        </Box>
+        {!isCompact && (
+          <Box flexShrink={0} marginLeft={1}>
+            <Text color="gray">{timeStr}</Text>
+          </Box>
+        )}
       </Box>
 
-      <Box marginTop={0} justifyContent="flex-start" flexWrap="wrap" width="100%">
+      <Box marginTop={0} justifyContent="flex-start" flexWrap="wrap" width="100%" minWidth={0}>
         {TABS.map((t) => {
           const isActive = activeTab === t.id;
           return (
-            <Box key={t.id} marginRight={2}>
+            <Box key={t.id} marginRight={isCompact ? 1 : 2}>
               <Text
                 bold={isActive}
                 color={isActive ? "black" : "gray"}
                 backgroundColor={isActive ? "cyan" : undefined}
               >
-                {` [ ${t.label} ] `}
+                {isCompact ? ` [${t.short}] ` : ` [ ${t.label} ] `}
               </Text>
             </Box>
           );

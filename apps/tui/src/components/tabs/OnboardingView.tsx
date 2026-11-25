@@ -1,18 +1,42 @@
 import chalk from "chalk";
-import { Box, Text, useInput } from "ink";
+import { Box, Text, useInput, useStdout } from "ink";
 import TextInput from "ink-text-input";
 import React, { useEffect, useMemo, useState } from "react";
 import { decodeInviteCode, encodeInviteCode } from "@sharedots/protocol";
 import { useCluster } from "../../context/ClusterContext.js";
 import { generateQrCode, getLocalLanIPs } from "../../services/network.js";
 import { Badge } from "../common/Badge.js";
+import { CircuitLogo } from "../common/CircuitLogo.js";
 
 export interface OnboardingViewProps {
   columns?: number;
   rows?: number;
 }
 
-export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, rows = 24 }) => {
+export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows }) => {
+  const { stdout } = useStdout();
+  const [liveDims, setLiveDims] = useState<{ columns: number; rows: number }>({
+    columns: stdout?.columns || 80,
+    rows: stdout?.rows || 24,
+  });
+
+  useEffect(() => {
+    if ((columns !== undefined && rows !== undefined) || !stdout) return;
+    const onResize = () => {
+      setLiveDims({
+        columns: stdout.columns || 80,
+        rows: stdout.rows || 24,
+      });
+    };
+    stdout.on("resize", onResize);
+    return () => {
+      stdout.off("resize", onResize);
+    };
+  }, [columns, rows, stdout]);
+
+  const effectiveColumns = columns ?? liveDims.columns;
+  const effectiveRows = rows ?? liveDims.rows;
+  const showCircuitLogo = effectiveColumns >= 60 && effectiveRows >= 20;
   const lanIPs = useMemo(() => getLocalLanIPs(), []);
   const {
     roomId,
@@ -172,57 +196,62 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
 
   // Dynamic line budget calculated against actual rendered QR string height
   const qrLineCount = qrCodeStr ? qrCodeStr.trim().split("\n").length : 0;
-  const fitsRelatively = Boolean(qrCodeStr && rows && rows > (qrLineCount + 18));
+  const fitsRelatively = Boolean(qrCodeStr && effectiveRows > (qrLineCount + 18));
 
   return (
-    <Box flexDirection="column" paddingX={1} width="100%">
-      {/* 1. COORDINATOR & NETWORK STATUS */}
-      <Box
-        flexDirection="column"
-        borderStyle="single"
-        borderColor={isConnected ? "green" : "cyan"}
-        paddingX={1}
-        marginBottom={0}
-        flexShrink={0}
-      >
-        <Box justifyContent="space-between">
-          <Text bold color="cyanBright">
-            COORDINATOR & CLUSTER NETWORK STATUS
-          </Text>
-          <Box>
-            {isConnected ? (
-              <Badge label="COORDINATOR CONNECTED" variant="mesh" />
-            ) : (
-              <Badge label="READY (HTTPS / LAN)" variant="lan" />
-            )}
-          </Box>
-        </Box>
-
-        <Box flexDirection="column" marginTop={0}>
-          <Text color="white" wrap="truncate-end">
-            {chalk.dim("Coordinator: ")} {chalk.cyan(coordinatorUrl || "https://sharedots.onrender.com")}
-          </Text>
-          {lanIPs.length > 0 && (
-            <Box marginTop={0}>
-              <Text color="cyan" wrap="truncate-end">
-                Local LAN IPs: {lanIPs.map((l) => `${l.name} (${l.address})`).join(", ")}
+    <Box flexDirection="column" paddingX={1} width="100%" minWidth={0}>
+      {/* TOP SECTION: Status + Room Management (Left) & CircuitLogo (Right when >= 60x20) */}
+      <Box flexDirection="row" width="100%" minWidth={0} alignItems="flex-start">
+        <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
+          {/* 1. COORDINATOR & NETWORK STATUS */}
+          <Box
+            flexDirection="column"
+            borderStyle="single"
+            borderColor={isConnected ? "green" : "cyan"}
+            paddingX={1}
+            marginBottom={0}
+            flexShrink={0}
+            minWidth={0}
+          >
+            <Box justifyContent="space-between" minWidth={0}>
+              <Text bold color="cyanBright" wrap="truncate-end">
+                {showCircuitLogo ? "COORDINATOR & CLUSTER NETWORK STATUS" : "◈ SHAREDOTS MESH │ STATUS"}
               </Text>
+              <Box flexShrink={0} marginLeft={1}>
+                {isConnected ? (
+                  <Badge label="COORDINATOR CONNECTED" variant="mesh" />
+                ) : (
+                  <Badge label="READY (HTTPS / LAN)" variant="lan" />
+                )}
+              </Box>
             </Box>
-          )}
-        </Box>
-      </Box>
 
-      {/* 2. ROOM CONTROLS: HOST VS JOIN */}
-      <Box flexDirection="row" justifyContent="space-between" marginBottom={0} width="100%">
-        {/* Left Column: Mode selection & Form */}
-        <Box
-          flexDirection="column"
-          borderStyle="single"
-          borderColor="cyan"
-          paddingX={1}
-          flexGrow={1}
-          flexShrink={1}
-        >
+            <Box flexDirection="column" marginTop={0} minWidth={0}>
+              <Text color="white" wrap="truncate-end">
+                {chalk.dim("Coordinator: ")} {chalk.cyan(coordinatorUrl || "https://sharedots.onrender.com")}
+              </Text>
+              {lanIPs.length > 0 && (
+                <Box marginTop={0} minWidth={0}>
+                  <Text color="cyan" wrap="truncate-end">
+                    Local LAN IPs: {lanIPs.map((l) => `${l.name} (${l.address})`).join(", ")}
+                  </Text>
+                </Box>
+              )}
+            </Box>
+          </Box>
+
+          {/* 2. ROOM CONTROLS: HOST VS JOIN */}
+          <Box flexDirection="row" justifyContent="space-between" marginBottom={0} width="100%" minWidth={0}>
+            {/* Left Column: Mode selection & Form */}
+            <Box
+              flexDirection="column"
+              borderStyle="single"
+              borderColor="cyan"
+              paddingX={1}
+              flexGrow={1}
+              flexShrink={1}
+              minWidth={0}
+            >
           <Box justifyContent="space-between" marginBottom={0}>
             <Text bold color="cyanBright">
               ROOM MANAGEMENT & PEER PAIRING
@@ -367,10 +396,26 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns = 80, ro
             <Text>{qrCodeStr}</Text>
           </Box>
         ) : null}
+          </Box>
+        </Box>
+
+        {/* Animated Circuit Logo (hidden gracefully when terminal < 60x20) */}
+        {showCircuitLogo && (
+          <Box
+            flexDirection="column"
+            borderStyle="single"
+            borderColor="cyan"
+            marginLeft={1}
+            flexShrink={0}
+            alignItems="center"
+          >
+            <CircuitLogo />
+          </Box>
+        )}
       </Box>
 
       {/* 3. CONNECTED CLUSTER NODES */}
-      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1} flexShrink={0} width="100%">
+      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1} flexShrink={0} width="100%" minWidth={0}>
         <Box justifyContent="space-between">
           <Text bold color="white">
             CONNECTED CLUSTER NODES
