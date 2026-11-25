@@ -16,7 +16,8 @@ export const CircuitLogoSvg = ({ size = "32px", className }: CircuitLogoSvgProps
       style={{
         width: size,
         height: size,
-        backgroundColor: "#034963",
+        backgroundColor: "#000000",
+        border: "1px solid rgba(255, 255, 255, 0.16)",
         borderRadius: "8px",
         overflow: "visible",
         flexShrink: 0,
@@ -27,17 +28,17 @@ export const CircuitLogoSvg = ({ size = "32px", className }: CircuitLogoSvgProps
       <style>{`
         .track {
           fill: none;
-          stroke: rgba(255, 255, 255, 0.35);
-          stroke-width: 3.5;
+          stroke: rgba(255, 255, 255, 0.36);
+          stroke-width: 2.9;
           stroke-linecap: square;
           stroke-linejoin: miter;
         }
         .pulse-beam {
           fill: none;
           stroke: #ffffff;
-          stroke-width: 3.8;
+          stroke-width: 3.2;
           stroke-linecap: round;
-          filter: drop-shadow(0 0 4px #7dd3fc);
+          filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.95));
         }
         .beam-diagonal {
           stroke-dasharray: 18 120;
