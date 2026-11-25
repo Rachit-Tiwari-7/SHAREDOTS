@@ -419,6 +419,10 @@ int SettingsManager::Load() {
       owner_.thumbnail_->GetKeyAndIv(owner_.aes128_key_, owner_.aes128_iv_);
       owner_.thumbnail_->DeleteAllFilesInDirectory();
 
+      owner_.language_button_value_ =
+          static_cast<int>(owner_.config_center_->GetLanguage());
+      owner_.language_button_value_last_ = owner_.language_button_value_;
+
       Save();
       return -1;
     }
