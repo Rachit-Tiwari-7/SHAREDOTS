@@ -6,7 +6,7 @@
     <string name="text_23ebae95d26dfe5e" formatted="false">" devices"</string>
     <string name="text_a7f4dfd234a43b16" formatted="false">" Article · "</string>
     <string name="text_2c894057fc526576" formatted="false">" unread items"</string>
-    <string name="text_d0ac753c6681e578" formatted="false">"Sharedots Remote connection"</string>
+    <string name="text_d0ac753c6681e578" formatted="false">"Remote-Dots connection"</string>
     <string name="text_0991c6fc1de4ffd6" formatted="false">"GNU GPL version 3"</string>
     <string name="text_5ae7dc4079223967" formatted="false">"OpenFEC notice"</string>
     <string name="text_69ad29820a259526" formatted="false">"OpenFEC license and source"</string>
@@ -35,7 +35,7 @@
     <string name="text_2428420e407fe2e8" formatted="false">"Total "</string>
     <string name="text_d977c7568cc5201e" formatted="false">"Total {0} items ·{1} unread items"</string>
     <string name="text_52d25a9e30ba94f1" formatted="false">"About"</string>
-    <string name="text_459c1e980c1c8ce2" formatted="false">"About Sharedots Remote"</string>
+    <string name="text_459c1e980c1c8ce2" formatted="false">"About Remote-Dots"</string>
     <string name="text_390a95b65eb33052" formatted="false">"About, there is a new version"</string>
     <string name="text_3fd47edce45b3603" formatted="false">"Close"</string>
     <string name="text_56a18c93e12fdc4e" formatted="false">"Close control bar"</string>
