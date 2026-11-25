@@ -1,0 +1,22 @@
+services:
+  hbbs:
+    image: rustdesk/rustdesk-server:latest
+    container_name: remote-dots-hbbs
+    command: hbbs
+    environment:
+      - ALWAYS_USE_RELAY=N
+    volumes:
+      - ./data:/root
+    network_mode: host
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    image: rustdesk/rustdesk-server:latest
+    container_name: remote-dots-hbbr
+    command: hbbr
+    volumes:
+      - ./data:/root
+    network_mode: host
+    restart: unless-stopped
