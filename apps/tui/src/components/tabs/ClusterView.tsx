@@ -113,7 +113,7 @@ export const ClusterView: React.FC = () => {
                         {" "}
                         {worker.hostname}{" "}
                       </Text>
-                      <Text color="gray">({worker.tailscaleIp || worker.ip})</Text>
+                      <Text color="gray">({worker.ip})</Text>
                     </Box>
                     <Box>
                       <Text color="gray">
@@ -181,7 +181,7 @@ export const ClusterView: React.FC = () => {
                   {chalk.dim("Hostname:    ")} {chalk.whiteBright(selectedWorker.hostname)}
                 </Text>
                 <Text>
-                  {chalk.dim("IP Address:  ")} {chalk.cyan(selectedWorker.tailscaleIp || selectedWorker.ip)}
+                  {chalk.dim("IP Address:  ")} {chalk.cyan(selectedWorker.ip)}
                 </Text>
                 <Text>
                   {chalk.dim("Mesh Path:   ")}{" "}

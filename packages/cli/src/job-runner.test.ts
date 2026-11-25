@@ -120,12 +120,12 @@ describe("Dashboard URL Construction & Control Bridge", () => {
       port: "3000",
     });
 
-    expect(localUrl).toContain("http://localhost:3000/?");
+    expect(localUrl).toContain("http://localhost:3000/dashboard?");
     expect(localUrl).toContain("room=mesh-alpha");
     expect(localUrl).toContain("token=secret-token-xyz");
     expect(localUrl).toContain("coordinator=https%3A%2F%2Fsharedots.onrender.com");
 
-    expect(hostedUrl).toContain("https://sharedots.vercel.app/?");
+    expect(hostedUrl).toContain("https://sharedots.vercel.app/dashboard?");
     expect(hostedUrl).toContain("room=mesh-alpha");
     expect(effectiveUrl).toBe(localUrl);
   });
@@ -137,7 +137,7 @@ describe("Dashboard URL Construction & Control Bridge", () => {
       token: "sec-1",
       hosted: true,
     });
-    expect(effectiveUrl).toContain("https://sharedots.vercel.app/?");
+    expect(effectiveUrl).toContain("https://sharedots.vercel.app/dashboard?");
   });
 
   it("openDashboardBridge returns target URL without throwing when openBrowser is false", async () => {
@@ -151,7 +151,7 @@ describe("Dashboard URL Construction & Control Bridge", () => {
     expect(url).toContain("room=room-bridge-test");
     expect(url).toContain("token=sec-bridge");
     // When port 9999 is offline, it routes to hosted cloud dashboard
-    expect(url).toContain("https://sharedots.vercel.app/?room=");
+    expect(url).toContain("https://sharedots.vercel.app/dashboard?room=");
   });
 
   it("openDashboardBridge properly escapes ampersands on Windows when spawning browser", async () => {

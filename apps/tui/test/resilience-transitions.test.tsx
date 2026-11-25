@@ -9,22 +9,7 @@ import { OnboardingView } from "../src/components/tabs/OnboardingView.js";
 import { ClusterProvider, useCluster } from "../src/context/ClusterContext.js";
 import { DaemonProvider } from "../src/context/DaemonContext.js";
 import { LogProvider } from "../src/context/LogContext.js";
-import { TailscaleProvider } from "../src/context/TailscaleContext.js";
 import type { DaemonInfo, DaemonLaunchOptions, DaemonSupervisor } from "../src/services/daemon-process.js";
-import type { TailscaleStatus } from "../src/services/tailscale.js";
-
-const mockTailscaleStatus: TailscaleStatus = {
-  installed: true,
-  running: true,
-  backendState: "Running",
-  tailnetName: "mesh-test.ts.net",
-  user: "developer@sharedots.local",
-  nodeName: "alpha-workstation",
-  tailscaleIPs: ["100.82.14.30"],
-  primaryIp: "100.82.14.30",
-  magicDns: "alpha.mesh-test.ts.net",
-  peers: [],
-};
 
 describe("TUI Lifecycle State Transitions & Resilience", () => {
   // =========================================================================
@@ -165,11 +150,9 @@ describe("TUI Lifecycle State Transitions & Resilience", () => {
     try {
       const { lastFrame, stdin } = render(
         <LogProvider>
-          <TailscaleProvider initialStatus={mockTailscaleStatus}>
-            <ClusterProvider initialCoordinator="http://127.0.0.1:4000">
-              <FailureHarness />
-            </ClusterProvider>
-          </TailscaleProvider>
+          <ClusterProvider initialCoordinator="http://127.0.0.1:4000">
+            <FailureHarness />
+          </ClusterProvider>
         </LogProvider>,
       );
 
@@ -191,7 +174,7 @@ describe("TUI Lifecycle State Transitions & Resilience", () => {
   // =========================================================================
   it("survives 100 rapid random keystrokes fuzzing stress test without throwing or corrupting state", async () => {
     const { stdin, lastFrame } = render(
-      <App initialTailscaleStatus={mockTailscaleStatus} initialTab={1} />,
+      <App initialTab={1} />,
     );
 
     await new Promise((r) => setTimeout(r, 50));
@@ -224,7 +207,7 @@ describe("TUI Lifecycle State Transitions & Resilience", () => {
   it("traps keyboard input when Help overlay is open and wraps tabs cyclically", async () => {
     // 1. Cyclic tab navigation: From Tab 4 -> Tab 5 -> Tab 1
     const { stdin, lastFrame } = render(
-      <App initialTailscaleStatus={mockTailscaleStatus} initialTab={4} />,
+      <App initialTab={4} />,
     );
     await new Promise((r) => setTimeout(r, 50));
     expect(lastFrame()).toContain("JOB & TASK DISPATCH STUDIO");
@@ -237,7 +220,7 @@ describe("TUI Lifecycle State Transitions & Resilience", () => {
     // Tab 5 -> Wrap to Tab 1 (Mesh)
     stdin.write("\t");
     await new Promise((r) => setTimeout(r, 50));
-    expect(lastFrame()).toContain("TAILSCALE MESH ONBOARDING");
+    expect(lastFrame()).toContain("COORDINATOR & CLUSTER NETWORK STATUS");
 
     // 2. Open Help Overlay with '?'
     stdin.write("?");
@@ -445,7 +428,7 @@ describe("TUI Lifecycle State Transitions & Resilience", () => {
   // =========================================================================
   it("renders terminal too small warning below 80x24 and restores full view on resize", async () => {
     const { stdout, lastFrame } = render(
-      <App initialTailscaleStatus={mockTailscaleStatus} initialTab={1} />,
+      <App initialTab={1} />,
     );
 
     await new Promise((r) => setTimeout(r, 50));

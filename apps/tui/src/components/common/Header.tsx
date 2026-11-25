@@ -1,9 +1,9 @@
 import os from "node:os";
 import chalk from "chalk";
 import { Box, Text } from "ink";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useCluster } from "../../context/ClusterContext.js";
-import { useTailscale } from "../../context/TailscaleContext.js";
+import { getLocalLanIPs } from "../../services/network.js";
 
 export interface HeaderProps {
   activeTab: number;
@@ -21,7 +21,7 @@ const TABS = [
 
 export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
   const { roomId, roomToken, isConnected } = useCluster();
-  const { status, lanIPs } = useTailscale();
+  const lanIPs = useMemo(() => getLocalLanIPs(), []);
   const [timeStr, setTimeStr] = useState<string>("");
 
   useEffect(() => {
@@ -36,14 +36,12 @@ export const Header: React.FC<HeaderProps> = ({ activeTab }) => {
 
   const cpuCores = os.cpus()?.length || 4;
   const memGb = Math.round((os.totalmem() || 16 * 1024 ** 3) / (1024 ** 3));
-  const activeIp = status?.primaryIp || (lanIPs.length > 0 && lanIPs[0] ? lanIPs[0].address : "127.0.0.1");
+  const activeIp = (lanIPs.length > 0 && lanIPs[0] ? lanIPs[0].address : "127.0.0.1");
 
   // Format network badge & prominent connection pill
   let netBadge = chalk.gray(`● IDLE | ${cpuCores}C/${memGb}G`);
   if (isConnected) {
     netBadge = chalk.bgGreen.black(" ● ONLINE ") + chalk.greenBright(` (${activeIp}) | ${cpuCores}C/${memGb}G`);
-  } else if (status?.running && status.primaryIp) {
-    netBadge = chalk.magentaBright(`⚡ MESH (${status.primaryIp}) | ${cpuCores}C/${memGb}G`);
   } else if (lanIPs.length > 0 && lanIPs[0]) {
     netBadge = chalk.blueBright(`● LAN (${lanIPs[0].address}) | ${cpuCores}C/${memGb}G`);
   }

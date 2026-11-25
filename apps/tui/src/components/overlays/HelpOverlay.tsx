@@ -38,9 +38,9 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({ onClose: _onClose }) =
             <Text bold color="white">
               TAB 1: MESH ONBOARDING
             </Text>
-            <Text>{chalk.cyan("  h              ")} Host new room (binds Tailscale/LAN IP & QR)</Text>
+            <Text>{chalk.cyan("  h              ")} Host new room (binds Coordinator URL & QR)</Text>
             <Text>{chalk.cyan("  j              ")} Switch to Join Room form</Text>
-            <Text>{chalk.cyan("  p              ")} Ping all detected Tailscale mesh peers</Text>
+            <Text>{chalk.cyan("  w              ")} Open Web Dashboard (/dashboard) in browser</Text>
           </Box>
         </Box>
 

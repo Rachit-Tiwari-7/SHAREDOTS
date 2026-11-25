@@ -572,8 +572,8 @@ export function constructDashboardUrl(options: {
   }).toString();
 
   const dashboardHost = (process.env.SHAREDOTS_DASHBOARD_URL || "https://sharedots.vercel.app").replace(/\/$/, "");
-  const localUrl = `http://localhost:${port}/?${qs}`;
-  const hostedUrl = `${dashboardHost}/?${qs}`;
+  const localUrl = `http://localhost:${port}/dashboard?${qs}`;
+  const hostedUrl = `${dashboardHost}/dashboard?${qs}`;
   const effectiveUrl = options.hosted ? hostedUrl : localUrl;
 
   return { localUrl, hostedUrl, effectiveUrl };

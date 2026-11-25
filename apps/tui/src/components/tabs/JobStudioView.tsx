@@ -221,7 +221,7 @@ export const JobStudioView: React.FC = () => {
               {activeJob.tasks.map((task, idx) => {
                 const worker = workers[idx % Math.max(1, workers.length)];
                 const host = worker?.hostname || task.workerHost || `node-${idx + 1}`;
-                const ip = worker?.tailscaleIp || worker?.ip || task.workerIp || "100.82.14.30";
+                const ip = worker?.ip || task.workerIp || "127.0.0.1";
 
                 return (
                   <Box key={task.taskId} flexDirection="row" justifyContent="space-between" marginY={0}>
