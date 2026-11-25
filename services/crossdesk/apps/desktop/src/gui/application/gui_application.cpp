@@ -1479,9 +1479,7 @@ void GuiApplication::InitializeUi() {
 #if _WIN32
   ui_->session_end.Start();
 #endif
-  const auto last_presented = config_center_->GetLastPresentedRelease();
-  ui_->main->set_release_welcome_pending(
-      last_presented.empty() || IsNewerVersion(last_presented, CROSSDESK_VERSION));
+  ui_->main->set_release_welcome_pending(false);
 #if defined(__APPLE__)
   ui_->video_scheduler.Start([this](double queued_ms) {
     for (auto& [_, view] : ui_->streams)
