@@ -1,6 +1,115 @@
 import Link from "next/link";
 import React from "react";
 
+interface CircuitLogoSvgProps {
+  size?: string | number;
+  className?: string;
+}
+
+export const CircuitLogoSvg = ({ size = "32px", className }: CircuitLogoSvgProps) => {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: "#034963",
+        borderRadius: "8px",
+        overflow: "visible",
+        flexShrink: 0,
+      }}
+      className={className}
+      aria-label="Animated Circuit Logo"
+    >
+      <style>{`
+        .track {
+          fill: none;
+          stroke: rgba(255, 255, 255, 0.35);
+          stroke-width: 3.5;
+          stroke-linecap: square;
+          stroke-linejoin: miter;
+        }
+        .pulse-beam {
+          fill: none;
+          stroke: #ffffff;
+          stroke-width: 3.8;
+          stroke-linecap: round;
+          filter: drop-shadow(0 0 4px #7dd3fc);
+        }
+        .beam-diagonal {
+          stroke-dasharray: 18 120;
+          stroke-dashoffset: 110;
+          animation: travelDiagonal 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        .beam-top-loop {
+          stroke-dasharray: 20 160;
+          stroke-dashoffset: 150;
+          animation: travelTopLoop 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        .beam-bottom-loop {
+          stroke-dasharray: 20 160;
+          stroke-dashoffset: 150;
+          animation: travelBottomLoop 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        .node-core { fill: #ffffff; }
+        .node-ping {
+          fill: none;
+          stroke: #ffffff;
+          stroke-width: 2;
+          transform-box: fill-box;
+          transform-origin: center;
+          opacity: 0;
+        }
+        .ping-bl { animation: nodePulse 3.2s ease-out infinite 0s; }
+        .ping-center { animation: nodePulse 3.2s ease-out infinite 0.55s; }
+        .ping-tr { animation: nodePulse 3.2s ease-out infinite 1.1s; }
+
+        @keyframes travelDiagonal {
+          0%, 5%   { stroke-dashoffset: 110; opacity: 0; }
+          10%      { opacity: 1; }
+          40%      { stroke-dashoffset: -18; opacity: 1; }
+          45%, 100%{ stroke-dashoffset: -18; opacity: 0; }
+        }
+        @keyframes travelTopLoop {
+          0%, 38%  { stroke-dashoffset: 150; opacity: 0; }
+          42%      { opacity: 1; }
+          82%      { stroke-dashoffset: -20; opacity: 1; }
+          88%, 100%{ stroke-dashoffset: -20; opacity: 0; }
+        }
+        @keyframes travelBottomLoop {
+          0%, 22%  { stroke-dashoffset: 150; opacity: 0; }
+          26%      { opacity: 1; }
+          68%      { stroke-dashoffset: -20; opacity: 1; }
+          74%, 100%{ stroke-dashoffset: -20; opacity: 0; }
+        }
+        @keyframes nodePulse {
+          0%   { transform: scale(1); opacity: 0.9; }
+          25%  { transform: scale(2.1); opacity: 0; }
+          100% { transform: scale(2.1); opacity: 0; }
+        }
+      `}</style>
+
+      <path className="track" d="M 82 18 L 18 18 L 18 50 L 82 50 L 82 82 L 18 82" />
+      <line className="track" x1="18" y1="82" x2="82" y2="18" />
+
+      <path className="pulse-beam beam-diagonal" d="M 18 82 L 82 18" />
+      <path className="pulse-beam beam-top-loop" d="M 82 18 L 18 18 L 18 50 L 50 50" />
+      <path className="pulse-beam beam-bottom-loop" d="M 50 50 L 82 50 L 82 82 L 18 82" />
+
+      <rect className="node-ping ping-bl" x="13" y="77" width="10" height="10" />
+      <rect className="node-ping ping-center" x="45" y="45" width="10" height="10" />
+      <rect className="node-ping ping-tr" x="77" y="13" width="10" height="10" />
+
+      <rect className="node-core" x="13" y="77" width="10" height="10" />
+      <rect className="node-core" x="45" y="45" width="10" height="10" />
+      <rect className="node-core" x="77" y="13" width="10" height="10" />
+    </svg>
+  );
+};
+
 interface LogoProps {
   url?: string;
   size?: string;
@@ -8,24 +117,13 @@ interface LogoProps {
   showText?: boolean;
 }
 
-const Logo = ({ url = "/", size = "32px", showText = true }: LogoProps) => {
+const Logo = ({ url = "/", size = "32px", fontSize = "text-xl", showText = true }: LogoProps) => {
   return (
     <Link href={url} className="inline-flex items-center gap-2.5 text-foreground hover:opacity-90 transition-opacity">
-      <svg
-        viewBox="0 0 82 82"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        style={{ width: size, height: size, flexShrink: 0 }}
-        className="text-foreground"
-      >
-        <path
-          d="M42.8783 53.1389C48.1056 53.139 53.1197 55.2166 56.8177 58.9143L71.1429 75.5637H62.7972C60.6349 75.5636 58.5758 74.6324 57.1468 73.0061L45.2816 59.4934V82.0002H37.3314V59.9797L25.8949 73.0032C24.4689 74.6263 22.41 75.5598 20.2445 75.5598H11.8929L26.2279 58.9104C29.9259 55.2129 34.9401 53.135 40.1673 53.135H42.8783V53.1389ZM23.6126 25.7092C27.3105 29.407 29.388 34.4208 29.388 39.6477V42.3586C29.388 47.5855 27.3105 52.5994 23.6126 56.2971L6.96127 70.6213V62.2766L6.95834 62.2737C6.95834 60.1115 7.89247 58.0523 9.51889 56.6233L23.0326 44.759H0.52475V36.8088H22.5472L9.52182 25.3733C7.89561 23.9475 6.96136 21.889 6.96127 19.7239V11.3723L23.6126 25.7092ZM76.0843 19.717C76.0843 21.8793 75.1532 23.9385 73.5267 25.3674L60.013 37.2317H82.5247V45.1819H60.5023L73.5267 56.6165C75.1501 58.0423 76.0843 60.1015 76.0843 62.2668V70.6184L59.4339 56.2844C55.7359 52.5866 53.6576 47.573 53.6576 42.3459V39.635C53.6576 34.408 55.7359 29.3943 59.4339 25.6965L76.0843 11.3723V19.717ZM45.7083 22.0139L57.1439 8.99048C58.5698 7.36731 60.6288 6.43385 62.7943 6.43384H71.1458L56.8119 23.0833C53.1138 26.781 48.0989 28.8586 42.8714 28.8586H40.1605L40.1576 28.8616C34.9303 28.8615 29.9161 26.7839 26.2181 23.0862L11.8929 6.43677H20.2386C22.401 6.43682 24.46 7.37096 25.889 8.99731L37.7572 22.5061V0.000244141H45.7083V22.0139Z"
-          fill="currentColor"
-        />
-      </svg>
+      <CircuitLogoSvg size={size} />
       {showText && (
-        <span className="font-bold text-xl tracking-tight text-foreground font-sans">
-          SLAB
+        <span className={`font-bold ${fontSize} tracking-tight text-foreground font-sans`}>
+          Sharedots
         </span>
       )}
     </Link>

@@ -1,3 +1,13 @@
+# CrossDesk / C++ / Android Build Artifacts & Backups
+.xmake/
+.gradle/
+.native/
+local.properties
+*.exe
+*.apk
+*.a
+sharedots_v2_backup.zip
+
 # Dependencies & Package Managers
 node_modules/
 .pnp/

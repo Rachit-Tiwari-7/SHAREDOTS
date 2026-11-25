@@ -72,7 +72,7 @@ const Asidebar = () => {
                 href="/home"
                 className="hidden md:flex ml-2 text-xl tracking-[-0.16px] text-black font-bold mb-0"
               >
-                SLAB
+                Sharedots
               </Link>
             )}
           </div>
