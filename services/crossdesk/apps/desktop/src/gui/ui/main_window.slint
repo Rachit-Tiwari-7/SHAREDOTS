@@ -1387,8 +1387,8 @@ export component MainWindow inherits Window {
             z: 8;
             clicked => { root.gallery-action("release", ""); root.menu-open = !root.menu-open; }
         }
-        // Unread messages take precedence so the menu has only one indicator.
-        if !root.gallery-mode && root.update-available && root.announcement-unread <= 0: FlatSurface {
+        // Unread messages/update badges hidden for clean Remote-Dots UI.
+        if false: FlatSurface {
             x: menu-button.x + menu-button.width - self.width + 4px;
             y: menu-button.y - 1px;
             width: 16px;
@@ -1428,7 +1428,7 @@ export component MainWindow inherits Window {
                 clicked => { root.gallery-action("release", ""); root.menu-open = !root.menu-open; }
             }
         }
-        if !root.gallery-mode && root.announcement-unread > 0: FlatSurface {
+        if false: FlatSurface {
             x: menu-button.x + menu-button.width - self.width + 4px;
             y: menu-button.y - 1px;
             width: max(16px, unread-badge-label.preferred-width + 8px);
