@@ -38,8 +38,18 @@ const LogoutDialog = (props: {
   });
 
   const handleLogout = useCallback(() => {
+    const isJudge =
+      typeof document !== "undefined" &&
+      document.cookie.split(";").some((c) => c.trim().startsWith("judgeMode=1"));
+    document.cookie = "accessToken=; path=/; max-age=0; SameSite=Lax";
+    document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
+    if (isJudge) {
+      queryClient.removeQueries({ queryKey: ["authUser"] });
+      router.replace("/login");
+      return;
+    }
     mutate();
-  }, []);
+  }, [mutate, queryClient, router]);
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
