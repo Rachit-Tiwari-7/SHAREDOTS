@@ -5,7 +5,7 @@ export type Rgb = [number, number, number];
 
 const SIZE = 25;
 export const BG_RGB: Rgb = [0, 0, 0];
-export const TRACK_RGB: Rgb = [120, 120, 125];
+export const TRACK_RGB: Rgb = [105, 105, 110];
 export const GLOW_RGB: Rgb = [235, 240, 255];
 export const WHITE_RGB: Rgb = [255, 255, 255];
 
@@ -77,8 +77,8 @@ function paintPathGlow(
     const row = buf[py];
     if (!row || !row[px]) continue;
     row[px] = mix(row[px], pulseColor, Math.min(1, intensity * 1.15));
-    if (intensity > 0.45) {
-      const haloStrength = (intensity - 0.45) * 0.55;
+    if (intensity > 0.5) {
+      const haloStrength = (intensity - 0.5) * 0.3;
       const dirs: Array<[number, number]> = [
         [1, 0],
         [-1, 0],
@@ -117,12 +117,17 @@ export function renderFrameLines(frame: number): string[] {
     }
   }
 
-  for (const [x, y] of PATH_DIAGONAL) {
+  // Thin, anti-aliased 45-degree diagonal from (4, 20) to (20, 4) (x + y = 24)
+  for (let y = 4; y <= 20; y++) {
     const row = buf[y];
-    if (row) row[x] = [...TRACK_RGB];
-    if (y - 1 >= 0) {
-      const upperRow = buf[y - 1];
-      if (upperRow) upperRow[x] = [...TRACK_RGB];
+    if (!row) continue;
+    for (let x = 4; x <= 20; x++) {
+      const d = Math.abs(x + y - 24);
+      if (d === 0) {
+        row[x] = [...TRACK_RGB];
+      } else if (d === 1) {
+        row[x] = mix(row[x] ?? BG_RGB, TRACK_RGB, 0.34);
+      }
     }
   }
 
