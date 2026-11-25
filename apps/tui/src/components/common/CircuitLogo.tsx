@@ -4,9 +4,9 @@ import React, { useEffect, useMemo, useState } from "react";
 export type Rgb = [number, number, number];
 
 const SIZE = 25;
-export const BG_RGB: Rgb = [3, 73, 99];
-export const TRACK_RGB: Rgb = [92, 137, 155];
-export const GLOW_RGB: Rgb = [125, 211, 252];
+export const BG_RGB: Rgb = [0, 0, 0];
+export const TRACK_RGB: Rgb = [120, 120, 125];
+export const GLOW_RGB: Rgb = [235, 240, 255];
 export const WHITE_RGB: Rgb = [255, 255, 255];
 
 const RESET = "\x1b[0m";
