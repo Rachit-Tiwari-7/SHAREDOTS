@@ -2,7 +2,7 @@
 
 Universal Distributed Compute Network — Python SDK & Remote Execution Engine.
 
-The Sharedots Python SDK provides an intuitive, high-performance distributed computing interface with zero-boilerplate remote function execution. It seamlessly connects with the native Sharedots Coordinator and Rust worker daemons over Tailscale mesh networks or local subnets.
+The Sharedots Python SDK provides an intuitive, high-performance distributed computing interface with zero-boilerplate remote function execution. It seamlessly connects with the native Sharedots Coordinator and Rust worker daemons over HTTPS or local subnets.
 
 ---
 
@@ -13,9 +13,9 @@ The Sharedots Python SDK provides an intuitive, high-performance distributed com
 ```python
 import sharedots as sd
 
-# Connect to an existing room (e.g. over Tailscale or localhost)
+# Connect to an existing room (e.g. hosted Coordinator or localhost)
 client = sd.Client(
-    coordinator="http://100.82.14.30:4000",
+    coordinator="https://sharedots.onrender.com",
     room_id="room-alpha-123",
     token="secret-token-xyz"
 )

@@ -73,25 +73,6 @@ export async function detectCoordinator(customUrls: string[] = []): Promise<stri
     "http://localhost:4000",
   ];
 
-  // Try checking tailscale peers if tailscale is installed
-  try {
-    const tsOut = execSync("tailscale status --json", {
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "ignore"],
-      timeout: 1000,
-    });
-    const parsed = JSON.parse(tsOut) as { Peer?: Record<string, { TailscaleIPs?: string[] }> };
-    if (parsed.Peer) {
-      for (const peer of Object.values(parsed.Peer)) {
-        if (peer.TailscaleIPs && peer.TailscaleIPs[0]) {
-          candidateUrls.push(`http://${peer.TailscaleIPs[0]}:4000`);
-        }
-      }
-    }
-  } catch {
-    // Tailscale not running or not installed
-  }
-
   for (const url of candidateUrls) {
     try {
       const res = await fetch(`${url.replace(/\/+$/, "")}/api/overview`, {

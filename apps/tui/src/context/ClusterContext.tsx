@@ -9,7 +9,6 @@ export interface ClusterWorker {
   workerId: string;
   hostname: string;
   ip: string;
-  tailscaleIp?: string;
   os: string;
   arch: string;
   latencyMs: number;
@@ -148,13 +147,11 @@ export const ClusterProvider: React.FC<{
 
           const existing = prev.find((w) => w.workerId === wId);
           const ip = String(rw.ip || rw.address || (existing?.ip || "127.0.0.1"));
-          const tailscaleIp = ip.startsWith("100.") ? ip : existing?.tailscaleIp;
 
           nextList.push({
             workerId: wId,
             hostname: String(caps.hostname || existing?.hostname || `worker-${wId.slice(0, 8)}`),
             ip,
-            tailscaleIp,
             os: String(caps.operatingSystem || "Linux"),
             arch: String(caps.architecture || "x86_64"),
             latencyMs: existing?.latencyMs || Math.floor(Math.random() * 20 + 8),
@@ -531,7 +528,7 @@ print(f"Computed block {rows}x{args.size}")
           jobId: jobHandle.jobId,
           workerId: assignedWorker?.workerId || `worker-${idx + 1}`,
           workerHost: assignedWorker?.hostname || `node-${idx + 1}`,
-          workerIp: assignedWorker?.tailscaleIp || assignedWorker?.ip || "100.82.14.30",
+          workerIp: assignedWorker?.ip || "127.0.0.1",
           percent: 0,
           status: "pending",
         };

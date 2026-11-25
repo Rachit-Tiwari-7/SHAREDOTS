@@ -20,8 +20,8 @@ export function constructDashboardBridgeUrl(options: DashboardBridgeOptions): { 
   params.set("coordinator", coordinator);
 
   const dashboardHost = (process.env.SHAREDOTS_DASHBOARD_URL || "https://sharedots.vercel.app").replace(/\/$/, "");
-  const localUrl = `http://localhost:${port}/?${params.toString()}`;
-  const hostedUrl = `${dashboardHost}/?${params.toString()}`;
+  const localUrl = `http://localhost:${port}/dashboard?${params.toString()}`;
+  const hostedUrl = `${dashboardHost}/dashboard?${params.toString()}`;
 
   return { localUrl, hostedUrl };
 }

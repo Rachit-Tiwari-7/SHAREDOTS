@@ -13,18 +13,14 @@ import { OnboardingView } from "./components/tabs/OnboardingView.js";
 import { ClusterProvider, useCluster } from "./context/ClusterContext.js";
 import { DaemonProvider, useDaemon } from "./context/DaemonContext.js";
 import { LogProvider, useLogs } from "./context/LogContext.js";
-import { TailscaleProvider, useTailscale } from "./context/TailscaleContext.js";
 import type { DaemonSupervisor } from "./services/daemon-process.js";
 import { openDashboardFromTui } from "./services/dashboard-bridge.js";
-import type { CommandRunner, TailscaleStatus } from "./services/tailscale.js";
 
 const MIN_COLUMNS = 80;
 const MIN_ROWS = 24;
 
 export interface AppProps {
   initialTab?: number;
-  tailscaleRunner?: CommandRunner;
-  initialTailscaleStatus?: TailscaleStatus;
   daemonSupervisor?: DaemonSupervisor;
   initialCoordinator?: string;
   onExit?: () => void;
@@ -36,7 +32,6 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
 }) => {
   const { exit } = useApp();
   const { stdout } = useStdout();
-  const { refreshStatus } = useTailscale();
   const { refreshWorkers, isInputFocused, roomId, roomToken, coordinatorUrl } = useCluster();
   const { stopDaemon, detachDaemon, status: daemonStatus, pid: daemonPid } = useDaemon();
   const { addLog } = useLogs();
@@ -153,7 +148,6 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
 
     // Global instant refresh
     if (input === "r") {
-      void refreshStatus();
       void refreshWorkers();
       addLog({ source: "system", level: "INFO", message: "Instant metrics and peer refresh triggered" });
       return;
@@ -247,21 +241,17 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
 
 export const App: React.FC<AppProps> = ({
   initialTab = 1,
-  tailscaleRunner,
-  initialTailscaleStatus,
   daemonSupervisor,
   initialCoordinator = process.env.SHAREDOTS_COORDINATOR || "https://sharedots.onrender.com",
   onExit,
 }) => {
   return (
     <LogProvider>
-      <TailscaleProvider runner={tailscaleRunner} initialStatus={initialTailscaleStatus}>
-        <DaemonProvider supervisor={daemonSupervisor}>
-          <ClusterProvider initialCoordinator={initialCoordinator}>
-            <AppContent initialTab={initialTab} onExit={onExit} />
-          </ClusterProvider>
-        </DaemonProvider>
-      </TailscaleProvider>
+      <DaemonProvider supervisor={daemonSupervisor}>
+        <ClusterProvider initialCoordinator={initialCoordinator}>
+          <AppContent initialTab={initialTab} onExit={onExit} />
+        </ClusterProvider>
+      </DaemonProvider>
     </LogProvider>
   );
 };

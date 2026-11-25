@@ -4,34 +4,20 @@ import { describe, expect, it } from "vitest";
 import App from "../src/app.js";
 import { ClusterProvider, useCluster } from "../src/context/ClusterContext.js";
 import { LogProvider } from "../src/context/LogContext.js";
-import type { TailscaleStatus } from "../src/services/tailscale.js";
-
-const mockStatus: TailscaleStatus = {
-  installed: true,
-  running: true,
-  backendState: "Running",
-  tailnetName: "mesh-test.ts.net",
-  user: "dev@sharedots.local",
-  nodeName: "node-workstation",
-  tailscaleIPs: ["100.82.14.30"],
-  primaryIp: "100.82.14.30",
-  magicDns: "node-workstation.ts.net",
-  peers: [],
-};
 
 describe("TUI Keyboard Collision & Jitter Fixes", () => {
   it("prevents global exit ('q'), refresh ('r'), and tab switches ('1'..'5') from hijacking TextInput in Join mode", async () => {
     const { lastFrame, stdin } = render(
-      <App initialTailscaleStatus={mockStatus} initialTab={1} />,
+      <App initialTab={1} />,
     );
-    await new Promise((r) => setTimeout(r, 60));
+    await new Promise((r) => setTimeout(r, 150));
 
     // Initially in Tab 1, host mode
     expect(lastFrame()).toContain("[H] HOST ROOM");
 
     // Press 'j' to switch to Join mode (activates TextInput focus)
     stdin.write("j");
-    await new Promise((r) => setTimeout(r, 60));
+    await new Promise((r) => setTimeout(r, 150));
     let frame = lastFrame() || "";
     expect(frame).toContain("Invite Code:");
 
@@ -78,7 +64,7 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
   it("allows keys 1..4 on Tab 4 (JobStudioView) to select presets without kicking user to Tabs 1..4", async () => {
     // Start directly on Tab 4 (Job Studio)
     const { lastFrame, stdin } = render(
-      <App initialTailscaleStatus={mockStatus} initialTab={4} />,
+      <App initialTab={4} />,
     );
     await new Promise((r) => setTimeout(r, 60));
 
@@ -110,7 +96,7 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).toContain("INTERACTIVE JOB & TASK DISPATCH STUDIO");
-    expect(frame).not.toContain("TAILSCALE MESH ONBOARDING");
+    expect(frame).not.toContain("COORDINATOR & CLUSTER NETWORK STATUS");
     expect(frame).toContain("Matrix Size");
 
     // Press '5' to switch to Tab 5 (Logs)
@@ -122,7 +108,7 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
 
   it("Tab cycling wraps cyclically through all tabs without freezing or tearing", async () => {
     const { lastFrame, stdin } = render(
-      <App initialTailscaleStatus={mockStatus} initialTab={1} />,
+      <App initialTab={1} />,
     );
     await new Promise((r) => setTimeout(r, 50));
 
@@ -154,13 +140,13 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     stdin.write("\t");
     await new Promise((r) => setTimeout(r, 50));
     frame = lastFrame() || "";
-    expect(frame).toContain("TAILSCALE MESH ONBOARDING");
+    expect(frame).toContain("COORDINATOR & CLUSTER NETWORK STATUS");
   });
 
   it("isolates focus in LogStreamerView search mode and allows Shift+Tab reverse field navigation in Join mode", async () => {
     // 1. Test LogStreamerView search focus isolation
     const { lastFrame, stdin } = render(
-      <App initialTailscaleStatus={mockStatus} initialTab={5} />,
+      <App initialTab={5} />,
     );
     await new Promise((r) => setTimeout(r, 60));
     let frame = lastFrame() || "";
@@ -198,7 +184,7 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     stdin.write("1");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
-    expect(frame).toContain("TAILSCALE MESH ONBOARDING");
+    expect(frame).toContain("COORDINATOR & CLUSTER NETWORK STATUS");
 
     // Switch to Join mode
     stdin.write("j");
