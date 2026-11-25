@@ -21,11 +21,11 @@ describe("CircuitLogo & Resize-Friendly TUI Layout", () => {
       expect(plain).toBe("▀".repeat(25));
       expect(line.endsWith("\x1b[0m")).toBe(true);
     }
-    // Background RGB [3, 73, 99] and white node RGB [255, 255, 255]
-    expect(lines[0]).toContain("3;73;99");
+    // Background RGB [0, 0, 0] and white node RGB [255, 255, 255]
+    expect(lines[0]).toContain("0;0;0");
     expect(lines.join("\n")).toContain("255;255;255");
-    // Static track RGB [92, 137, 155]
-    expect(lines.join("\n")).toContain("92;137;155");
+    // Static track RGB [105, 105, 110]
+    expect(lines.join("\n")).toContain("105;105;110");
   });
 
   it("animates frames over CYCLE_LEN without crashing and respects paused prop", async () => {
