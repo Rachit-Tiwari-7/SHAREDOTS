@@ -206,7 +206,7 @@ int ConfigCenter::Load() {
   }
   enable_autostart_ =
       ini_->GetBoolValue(section_, "enable_autostart", enable_autostart_);
-  silent_autostart_ = ini_->GetBoolValue(section_, "silent_autostart", false);
+  silent_autostart_ = ini_->GetBoolValue(section_, "silent_autostart", true);
   enable_daemon_ = ini_->GetBoolValue(section_, "enable_daemon", enable_daemon_);
   enable_privacy_screen_.store(
       ini_->GetBoolValue(section_, "enable_privacy_screen", true));
