@@ -8,6 +8,7 @@ export default function Footer() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubscribe = async (e: React.FormEvent) => {
@@ -16,11 +17,16 @@ export default function Footer() {
     if (!trimmed || submitting) return;
     setSubmitting(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
-      await subscribeNewsletterMutationFn({ email: trimmed, source: 'landing-footer' });
+      const result = await subscribeNewsletterMutationFn({ email: trimmed, source: 'landing-footer' });
       setSubscribed(true);
+      setStatusMsg(result?.emailNote || result?.message || 'Subscribed to Sharedots updates.');
       setEmail('');
-      setTimeout(() => setSubscribed(false), 3500);
+      setTimeout(() => {
+        setSubscribed(false);
+        setStatusMsg(null);
+      }, 5000);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to subscribe right now.');
     } finally {
@@ -65,6 +71,9 @@ export default function Footer() {
                 {submitting ? 'Saving...' : subscribed ? 'Subscribed' : 'Subscribe'}
               </button>
             </form>
+            {statusMsg && (
+              <p style={{ fontSize: 12, color: '#b9f046', marginTop: 6 }}>{statusMsg}</p>
+            )}
             {errorMsg && (
               <p style={{ fontSize: 12, color: '#f87171', marginTop: 6 }}>{errorMsg}</p>
             )}
