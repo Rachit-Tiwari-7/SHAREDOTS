@@ -1,0 +1,32 @@
+const DEFAULT_SITE_URL = "https://sharedots.dev";
+
+export function getSiteUrl(): string {
+  const explicit =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "") ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
+
+  const candidate = (explicit || DEFAULT_SITE_URL).trim();
+  const normalized = /^https?:\/\//i.test(candidate)
+    ? candidate
+    : `https://${candidate}`;
+
+  return normalized.replace(/\/+$/, "");
+}
+
+export const SITE_META = {
+  name: "Sharedots",
+  title: "Sharedots | Universal Distributed Compute Network",
+  ogTitle: "Sharedots — Pool Idle Compute Across Every Machine in Your Mesh",
+  description:
+    "Sharedots turns laptops, workstations, and cloud nodes into one distributed compute mesh—execute Python @remote, WASM, OCI, and WebGPU workloads and stream 60fps P2P desktops with Remote-Dots.",
+  shortDescription:
+    "Pool idle CPU, RAM, and GPU across machines into one distributed compute mesh with 60fps P2P Remote-Dots desktop streaming.",
+  repoUrl: "https://github.com/Rachit-Tiwari-7/SHAREDOTS",
+  ogImagePath: "/og-preview.jpg",
+  iconPath: "/sharedots-icon.png",
+  faviconPath: "/favicon.svg",
+};
