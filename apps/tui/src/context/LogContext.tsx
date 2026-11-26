@@ -20,6 +20,9 @@ function persistTuiLogLine(record: {
   message: string;
   workerId?: string;
 }): void {
+  if ((process.env.VITEST || process.env.NODE_ENV === "test") && !process.env.SHAREDOTS_HOME) {
+    return;
+  }
   try {
     mkdirSync(path.dirname(TUI_LOG_PATH), { recursive: true });
     try {

@@ -287,6 +287,11 @@ export class DaemonSupervisor {
       return this.getInfo();
     }
 
+    // Terminate any previous detached daemon tracked in worker.pid so stale rooms do not keep looping
+    if (this.status === "DETACHED" && this.pid) {
+      await this.stop();
+    }
+
     this.activeLaunchOpts = options;
     this.status = "SPAWNING";
     this.lastError = null;

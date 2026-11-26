@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
   try {
     const rawLimit = Number(req.nextUrl.searchParams.get("limit") || 250);
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 1000) : 250;
+    const activeRoomId = req.nextUrl.searchParams.get("roomId")?.trim() || "";
     const home = getSharedotsHome();
 
     const entries: LocalLogEntry[] = [];
@@ -90,7 +91,8 @@ export async function GET(req: NextRequest) {
     const workerLogPath = path.join(home, "worker.log");
     if (existsSync(workerLogPath)) {
       const text = readTailText(workerLogPath);
-      const lines = text.split(/\r?\n/).slice(-limit);
+      const lines = text.split(/\r?\n/).slice(-Math.max(limit * 3, 600));
+      let lastSkippedOtherRoomTs = 0;
       lines.forEach((raw, idx) => {
         const line = stripAnsi(raw).trim();
         if (!line) return;
@@ -100,6 +102,20 @@ export async function GET(req: NextRequest) {
         const ts = Number.isFinite(parsedTs) ? parsedTs : Date.now();
         const level = m?.[2] ? m[2].toUpperCase() : "INFO";
         const msg = m?.[3] || line;
+        const roomMatch = /room_id[=:]\s*([a-zA-Z0-9_-]+)/i.exec(msg);
+        if (activeRoomId && roomMatch?.[1] && roomMatch[1] !== activeRoomId) {
+          lastSkippedOtherRoomTs = ts;
+          return;
+        }
+        if (
+          activeRoomId &&
+          !roomMatch &&
+          lastSkippedOtherRoomTs > 0 &&
+          Math.abs(ts - lastSkippedOtherRoomTs) < 2000 &&
+          /Connection failed;\s*backing off/i.test(msg)
+        ) {
+          return;
+        }
         const widMatch = /worker_id[=:]\s*([a-zA-Z0-9_-]+)/i.exec(msg);
         entries.push({
           id: `wlog-${ts}-${idx}`,
