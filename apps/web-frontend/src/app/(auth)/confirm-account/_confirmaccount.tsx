@@ -1,5 +1,8 @@
 "use client";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { verifyEmailMutationFn } from "@/lib/api";
 import { useMutation } from "@tanstack/react-query";
@@ -10,7 +13,12 @@ export default function ConfirmAccount() {
   const router = useRouter();
 
   const params = useSearchParams();
-  const code = params.get("code");
+  const urlCode = params.get("code") || "";
+  const [codeInput, setCodeInput] = useState(urlCode);
+
+  useEffect(() => {
+    if (urlCode) setCodeInput(urlCode);
+  }, [urlCode]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: verifyEmailMutationFn,
@@ -18,17 +26,17 @@ export default function ConfirmAccount() {
 
   const handleSubmit = (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    if (!code) {
+    const trimmed = codeInput.trim();
+    if (!trimmed) {
       toast({
         title: "Error",
-        description: "Confirmation token not found",
+        description: "Please enter your email verification code",
         variant: "destructive",
       });
       return;
     }
     mutate(
-      { code },
-
+      { code: trimmed },
       {
         onSuccess: () => {
           toast({
@@ -58,10 +66,26 @@ export default function ConfirmAccount() {
           Account confirmation
         </h1>
         <p className="text-sm text-gray-500 mt-1.5">
-          To confirm your account, please click the button below.
+          {urlCode
+            ? "To confirm your Sharedots account, verify the code below."
+            : "Paste the verification code from your email to confirm your account."}
         </p>
       </div>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5 text-left">
+          <Label htmlFor="verification-code" className="text-xs font-semibold text-gray-700">
+            Verification code
+          </Label>
+          <Input
+            id="verification-code"
+            type="text"
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            placeholder="Paste verification code from email"
+            autoComplete="off"
+            className="h-10 px-3.5 bg-white border border-gray-300 hover:border-gray-400 focus-visible:border-gray-900 focus-visible:ring-1 focus-visible:ring-gray-900 text-gray-900 placeholder:text-gray-400 rounded-lg text-sm font-mono transition-colors shadow-xs outline-none"
+          />
+        </div>
         <Button
           disabled={isPending}
           type="submit"

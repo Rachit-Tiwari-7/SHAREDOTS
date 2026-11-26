@@ -42,10 +42,10 @@ const EnableMfa = () => {
   const [copied, setCopied] = useState(false);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["mfa-setup"],
+    queryKey: ["mfa-setup", user?.email],
     queryFn: mfaSetupQueryFn,
     enabled: isOpen,
-    staleTime: Infinity,
+    staleTime: 0,
   });
 
   const { mutate, isPending } = useMutation({

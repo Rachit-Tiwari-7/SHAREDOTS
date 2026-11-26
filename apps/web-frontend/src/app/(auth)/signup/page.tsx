@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Form,
   FormControl,
@@ -17,16 +18,22 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Eye, EyeOff, Loader, MailCheckIcon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { registerMutationFn } from "@/lib/api";
+import { registerMutationFn, verifyEmailMutationFn } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
 export default function SignUp() {
+  const router = useRouter();
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { mutate, isPending } = useMutation({
     mutationFn: registerMutationFn,
+  });
+
+  const { mutate: verifyEmail, isPending: isVerifying } = useMutation({
+    mutationFn: verifyEmailMutationFn,
   });
 
   const formSchema = z
@@ -74,6 +81,38 @@ export default function SignUp() {
     });
   };
 
+  const handleVerifyCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = verificationCode.trim();
+    if (!trimmed) {
+      toast({
+        title: "Verification code required",
+        description: "Paste the verification code from your email.",
+        variant: "destructive",
+      });
+      return;
+    }
+    verifyEmail(
+      { code: trimmed },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Success",
+            description: "Account confirmed successfully",
+          });
+          router.replace("/login");
+        },
+        onError: (error) => {
+          toast({
+            title: "Verification Error",
+            description: error.message || "Invalid or expired verification code",
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
+
   if (isSubmitted) {
     return (
       <div className="w-full bg-white rounded-2xl border border-gray-200/90 shadow-sm p-8 flex flex-col items-center justify-center text-center">
@@ -83,12 +122,34 @@ export default function SignUp() {
         <h2 className="text-xl font-semibold text-gray-900 tracking-tight mb-1.5">
           Check your email
         </h2>
-        <p className="text-sm text-gray-500 mb-6 leading-relaxed max-w-xs">
-          We&apos;ve sent a verification link to{" "}
+        <p className="text-sm text-gray-500 mb-5 leading-relaxed max-w-xs">
+          We&apos;ve sent a verification link and code to{" "}
           <span className="font-medium text-gray-900">{form.getValues().email}</span>.
         </p>
+        <form onSubmit={handleVerifyCode} className="w-full space-y-2.5 mb-3 text-left">
+          <Input
+            type="text"
+            value={verificationCode}
+            onChange={(e) => setVerificationCode(e.target.value)}
+            placeholder="Paste verification code from email"
+            autoComplete="off"
+            className="h-10 px-3.5 bg-white border border-gray-300 hover:border-gray-400 focus-visible:border-gray-900 focus-visible:ring-1 focus-visible:ring-gray-900 text-gray-900 placeholder:text-gray-400 rounded-lg text-sm font-mono transition-colors shadow-xs outline-none"
+          />
+          <Button
+            type="submit"
+            disabled={isVerifying}
+            className="w-full h-10 bg-gray-900 hover:bg-black text-white font-medium rounded-lg text-sm transition-colors"
+          >
+            {isVerifying && <Loader className="w-4 h-4 animate-spin mr-1.5" />}
+            <span>Verify email</span>
+          </Button>
+        </form>
         <Link href="/login" className="w-full">
-          <Button className="w-full h-10 bg-gray-900 hover:bg-black text-white font-medium rounded-lg text-sm transition-colors">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-10 border-gray-300 text-gray-800 hover:bg-gray-50 font-medium rounded-lg text-sm transition-colors"
+          >
             <span>Continue to login</span>
             <ArrowRight className="w-4 h-4 ml-1.5" />
           </Button>
