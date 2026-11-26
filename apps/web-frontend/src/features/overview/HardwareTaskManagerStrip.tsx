@@ -11,10 +11,16 @@ import {
 } from "recharts";
 import type { GpuAdapterTelemetry, SystemTelemetry } from "@sharedots/protocol";
 import { formatBytes } from "@/lib/format";
+import {
+  appendHardwareChartHistory,
+  getHardwareChartHistory,
+  type HardwareChartPoint,
+} from "@/lib/telemetryCacheStore";
 
 interface Props {
   telemetry: SystemTelemetry | undefined;
   hostname?: string;
+  meshConnected?: boolean;
 }
 
 interface HardwareHistoryPoint {
@@ -157,12 +163,15 @@ function GpuTelemetryCard({
 }
 
 /** Task Manager live hardware charts: Integrated GPU, Dedicated GPU, Wi-Fi throughput, Disk & OS metrics. */
-export function HardwareTaskManagerStrip({ telemetry, hostname }: Props) {
-  const [history, setHistory] = useState<HardwareHistoryPoint[]>([]);
+export function HardwareTaskManagerStrip({ telemetry, hostname, meshConnected = true }: Props) {
+  const hostHistoryKey = hostname || "__local_host__";
+  const [history, setHistory] = useState<HardwareChartPoint[]>(() =>
+    getHardwareChartHistory(hostHistoryKey),
+  );
 
   useEffect(() => {
-    setHistory([]);
-  }, [hostname]);
+    setHistory(getHardwareChartHistory(hostHistoryKey));
+  }, [hostHistoryKey]);
 
   const gpus = telemetry?.gpuAdapters ?? [];
   const integratedGpu = gpus.find((g) => g.kind === "integrated");
@@ -181,21 +190,18 @@ export function HardwareTaskManagerStrip({ telemetry, hostname }: Props) {
       second: "2-digit",
     });
 
-    setHistory((prev) => {
-      const next = [
-        ...prev,
-        {
-          time: timeLabel,
-          igpu: Math.round(integratedGpu?.utilizationPct ?? 0),
-          dgpu: Math.round(dedicatedGpu?.utilizationPct ?? 0),
-          rxKbps: Math.round(net?.rxKbps ?? 0),
-          txKbps: Math.round(net?.txKbps ?? 0),
-          diskPct: Math.round(disk?.activePct ?? 0),
-        },
-      ];
-      return next.slice(-24);
-    });
+    setHistory(
+      appendHardwareChartHistory(hostHistoryKey, {
+        time: timeLabel,
+        igpu: Math.round(integratedGpu?.utilizationPct ?? 0),
+        dgpu: Math.round(dedicatedGpu?.utilizationPct ?? 0),
+        rxKbps: Math.round(net?.rxKbps ?? 0),
+        txKbps: Math.round(net?.txKbps ?? 0),
+        diskPct: Math.round(disk?.activePct ?? 0),
+      }),
+    );
   }, [
+    hostHistoryKey,
     telemetry,
     integratedGpu?.utilizationPct,
     dedicatedGpu?.utilizationPct,
@@ -356,6 +362,11 @@ export function HardwareTaskManagerStrip({ telemetry, hostname }: Props) {
             {hostname && (
               <span className="rounded bg-[#F2F4F7] px-2 py-0.5 font-mono text-[10px] font-bold text-[#475467]">
                 {hostname}
+              </span>
+            )}
+            {!meshConnected && (
+              <span className="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                Local host preview · Connect a worker daemon to join mesh
               </span>
             )}
           </div>

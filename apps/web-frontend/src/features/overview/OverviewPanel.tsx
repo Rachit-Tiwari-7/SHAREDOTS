@@ -14,6 +14,13 @@ import {
   YAxis,
 } from "recharts";
 import { formatBytes, formatHeartbeatAge } from "@/lib/format";
+import {
+  appendOverviewChartHistory,
+  getCachedHostTelemetry,
+  getOverviewChartHistory,
+  setCachedHostTelemetry,
+  type OverviewChartPoint,
+} from "@/lib/telemetryCacheStore";
 import type { LiveJob, LiveWorker, OverviewData } from "@/lib/types";
 import type { SystemTelemetry } from "@sharedots/protocol";
 import { HardwareTaskManagerStrip } from "./HardwareTaskManagerStrip";
@@ -45,15 +52,24 @@ export function OverviewPanel({
   onOpenOnboardModal,
 }: Props) {
   const worker = selectedWorker || workers[0];
-  const [history, setHistory] = useState<TelemetryPoint[]>([]);
+  const workerHistoryKey = worker?.workerId || "__cluster__";
+  const [history, setHistory] = useState<OverviewChartPoint[]>(() =>
+    getOverviewChartHistory(workerHistoryKey),
+  );
   const [jobFilter, setJobFilter] = useState<"all" | "active" | "completed">("all");
   const [localHostTelemetry, setLocalHostTelemetry] = useState<{
     hostname: string;
     systemTelemetry: SystemTelemetry;
-  } | null>(null);
+  } | null>(() => getCachedHostTelemetry());
 
-  // Poll Task Manager / GPU / Wi-Fi metrics for matching local host when daemon lacks extended fields
+  // Poll Task Manager / GPU / Wi-Fi telemetry only when an online worker node is connected
+  const shouldPollLocalHost = Boolean(worker && worker.status !== "offline");
+
   useEffect(() => {
+    if (!shouldPollLocalHost) {
+      setLocalHostTelemetry(null);
+      return;
+    }
     let active = true;
     const pollHost = async () => {
       try {
@@ -64,10 +80,12 @@ export function OverviewPanel({
           systemTelemetry?: SystemTelemetry;
         };
         if (active && data.hostname && data.systemTelemetry) {
-          setLocalHostTelemetry({
+          const nextSnap = {
             hostname: data.hostname,
             systemTelemetry: data.systemTelemetry,
-          });
+          };
+          setCachedHostTelemetry(nextSnap);
+          setLocalHostTelemetry(nextSnap);
         }
       } catch {
         // ignore transient errors
@@ -80,12 +98,12 @@ export function OverviewPanel({
       active = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [shouldPollLocalHost]);
 
-  // Reset rolling chart history when switching to a different worker node
+  // Restore saved rolling chart history when switching back to a worker node
   useEffect(() => {
-    setHistory([]);
-  }, [worker?.workerId]);
+    setHistory(getOverviewChartHistory(workerHistoryKey));
+  }, [workerHistoryKey]);
 
   // Append real polled samples from Coordinator whenever overview/worker updates
   useEffect(() => {
@@ -114,20 +132,17 @@ export function OverviewPanel({
       second: "2-digit",
     });
 
-    setHistory((prev) => {
-      const next = [
-        ...prev,
-        {
-          time: timeLabel,
-          cpu: Math.min(100, Math.max(0, sampleCpu)),
-          ram: Math.min(100, Math.max(0, sampleRam)),
-          activeJobs: overview.jobs.active,
-          completedJobs: overview.jobs.completed,
-        },
-      ];
-      return next.slice(-24);
-    });
+    setHistory(
+      appendOverviewChartHistory(workerHistoryKey, {
+        time: timeLabel,
+        cpu: Math.min(100, Math.max(0, sampleCpu)),
+        ram: Math.min(100, Math.max(0, sampleRam)),
+        activeJobs: overview.jobs.active,
+        completedJobs: overview.jobs.completed,
+      }),
+    );
   }, [
+    workerHistoryKey,
     overview?.ts,
     overview?.totalCpuCores,
     overview?.reservedCpu,
@@ -206,13 +221,17 @@ export function OverviewPanel({
     Boolean(workerHostname) &&
     localHostTelemetry!.hostname.toLowerCase() === workerHostname.toLowerCase();
 
-  const resolvedTelemetry: SystemTelemetry | undefined = worker?.capabilities.systemTelemetry
-    ? {
-        ...(isLocalHostWorker ? localHostTelemetry!.systemTelemetry : {}),
-        ...worker.capabilities.systemTelemetry,
-      }
-    : isLocalHostWorker || !worker
-      ? localHostTelemetry?.systemTelemetry
+  // Never display hardware metrics when no worker is connected or selected worker is offline
+  const resolvedTelemetry: SystemTelemetry | undefined =
+    worker && worker.status !== "offline"
+      ? worker.capabilities.systemTelemetry
+        ? {
+            ...(isLocalHostWorker && localHostTelemetry ? localHostTelemetry.systemTelemetry : {}),
+            ...worker.capabilities.systemTelemetry,
+          }
+        : isLocalHostWorker && localHostTelemetry
+          ? localHostTelemetry.systemTelemetry
+          : undefined
       : undefined;
 
   const enrichedWorker =
@@ -425,6 +444,7 @@ export function OverviewPanel({
       <HardwareTaskManagerStrip
         telemetry={resolvedTelemetry}
         hostname={worker?.capabilities.hostname || localHostTelemetry?.hostname}
+        meshConnected={hasWorker}
       />
 
       {/* ======================================================== */}
