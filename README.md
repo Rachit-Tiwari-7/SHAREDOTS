@@ -38,14 +38,31 @@
 
 | | Section | | Section |
 |:---:|:---|:---:|:---|
-| ⚡ | [Architecture](#-architecture) | 🧠 | [How It Works](#-how-it-works) |
-| 🛠️ | [Tech Stack](#%EF%B8%8F-tech-stack) | 📁 | [Monorepo Structure](#-monorepo-structure) |
-| 🚀 | [Quick Start](#-quick-start) | 🔧 | [Configuration](#-configuration) |
-| 💻 | [Usage](#-usage) | 🧪 | [Examples](#-examples--workloads) |
-| 🧬 | [Testing](#-testing) | 📊 | [Benchmarks](#-benchmarks) |
-| 🗺️ | [Roadmap](#%EF%B8%8F-roadmap) | 🏛️ | [Governance](#%EF%B8%8F-governance--policies) |
+| 👀 | [Preview](#-preview) | ⚡ | [Architecture](#-architecture) |
+| 🧠 | [How It Works](#-how-it-works) | 🛠️ | [Tech Stack](#%EF%B8%8F-tech-stack) |
+| 📁 | [Monorepo Structure](#-monorepo-structure) | 🚀 | [Quick Start](#-quick-start) |
+| 🔧 | [Configuration](#-configuration) | 💻 | [Usage](#-usage) |
+| 🧪 | [Examples](#-examples--workloads) | 🧬 | [Testing](#-testing) |
+| 📊 | [Benchmarks](#-benchmarks) | 🗺️ | [Roadmap](#%EF%B8%8F-roadmap) |
+| 📖 | [Documentation](#-documentation) | 🏛️ | [Governance](#%EF%B8%8F-governance--policies) |
 
 </div>
+
+---
+
+## 👀 Preview
+
+<p align="center">
+  <img src="./docs/assets/preview-landing.jpg" alt="Sharedots Control Plane Landing Preview" width="100%" />
+</p>
+
+<details>
+<summary>🖥️ View Ink TUI & Multi-Stream Log Streamer Preview</summary>
+<br/>
+<p align="center">
+  <img src="./docs/assets/preview-tui.jpg" alt="Sharedots Ink TUI Multi-Stream Logs Preview" width="92%" />
+</p>
+</details>
 
 ---
 
@@ -56,19 +73,21 @@ flowchart LR
     subgraph CLUSTER["🌐 SHAREDOTS DISTRIBUTED COMPUTE NETWORK"]
         direction LR
 
-        subgraph CLIENTS["🖥️ Client Environment"]
+        subgraph CLIENTS["🖥️ Client & Control Plane"]
             direction TB
-            DEV["Developer\nSDK · CLI · TUI"]
+            DEV["Developer\nSDK · CLI · Ink TUI"]
             PY["Python\n@client.remote"]
-            DASH["📊 Dashboard :3000\nNext.js + Recharts"]
+            DASH["📊 Web Control Plane :3000\nNext.js · GPU/Wi-Fi/TaskMgr · 3D Mesh"]
+            AUTH["🔐 Auth Backend :8000\nExpress · MongoDB · TOTP 2FA"]
+            DASH -->|"/api/v1/*"| AUTH
         end
 
         subgraph COORD["🧭 Coordinator Control Plane (:4000)"]
             direction TB
-            SCH["⚖️ Resource Scheduler\nfilter · score · reserve"]
-            JM["📋 Job Manager\npartition · retry · aggregate"]
+            SCH["⚖️ Work-Stealing Scheduler\nmicro-chunk · lease watchdog · reserve"]
+            JM["📋 Job & Log Relay\npartition · retry · aggregate · daemon-logs"]
             AS["📦 Artifact Store\nSHA-256 · Range resume · TTL"]
-            DB[("🗄️ SQLite\nState Store")]
+            DB[("🗄️ SQLite WAL\nState Store")]
             SCH --> JM --> AS --> DB
         end
 
@@ -259,53 +278,54 @@ stateDiagram-v2
 <tr>
 <td width="50%" valign="top">
 
-### 🧭 Coordinator
+### 🧭 Coordinator & Work-Stealing
 
-- **Room Manager** — cryptographic HMAC room secrets + optional global API key
-- **Worker Registry** — tracks capabilities, heartbeats, 15 s eviction watchdog
-- **Resource Scheduler** — filter → score → atomic reservation ledger
+- **Room Manager** — cryptographic HMAC room secrets (`sd_join_` invites) + optional global API key
+- **Worker Registry** — tracks capabilities, OS `systemTelemetry`, heartbeats, 15s eviction watchdog
+- **Work-Stealing & Guided Scheduler** — heterogeneous micro-chunking + `maxExpiresAt` anti-hoarding leases
 - **Job & Task Manager** — row-block partitioning, retry up to `maxAttempts`, sibling cancellation on fatal error
 - **Artifact Store** — chunked HTTP upload/download, `Range` resume, SHA-256 integrity, TTL auto-eviction
-- **SQLite** — `better-sqlite3` persistent state; survives Coordinator restarts
+- **SQLite** — `better-sqlite3` WAL persistent state
 
 </td>
 <td width="50%" valign="top">
 
-### ⚙️ Rust Worker Daemon
+### ⚙️ Worker Daemon & Task Manager Telemetry
 
 - **Hardware Discovery** — `sysinfo` for CPU/RAM; `nvidia-smi` for CUDA; ROCm/Metal probes
-- **Python/NumPy Pinning** — exact interpreter + NumPy version locked at startup; sent in capabilities
-- **Resource Guard** — enforces `--cpu-limit` and `--memory-limit`; checks live host available RAM per assignment
+- **Python/NumPy Pinning** — exact interpreter + NumPy version locked at startup
+- **Resource Guard** — enforces `--cpu-limit`, `--memory-limit`, and live host RAM checks
 - **Signed Manifest Verification** — HMAC-verified before any task executes
-- **Process Supervision** — scrubbed env, `RLIMIT_AS` / RSS watchdog, `SIGKILL` process-tree cleanup
-- **LRU Artifact Cache** — content-addressed SHA-256 disk cache, configurable `--cache-max-mb`
+- **Process Supervision** — scrubbed env, `RLIMIT_AS` / RSS watchdog, process-tree cleanup
+- **Same-Host Task Manager Charts** — non-blocking `/api/host-telemetry` for Integrated GPU, Dedicated GPU, Wi-Fi TX/RX speed, Disk I/O, Handles & OS Processes
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 📦 Artifact Data Plane
+### 🖥️ Web Control Plane, Auth & Observability
 
-| Feature | Detail |
-|---------|--------|
-| Upload | `Content-Range` chunked, `X-SHA256` header |
-| Download | `Range` request resume support |
-| Dedup | SHA-256 path → identical content = free |
-| Eviction | TTL + LRU worker-side cache |
+| Surface | Capability |
+|---------|------------|
+| **Overview & Hardware** | Live CPU, RAM, iGPU, dGPU, Wi-Fi speed, Disk, OS processes & services |
+| **Live `>_ Logs`** | Unified Coordinator + local `worker.log` + TUI `tui-stream.jsonl` (ANSI stripped) |
+| **Notifications** | High-signal alerts only (outages, offline nodes, `>=92%` RAM/CPU, job & 2FA events) |
+| **Account & 2FA** | MongoDB JWT auth, email OTP, TOTP 2FA, backup codes, active session revocation & saved rooms |
+| **Interactive Mesh** | Full-screen 2D/3D mesh node & task explorer |
 
 </td>
 <td valign="top">
 
-### 🔌 Execution Engines
+### 🔌 Execution Engines & Artifact Plane
 
-| Engine | Status |
-|--------|--------|
+| Engine / Feature | Status |
+|------------------|--------|
 | Python / NumPy | ✅ Active |
-| WASM / Wasmtime | ✅ Active |
-| OCI Container | ✅ Active |
-| GPU (CUDA / ROCm) | 🔜 Planned |
-| PyTorch / TF / JAX | 🔜 Planned |
+| WASM / Wasmtime WASI (fuel + epoch sandbox) | ✅ Active |
+| OCI Container (`--network=none`) | ✅ Active |
+| Chunked HTTP Artifacts (`Range` + `SHA-256` + LRU) | ✅ Active |
+| GPU Kernel Dispatch / PyTorch / TF / JAX | 🔜 Planned |
 
 </td>
 </tr>
@@ -436,22 +456,19 @@ cd packages/cli && npm link && cd ../..
 
 ```bash
 # 1. Start the Coordinator (http://localhost:4000)
-pnpm coordinator:start
+pnpm coordinator:dev
 
-# 2. Create a compute room
-sharedots room create
-# → Outputs: ROOM_ID and ROOM_SECRET
+# 2. Start the Account & 2FA Backend (http://localhost:8000 — copy apps/web-backend/.env.example → .env first)
+pnpm --dir apps/web-backend dev
 
-# 3. Join and start a worker
-sharedots worker join <ROOM_ID> --token <ROOM_SECRET>
-sharedots worker start --cpu-limit 50 --memory-limit 4096
-
-# 4. Launch the Terminal UI
-sharedots tui
-
-# 5. (Optional) Open the web dashboard → http://localhost:3000
+# 3. Start the Web Control Plane → http://localhost:3000
 pnpm dashboard:dev
+
+# 4. Launch the Terminal UI (or use CLI directly: sharedots up)
+pnpm --filter @sharedots/tui dev
 ```
+
+> **Tip:** Press **`w`** inside the Ink TUI to launch the dashboard pre-authenticated to your active room. For hosted Render vs local `:4000` setup details, see [`docs/setup.md`](docs/setup.md) and [`docs/HOSTED_VS_LOCAL.md`](docs/HOSTED_VS_LOCAL.md).
 
 ---
 
@@ -482,6 +499,20 @@ pnpm dashboard:dev
 | `SHAREDOTS_CACHE_MAX_MB` | `2048` | LRU artifact cache size in MiB |
 | `SHAREDOTS_GPU` | `false` | Opt-in to GPU resource contribution |
 | `SHAREDOTS_HEARTBEAT_SEC` | `5` | Heartbeat interval in seconds |
+
+### Auth Backend (`apps/web-backend/.env`)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `8000` | Auth REST API listen port |
+| `MONGO_URI` | *(required)* | MongoDB Atlas connection string (`mern_db`) |
+| `APP_ORIGIN` | `http://localhost:3000` | Allowed frontend origin (CORS & email links) |
+| `JWT_SECRET` | *(required)* | Access token signing secret |
+| `JWT_EXPIRES_IN` | `15m` | Access JWT lifetime |
+| `JWT_REFRESH_SECRET` | *(required)* | Refresh token signing secret |
+| `JWT_REFRESH_EXPIRES_IN` | `30d` | Refresh JWT lifetime |
+| `RESEND_API_KEY` | *(optional)* | Resend API key for OTP / password emails |
+| `MAILER_SENDER` | `onboarding@resend.dev` | Sender address for verification emails |
 
 ---
 
@@ -565,18 +596,19 @@ local = matmul.local(np.eye(10), np.eye(10))
 ## 🧬 Testing
 
 ```bash
-pnpm test                                    # TypeScript + TUI (vitest) — 89 tests
-python -m pytest                             # Python SDK — 24 tests
-cargo test --manifest-path Cargo.toml        # Rust daemon — 6 tests
-pnpm run test:all                            # All three in sequence
-bash ./scripts/e2e.sh                        # Full 8-step E2E (2 workers · 2048² matmul · SIGKILL recovery)
+pnpm -r test                                  # All TypeScript Vitest suites (131 tests across 5 workspaces)
+pnpm --dir apps/web-backend exec tsc --noEmit # Typecheck Express Auth & 2FA backend
+python -m pytest                              # Python SDK — 24 tests
+cargo test --manifest-path Cargo.toml         # Rust daemon — 6 tests
+bash ./scripts/e2e.sh                         # Full 8-step E2E (2 workers · 2048² matmul · SIGKILL recovery)
 ```
 
 <div align="center">
 
 | Suite | Test Files | Tests | Status |
 |:------|:----------:|:-----:|:------:|
-| TypeScript — vitest | 21 | 89 | ✅ |
+| TypeScript (`protocol`, `coordinator`, `tui`, `cli`, `web-frontend`) | 23 | 131 | ✅ |
+| Auth Backend (`apps/web-backend` `tsc --noEmit`) | — | Typecheck | ✅ |
 | Python — pytest | 5 | 24 | ✅ |
 | Rust — cargo test | — | 6 | ✅ |
 | E2E acceptance suite | — | 8 steps | ✅ |
@@ -619,12 +651,33 @@ bash ./scripts/e2e.sh                        # Full 8-step E2E (2 workers · 204
 | M4 | Chunked ArtifactStore, .npy aggregation, SIGKILL recovery | ✅ |
 | M5 | Real benchmarks, Next.js dashboard, full E2E suite | ✅ |
 | M6 | WASM/Wasmtime executor, OCI container executor | ✅ |
-| M7 | Ink v5 TUI, Tailscale mesh, daemon tuner, job studio | ✅ |
+| M7 | Ink v5 TUI, daemon tuner, job studio, multi-stream log bridge | ✅ |
 | M8 | Python `@remote` SDK, `.map()`, `SharedotsFuture` | ✅ |
-| M9 | GPU execution (CUDA / ROCm / Metal) | 🔜 |
-| M10 | Distributed ML — PyTorch / TF / JAX (data · model · pipeline parallel) | 🔜 |
-| M11 | Prometheus metrics, OpenTelemetry tracing | 🔜 |
-| M12 | Multi-coordinator federation / global mesh | 🔜 |
+| M9 | Dynamic work-stealing micro-chunking & lease watchdog | ✅ |
+| M10 | Web Control Plane (`:3000`), Auth/2FA Backend (`:8000`), GPU/Wi-Fi telemetry & high-signal alerts | ✅ |
+| M11 | GPU kernel execution (CUDA / ROCm / Metal) | 🔜 |
+| M12 | Distributed ML — PyTorch / TF / JAX (data · model · pipeline parallel) | 🔜 |
+| M13 | Prometheus metrics, OpenTelemetry tracing | 🔜 |
+| M14 | Multi-coordinator federation / global mesh | 🔜 |
+
+</div>
+
+---
+
+## 📖 Documentation
+
+<div align="center">
+
+| Guide | Topic |
+|:------|:------|
+| [`docs/setup.md`](docs/setup.md) | Step-by-step installation, local launch, multi-device join & UI walkthrough |
+| [`docs/audit-1.md`](docs/audit-1.md) | System audit scorecard, architecture diagrams, test proof & security checklist |
+| [`docs/HOSTED_VS_LOCAL.md`](docs/HOSTED_VS_LOCAL.md) | Render vs Local (`:4000`) Coordinator behavior & persistence guide |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Core platform & service separation architecture |
+| [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | MessagePack frames, Work-Stealing & HMAC authentication |
+| [`docs/SCHEDULING.md`](docs/SCHEDULING.md) | Resource scoring, reservations & work-stealing leases |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Trust boundary, Wasmtime/OCI sandboxing, 2FA & proxy rules |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Daemon backoff loops, ports, HMAC tokens & Windows tips |
 
 </div>
 
