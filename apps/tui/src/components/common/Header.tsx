@@ -1,9 +1,35 @@
+import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 import { Box, Text, useStdout } from "ink";
 import React, { useEffect, useMemo, useState } from "react";
 import { useCluster } from "../../context/ClusterContext.js";
 import { getLocalLanIPs } from "../../services/network.js";
+
+function getTuiVersion(): string {
+  try {
+    let dir = dirname(fileURLToPath(import.meta.url));
+    for (let i = 0; i < 4; i++) {
+      const pkgPath = resolve(dir, "package.json");
+      if (existsSync(pkgPath)) {
+        const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { name?: string; version?: string };
+        if (pkg.version && (pkg.name === "@sharedots/cli" || pkg.name === "@sharedots/tui")) {
+          return pkg.version;
+        }
+      }
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  } catch {
+    // fallback below
+  }
+  return process.env.npm_package_version || "0.1.14";
+}
+
+const TUI_VERSION = getTuiVersion();
 
 export interface HeaderProps {
   activeTab: number;
@@ -60,33 +86,38 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, columns }) => {
     netBadge = chalk.blueBright(`● LAN (${lanIPs[0].address}) | ${cpuCores}C/${memGb}G`);
   }
 
+  const shortToken = roomToken && roomToken.length > 10 ? `${roomToken.slice(0, 8)}…` : roomToken;
   const roomDisplay = isConnected && roomId
-    ? chalk.greenBright(`ROOM: ${roomId}`) + (roomToken ? chalk.dim(` [${roomToken}]`) : "")
+    ? chalk.greenBright(`ROOM: ${roomId}`) + (shortToken ? chalk.dim(` [${shortToken}]`) : "")
     : chalk.gray("ROOM: NONE");
 
   return (
     <Box flexDirection="column" borderStyle="single" borderColor="cyan" paddingX={1} marginBottom={0} flexShrink={0} width="100%" minWidth={0}>
       <Box justifyContent="space-between" width="100%" flexWrap="nowrap" minWidth={0}>
-        <Box flexGrow={1} flexShrink={1} minWidth={0}>
-          <Text bold color="cyanBright">
-            ◈{" "}
-          </Text>
-          <Text bold color="cyan">
-            SHAREDOTS
-          </Text>
+        <Box flexGrow={1} flexShrink={1} minWidth={0} flexWrap="nowrap">
+          <Box flexShrink={0}>
+            <Text bold color="cyanBright">
+              ◈{" "}
+            </Text>
+            <Text bold color="cyan">
+              SHAREDOTS
+            </Text>
+            {!isCompact && (
+              <>
+                <Text color="gray"> v{TUI_VERSION} </Text>
+                <Text>{chalk.dim("│ ")}</Text>
+              </>
+            )}
+            {isCompact && <Text> </Text>}
+          </Box>
+          <Box flexShrink={1} minWidth={0}>
+            <Text wrap="truncate-end">{roomDisplay}</Text>
+          </Box>
           {!isCompact && (
-            <>
-              <Text color="gray"> v0.1.9 </Text>
-              <Text>{chalk.dim("│ ")}</Text>
-            </>
-          )}
-          {isCompact && <Text> </Text>}
-          <Text wrap="truncate-end">{roomDisplay}</Text>
-          {!isCompact && (
-            <>
+            <Box flexShrink={1} minWidth={0}>
               <Text>{chalk.dim(" │ ")}</Text>
               <Text wrap="truncate-end">{netBadge}</Text>
-            </>
+            </Box>
           )}
         </Box>
         {!isCompact && (
