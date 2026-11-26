@@ -5,6 +5,7 @@ import { Check, Copy, Loader } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { pushAppNotification } from "@/lib/notificationsStore";
 
 import {
   Dialog,
@@ -90,6 +91,14 @@ const EnableMfa = () => {
           title: "Success",
           description: response?.data?.message || response?.message || "MFA enabled",
         });
+        pushAppNotification({
+          kind: "success",
+          category: "security",
+          title: "Two-Factor Authentication enabled",
+          detail: "TOTP authenticator protection and single-use backup codes are now active.",
+          actionLabel: "Security & 2FA",
+          actionTarget: { type: "sidebar", nav: "account" },
+        });
       },
       onError: (error) => {
         toast({
@@ -137,6 +146,14 @@ const EnableMfa = () => {
                       const nextCodes = res?.data?.backupCodes;
                       if (Array.isArray(nextCodes)) setBackupCodes(nextCodes);
                       toast({ title: "Backup codes regenerated", description: "Save your new single-use recovery codes below." });
+                      pushAppNotification({
+                        kind: "info",
+                        category: "security",
+                        title: "Regenerated 2FA recovery codes",
+                        detail: "Previous single-use recovery codes were invalidated.",
+                        actionLabel: "Security & 2FA",
+                        actionTarget: { type: "sidebar", nav: "account" },
+                      });
                     },
                     onError: (err) =>
                       toast({ title: "Error", description: err.message, variant: "destructive" }),

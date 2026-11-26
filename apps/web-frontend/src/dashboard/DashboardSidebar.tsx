@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CircuitLogoSvg } from "@/components/logo";
 import LogoutDialog from "@/app/(main)/_components/_common/LogoutDialog";
 import { useAuthContext } from "@/context/auth-provider";
+import { useNotificationsSnapshot } from "@/lib/notificationsStore";
 import {
   Bell,
   ChevronDown,
@@ -66,6 +67,7 @@ export function DashboardSidebar({
     sidebarNav === "account" || sidebarNav === "sessions",
   );
   const { user } = useAuthContext();
+  const { unreadCount } = useNotificationsSnapshot();
 
   const displayName = user?.name || "Sharedots Operator";
   const displayEmail = user?.email || "r.operator@mesh";
@@ -239,17 +241,11 @@ export function DashboardSidebar({
                 <Bell className="h-4 w-4" />
                 <span>Notifications</span>
               </div>
-              {(() => {
-                const alertCount =
-                  jobs.filter((j) => j.status === "failed").length +
-                  shutdownWorkers.length;
-                if (alertCount === 0) return null;
-                return (
-                  <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#E02424] text-[9px] font-extrabold text-white">
-                    {alertCount}
-                  </span>
-                );
-              })()}
+              {unreadCount > 0 && (
+                <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#E02424] text-[9px] font-extrabold text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </button>
 
             <button

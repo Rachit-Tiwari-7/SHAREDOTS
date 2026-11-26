@@ -18,6 +18,7 @@ import {
   saveUserRoomMutationFn,
   userRoomsQueryFn,
 } from "@/lib/api";
+import { pushAppNotification } from "@/lib/notificationsStore";
 
 interface Props {
   online: boolean;
@@ -113,6 +114,14 @@ export function SettingsPanel({
       if (saved) {
         setSavedRooms((prev) => [saved, ...prev.filter((r) => r.roomId !== saved.roomId)]);
         setRoomSyncMsg("Saved to your Sharedots account");
+        pushAppNotification({
+          kind: "success",
+          category: "settings",
+          title: `Saved room "${saved.roomId}"`,
+          detail: `Synced room configuration (${saved.coordinatorUrl}) to your Sharedots account.`,
+          actionLabel: "Settings",
+          actionTarget: { type: "sidebar", nav: "settings" },
+        });
       }
     } catch (err: any) {
       setRoomSyncMsg(err?.message || "Sign in to sync rooms across devices");
@@ -125,6 +134,12 @@ export function SettingsPanel({
     try {
       await deleteUserRoomMutationFn(roomId);
       setSavedRooms((prev) => prev.filter((r) => r.roomId !== roomId));
+      pushAppNotification({
+        kind: "info",
+        category: "settings",
+        title: `Removed saved room "${roomId}"`,
+        detail: "Removed saved room bookmark from your Sharedots account.",
+      });
     } catch {
       // ignore
     }

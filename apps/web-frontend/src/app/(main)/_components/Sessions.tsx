@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { sessionDelMutationFn, sessionsQueryFn } from "@/lib/api";
 import { Loader } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { pushAppNotification } from "@/lib/notificationsStore";
 
 type SessionLite = { _id: string; userAgent: string };
 
@@ -62,6 +63,14 @@ const Sessions = () => {
           toast({
             title: "Success",
             description: "Session removed successfully",
+          });
+          pushAppNotification({
+            kind: "warning",
+            category: "security",
+            title: "Active device session revoked",
+            detail: `Terminated session ${id.slice(0, 10)}... from your Sharedots account.`,
+            actionLabel: "Sessions",
+            actionTarget: { type: "sidebar", nav: "sessions" },
           });
         },
         onError: (error) => {
