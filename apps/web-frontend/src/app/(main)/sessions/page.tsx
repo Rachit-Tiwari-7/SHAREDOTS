@@ -9,7 +9,7 @@ const Page = () => {
           Sessions
         </h1>
         <p className="text-sm text-[#0007149f] font-normal">
-          Manage and sign out of devices that have access to your SLAB account.
+          Manage and sign out of devices that have access to your Sharedots account.
         </p>
       </div>
       <div className="relative max-w-3xl py-0 mx-auto w-full px-6 md:max-w-5xl">

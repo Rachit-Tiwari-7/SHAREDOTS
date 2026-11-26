@@ -24,7 +24,7 @@ const RevokeSessionDialog = (props: {
         <DialogHeader>
           <DialogTitle>Revoke this session?</DialogTitle>
           <DialogDescription>
-            This will sign the device out of your SLAB account. It will need to
+            This will sign the device out of your Sharedots account. It will need to
             log in again to regain access.
           </DialogDescription>
         </DialogHeader>

@@ -19,25 +19,25 @@ export const verifyEmailTemplate = (
   url: string,
   brandColor: string = "#0A0A0B"
 ) => ({
-  subject: "Confirm your SLAB account",
-  text: `Welcome to SLAB — the self-learning browser infrastructure that powers autonomous agents to act across live websites. Confirm your email address by clicking the following link: ${url}`,
+  subject: "Confirm your Sharedots account",
+  text: `Welcome to Sharedots — the distributed peer-to-peer compute mesh and shared workspace infrastructure. Confirm your email address by clicking the following link: ${url}`,
   html: `
     <html><head><style>${emailStyles(brandColor)}</style></head><body>
       <div class="container">
         <div class="header">
-          <div class="brand">SLAB</div>
-          <div class="brand-tagline">Self-Learning Agent Browser</div>
+          <div class="brand">SHAREDOTS</div>
+          <div class="brand-tagline">Distributed Compute Mesh</div>
         </div>
         <div class="content">
           <h1>Confirm Your Email Address</h1>
-          <p><span class="accent">Welcome to SLAB.</span> AI infrastructure that powers autonomous agents to act across live websites.</p>
+          <p><span class="accent">Welcome to Sharedots.</span> Connect idle machines, share compute, and orchestrate distributed tasks across your mesh.</p>
           <a href="${url}" class="button">Confirm account</a>
           <p class="note">If you did not create this account, you can safely ignore this email.</p>
         </div>
         <div class="divider"></div>
         <div class="footer">
-          <p>Questions? Contact <a href="mailto:support@slab.ai">support@slab.ai</a></p>
-          <p>&copy; 2026 SLAB Inc. All rights reserved.</p>
+          <p>Questions? Reach out via Sharedots Support.</p>
+          <p>&copy; 2026 Sharedots. All rights reserved.</p>
         </div>
       </div>
     </body></html>
@@ -48,25 +48,25 @@ export const passwordResetTemplate = (
   url: string,
   brandColor: string = "#0A0A0B"
 ) => ({
-  subject: "Reset your SLAB password",
-  text: `We received a request to reset your SLAB account password. Click the following link to reset your password: ${url}`,
+  subject: "Reset your Sharedots password",
+  text: `We received a request to reset your Sharedots account password. Click the following link to reset your password: ${url}`,
   html: `
     <html><head><style>${emailStyles(brandColor)}</style></head><body>
       <div class="container">
         <div class="header">
-          <div class="brand">SLAB</div>
-          <div class="brand-tagline">Self-Learning Agent Browser</div>
+          <div class="brand">SHAREDOTS</div>
+          <div class="brand-tagline">Distributed Compute Mesh</div>
         </div>
         <div class="content">
           <h1>Reset Your Password</h1>
-          <p>We received a request to reset the password for your <span class="accent">SLAB</span> account. Click below to choose a new one.</p>
+          <p>We received a request to reset the password for your <span class="accent">Sharedots</span> account. Click below to choose a new one.</p>
           <a href="${url}" class="button">Reset Password</a>
           <p class="note">If you did not request this, you can safely ignore this email — your password won't change.</p>
         </div>
         <div class="divider"></div>
         <div class="footer">
-          <p>Questions? Contact <a href="mailto:support@slab.ai">support@slab.ai</a></p>
-          <p>&copy; 2026 SLAB Inc. All rights reserved.</p>
+          <p>Questions? Reach out via Sharedots Support.</p>
+          <p>&copy; 2026 Sharedots. All rights reserved.</p>
         </div>
       </div>
     </body></html>
