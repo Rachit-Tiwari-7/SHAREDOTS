@@ -378,7 +378,7 @@ SHAREDOTS/
 ├── scripts/
 │   ├── bench/              ← Matrix benchmark runner + real JSON results
 │   └── e2e.sh              ← 8-step E2E acceptance suite
-└── docs/                   ← audit-1.md · ARCHITECTURE.md · GETTING_STARTED.md
+└── docs/                   ← setup.md · audit-1.md · ARCHITECTURE.md · GETTING_STARTED.md
 ```
 
 ---
