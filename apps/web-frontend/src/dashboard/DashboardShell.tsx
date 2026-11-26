@@ -92,6 +92,7 @@ export function DashboardShell() {
     cliRoomId,
     cliToken,
     cliCoordinator,
+    setCoordinatorUrl,
   } = useCoordinatorTelemetry();
 
   if (viewMode === "galaxy") {
@@ -178,6 +179,7 @@ export function DashboardShell() {
                 cliRoomId={cliRoomId}
                 cliToken={cliToken}
                 cliCoordinator={cliCoordinator}
+                onChangeCoordinator={setCoordinatorUrl}
                 onEnterGalaxy={() => setViewMode("galaxy")}
               />
             ) : sidebarNav === "help" ? (
@@ -192,8 +194,10 @@ export function DashboardShell() {
                   <OverviewPanel
                     overview={overview}
                     workers={workers}
+                    jobs={jobs}
                     selectedWorker={selectedWorker}
                     onSelectWorker={setSelectedWorkerId}
+                    onOpenOnboardModal={() => setShowOnboardModal(true)}
                   />
                 )}
 

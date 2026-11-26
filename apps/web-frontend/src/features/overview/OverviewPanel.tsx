@@ -2,89 +2,165 @@
 
 import {
   Activity,
-  ArrowUpRight,
-  Boxes,
-  CheckCircle2,
-  Clock,
-  Cpu,
-  HardDrive,
-  MoreVertical,
-  Play,
-  Power,
-  RotateCw,
+  Plus,
   Server,
-  ShieldCheck,
-  Square,
-  Zap,
 } from "lucide-react";
-import React, { useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Area,
   AreaChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
   YAxis,
 } from "recharts";
-import { formatBytes } from "@/lib/format";
-import type { LiveWorker, OverviewData } from "@/lib/types";
+import { formatBytes, formatHeartbeatAge } from "@/lib/format";
+import type { LiveJob, LiveWorker, OverviewData } from "@/lib/types";
 import { TrafficUsageGauge } from "./TrafficUsageGauge";
 
 interface Props {
   overview: OverviewData | null;
   workers: LiveWorker[];
+  jobs?: LiveJob[];
   selectedWorker?: LiveWorker;
   onSelectWorker?: (id: string) => void;
+  onOpenOnboardModal?: () => void;
 }
 
-// Sparkline generator for realistic live metrics
-function generateTimeSeriesData(points = 18, baseVal = 25, variance = 15) {
-  return Array.from({ length: points }).map((_, i) => ({
-    time: `${i * 2}s`,
-    val: Math.min(100, Math.max(5, Math.round(baseVal + (Math.sin(i * 0.8) * variance) + (Math.random() * 8 - 4)))),
-  }));
+interface TelemetryPoint {
+  time: string;
+  cpu: number;
+  ram: number;
+  activeJobs: number;
+  completedJobs: number;
 }
 
-export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
-  // If no worker is chosen, pick first active
+export function OverviewPanel({
+  overview,
+  workers,
+  jobs = [],
+  selectedWorker,
+  onOpenOnboardModal,
+}: Props) {
   const worker = selectedWorker || workers[0];
+  const [history, setHistory] = useState<TelemetryPoint[]>([]);
+  const [jobFilter, setJobFilter] = useState<"all" | "active" | "completed">("all");
 
-  const cpuData = useMemo(() => {
-    const base = worker?.capabilities.cpu.utilization ?? 35;
-    return generateTimeSeriesData(20, base, 18);
-  }, [worker]);
+  // Reset rolling chart history when switching to a different worker node
+  useEffect(() => {
+    setHistory([]);
+  }, [worker?.workerId]);
 
-  const ramData = useMemo(() => {
-    const base = worker?.capabilities.memory.utilization ?? 24;
-    return generateTimeSeriesData(20, base, 8);
-  }, [worker]);
+  // Append real polled samples from Coordinator whenever overview/worker updates
+  useEffect(() => {
+    if (!overview) return;
 
-  const bandwidthDownData = useMemo(() => generateTimeSeriesData(24, 45, 25), []);
-  const bandwidthUpData = useMemo(() => generateTimeSeriesData(24, 25, 15), []);
+    const sampleCpu = worker
+      ? Math.round(worker.capabilities.cpu.utilization ?? 0)
+      : overview.totalCpuCores > 0
+        ? Math.round((overview.reservedCpu / overview.totalCpuCores) * 100)
+        : 0;
+
+    const sampleRam = worker
+      ? Math.round(worker.capabilities.memory.utilization ?? 0)
+      : overview.totalMemoryBytes > 0
+        ? Math.round(
+            ((overview.totalMemoryBytes - overview.availableMemoryBytes) /
+              overview.totalMemoryBytes) *
+              100,
+          )
+        : 0;
+
+    const timeLabel = new Date(overview.ts || Date.now()).toLocaleTimeString([], {
+      hour12: false,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+
+    setHistory((prev) => {
+      const next = [
+        ...prev,
+        {
+          time: timeLabel,
+          cpu: Math.min(100, Math.max(0, sampleCpu)),
+          ram: Math.min(100, Math.max(0, sampleRam)),
+          activeJobs: overview.jobs.active,
+          completedJobs: overview.jobs.completed,
+        },
+      ];
+      return next.slice(-24);
+    });
+  }, [
+    overview?.ts,
+    overview?.totalCpuCores,
+    overview?.reservedCpu,
+    overview?.totalMemoryBytes,
+    overview?.availableMemoryBytes,
+    overview?.jobs.active,
+    overview?.jobs.completed,
+    worker?.capabilities.cpu.utilization,
+    worker?.capabilities.memory.utilization,
+    worker,
+    overview,
+  ]);
 
   if (!overview) {
     return (
       <div className="flex h-64 flex-col items-center justify-center rounded-xl bg-white p-8 text-center border border-[#E2E8F0]">
         <Activity className="h-6 w-6 animate-spin text-[#153026] mb-2" />
-        <span className="text-xs font-bold text-[#64748B]">Connecting to mesh coordinator telemetry...</span>
+        <span className="text-xs font-bold text-[#64748B]">
+          Connecting to mesh coordinator telemetry...
+        </span>
       </div>
     );
   }
 
-  // Node details
-  const hostname = worker?.capabilities.hostname || "Sharedots_Node_01";
-  const osName = worker?.capabilities.operatingSystem || "Ubuntu 22.04 LTS (x86_64)";
-  const cores = worker?.capabilities.cpu.cores || 4;
-  const cpuModel = worker?.capabilities.cpu.model || `${cores} core`;
-  const ramTotalBytes = worker?.capabilities.memory.total || 8 * 1024 ** 3;
-  const ramAvailBytes = worker?.capabilities.memory.available || 6.2 * 1024 ** 3;
-  const ramUsedBytes = ramTotalBytes - ramAvailBytes;
-  const ramUsedGb = (ramUsedBytes / 1024 ** 3).toFixed(2);
-  const ramTotalGb = Math.round(ramTotalBytes / 1024 ** 3);
-  const ip = worker?.ip || "212.118.45.75";
-  const cpuPct = Math.round(worker?.capabilities.cpu.utilization || 38);
-  const ramPct = Math.round(worker?.capabilities.memory.utilization || 23);
-  const isOnline = worker?.status !== "offline";
+  // Real node details (strictly from live Coordinator data — no mock fallbacks)
+  const hasWorker = Boolean(worker);
+  const osName = worker
+    ? `${worker.capabilities.operatingSystem} (${worker.capabilities.architecture})`
+    : "No node connected";
+  const cores = worker ? worker.capabilities.cpu.cores : overview.totalCpuCores;
+  const cpuModel = worker?.capabilities.cpu.model || "";
+  const ramTotalBytes = worker ? worker.capabilities.memory.total : overview.totalMemoryBytes;
+  const ramAvailBytes = worker ? worker.capabilities.memory.available : overview.availableMemoryBytes;
+  const ramUsedBytes = Math.max(0, ramTotalBytes - ramAvailBytes);
+  const ip = worker?.ip || "—";
+  const gpuCount = worker ? worker.capabilities.gpus?.length ?? 0 : overview.totalGpus;
+  const cpuPct = worker
+    ? Math.round(worker.capabilities.cpu.utilization ?? 0)
+    : overview.totalCpuCores > 0
+      ? Math.round((overview.reservedCpu / overview.totalCpuCores) * 100)
+      : 0;
+  const ramPct = worker
+    ? Math.round(worker.capabilities.memory.utilization ?? 0)
+    : ramTotalBytes > 0
+      ? Math.round((ramUsedBytes / ramTotalBytes) * 100)
+      : 0;
+  const isOnline = worker ? worker.status !== "offline" : false;
+
+  // Ensure Recharts always has >= 2 points so lines render cleanly on first load
+  const chartSeries: TelemetryPoint[] =
+    history.length >= 2
+      ? history
+      : history.length === 1
+        ? [history[0]!, history[0]!]
+        : [
+            { time: "—", cpu: cpuPct, ram: ramPct, activeJobs: overview.jobs.active, completedJobs: overview.jobs.completed },
+            { time: "now", cpu: cpuPct, ram: ramPct, activeJobs: overview.jobs.active, completedJobs: overview.jobs.completed },
+          ];
+
+  const cpuValues = chartSeries.map((p) => p.cpu);
+  const cpuMin = Math.min(...cpuValues);
+  const cpuPeak = Math.max(...cpuValues);
+
+  const filteredJobs = jobs.filter((j) => {
+    if (jobFilter === "active") return j.status === "running" || j.status === "pending";
+    if (jobFilter === "completed") return j.status === "completed" || j.status === "failed";
+    return true;
+  });
+
+  const runtimes = worker?.capabilities.supportedRuntimes ?? [];
 
   return (
     <div className="space-y-4">
@@ -96,71 +172,81 @@ export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
         <div className="flex flex-col justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
-              <span className="text-xs font-extrabold text-[#101828]">Info</span>
+              <span className="text-xs font-extrabold text-[#101828]">
+                {worker ? worker.capabilities.hostname || worker.workerId : "Node Info"}
+              </span>
               <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#64748B]">
-                <span className={`h-2 w-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-rose-500"}`} />
-                {isOnline ? "Online" : "Standby"}
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    !hasWorker
+                      ? "bg-[#94A3B8]"
+                      : isOnline
+                        ? "bg-emerald-500"
+                        : "bg-rose-500"
+                  }`}
+                />
+                {!hasWorker ? "No worker" : worker?.status === "busy" ? "Busy" : isOnline ? "Online" : "Offline"}
               </span>
             </div>
 
             <div className="mt-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[#64748B] font-medium">OS</span>
-                <span className="font-semibold text-[#101828] flex items-center gap-1">
-                  <span className="text-[11px]">🐧</span> {osName}
+                <span className="font-semibold text-[#101828] truncate">{osName}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#64748B] font-medium">CPU</span>
+                <span className="font-semibold text-[#101828] truncate">
+                  {cores} core{cores === 1 ? "" : "s"}
+                  {cpuModel ? ` (${cpuModel.slice(0, 18)})` : ""}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[#64748B] font-medium">CPU</span>
-                <span className="font-semibold text-[#101828]">{cores} core ({cpuModel.slice(0, 18)})</span>
-              </div>
-
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[#64748B] font-medium">Memory</span>
-                <span className="font-semibold text-[#101828]">{ramTotalGb} GB</span>
+                <span className="font-semibold text-[#101828]">
+                  {ramTotalBytes > 0 ? formatBytes(ramTotalBytes) : "0 B"}
+                </span>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[#64748B] font-medium">Storage</span>
-                <span className="font-semibold text-[#101828]">30 GB NVMe</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#64748B] font-medium">GPUs</span>
+                <span className="font-semibold text-[#101828]">
+                  {gpuCount} {gpuCount === 1 ? "device" : "devices"}
+                </span>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[#64748B] font-medium">IP</span>
-                <span className="font-mono font-semibold text-[#101828]">{ip}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#64748B] font-medium">IP / Heartbeat</span>
+                <span className="font-mono font-semibold text-[#101828]">
+                  {ip}
+                  {worker ? ` · ${formatHeartbeatAge(worker.lastHeartbeatAt)}` : ""}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Action buttons (STOP, RESTART, MORE) */}
-          <div className="mt-5 flex items-center gap-2 pt-3 border-t border-[#F1F5F9]">
-            <button
-              type="button"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F8FAFC] transition-colors shadow-2xs"
-            >
-              <Power className="h-3.5 w-3.5 text-[#64748B]" />
-              <span>STOP</span>
-            </button>
-
-            <button
-              type="button"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F8FAFC] transition-colors shadow-2xs"
-            >
-              <RotateCw className="h-3.5 w-3.5 text-[#64748B]" />
-              <span>RESTART</span>
-            </button>
-
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#101828] hover:bg-[#F8FAFC] shadow-2xs"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </button>
+          <div className="mt-5 pt-3 border-t border-[#F1F5F9]">
+            {onOpenOnboardModal ? (
+              <button
+                type="button"
+                onClick={onOpenOnboardModal}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#B9F046] hover:border-[#B9F046] py-1.5 text-xs font-bold text-[#101828] transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{hasWorker ? "Connect Another Worker" : "Connect a Worker Node"}</span>
+              </button>
+            ) : (
+              <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B]">
+                <span>Rooms: {overview.roomsCount}</span>
+                <span>Online: {overview.workersOnline}/{overview.workersTotal}</span>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* 1.2 CPU Usage Card with Step / Line Chart */}
+        {/* 1.2 CPU Usage Card (Real Polled History) */}
         <div className="flex flex-col justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-[#101828]">CPU usage</span>
@@ -169,7 +255,7 @@ export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
 
           <div className="h-36 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={cpuData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
+              <AreaChart data={chartSeries} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
                 <defs>
                   <linearGradient id="cpuGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#153026" stopOpacity={0.15} />
@@ -188,36 +274,41 @@ export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
                 />
                 <Area
                   type="stepAfter"
-                  dataKey="val"
+                  dataKey="cpu"
                   stroke="#153026"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#cpuGrad)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
           <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-[#F8FAFC]">
-            <span>Min: 12%</span>
-            <span>Target: {cores} Cores Active</span>
-            <span>Peak: 96%</span>
+            <span>Min: {cpuMin}%</span>
+            <span>Reserved: {overview.reservedCpu}/{overview.totalCpuCores} cores</span>
+            <span>Peak: {cpuPeak}%</span>
           </div>
         </div>
 
-        {/* 1.3 RAM Usage Card with Step / Line Chart */}
+        {/* 1.3 RAM Usage Card (Real Polled History) */}
         <div className="flex flex-col justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-[#101828]">RAM usage</span>
             <div className="text-right">
-              <span className="font-mono text-xs text-[#64748B]">{ramUsedGb} GB / {ramTotalGb} GB</span>
-              <span className="ml-2 font-mono text-sm font-extrabold text-[#101828]">{ramPct}%</span>
+              <span className="font-mono text-xs text-[#64748B]">
+                {formatBytes(ramUsedBytes)} / {formatBytes(ramTotalBytes)}
+              </span>
+              <span className="ml-2 font-mono text-sm font-extrabold text-[#101828]">
+                {ramPct}%
+              </span>
             </div>
           </div>
 
           <div className="h-36 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={ramData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
+              <AreaChart data={chartSeries} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
                 <defs>
                   <linearGradient id="ramGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2563EB" stopOpacity={0.12} />
@@ -236,11 +327,12 @@ export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
                 />
                 <Area
                   type="stepAfter"
-                  dataKey="val"
+                  dataKey="ram"
                   stroke="#2563EB"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#ramGrad)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -248,44 +340,66 @@ export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
 
           <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-[#F8FAFC]">
             <span>Free: {formatBytes(ramAvailBytes)}</span>
-            <span>WASM Buffer: OK</span>
-            <span>Limit: {ramTotalGb} GB</span>
+            <span>Jitter: {worker?.heartbeatJitterMs ?? 0}ms</span>
+            <span>Total: {formatBytes(ramTotalBytes)}</span>
           </div>
         </div>
       </div>
 
       {/* ======================================================== */}
-      {/* ROW 2: Bandwidth Waveforms + Circular Traffic Meter      */}
+      {/* ROW 2: Live Cluster Job Activity + Real Capacity Gauge   */}
       {/* ======================================================== */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* 2.1 Bandwidth Dual Waveforms (Span 2 Columns) */}
         <div className="rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs lg:col-span-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-extrabold text-[#101828]">Bandwidth</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-extrabold text-[#101828]">Cluster job activity</span>
             <div className="flex items-center gap-4 text-xs font-mono">
-              <span className="text-[#101828] font-bold">5.2 Mbps <span className="text-[10px] text-[#64748B]">dl</span></span>
-              <span className="text-[#64748B] font-bold">2.3 Mbps <span className="text-[10px] text-[#64748B]">ul</span></span>
+              <span className="text-[#101828] font-bold">
+                {overview.jobs.active} <span className="text-[10px] text-[#64748B]">active</span>
+              </span>
+              <span className="text-emerald-700 font-bold">
+                {overview.jobs.completed} <span className="text-[10px] text-[#64748B]">done</span>
+              </span>
+              <span className="text-rose-600 font-bold">
+                {overview.jobs.failed} <span className="text-[10px] text-[#64748B]">failed</span>
+              </span>
             </div>
           </div>
 
           <div className="space-y-2">
             <div>
-              <span className="text-[10px] font-mono uppercase text-[#94A3B8]">download</span>
+              <span className="text-[10px] font-mono uppercase text-[#94A3B8]">active jobs</span>
               <div className="h-16 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={bandwidthDownData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-                    <Area type="monotone" dataKey="val" stroke="#153026" strokeWidth={1.5} fill="#153026" fillOpacity={0.06} />
+                  <AreaChart data={chartSeries} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                    <Area
+                      type="monotone"
+                      dataKey="activeJobs"
+                      stroke="#153026"
+                      strokeWidth={1.5}
+                      fill="#153026"
+                      fillOpacity={0.08}
+                      isAnimationActive={false}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             <div>
-              <span className="text-[10px] font-mono uppercase text-[#94A3B8]">upload</span>
+              <span className="text-[10px] font-mono uppercase text-[#94A3B8]">completed jobs</span>
               <div className="h-16 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={bandwidthUpData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-                    <Area type="monotone" dataKey="val" stroke="#475467" strokeWidth={1.5} fill="#475467" fillOpacity={0.04} />
+                  <AreaChart data={chartSeries} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                    <Area
+                      type="monotone"
+                      dataKey="completedJobs"
+                      stroke="#475467"
+                      strokeWidth={1.5}
+                      fill="#475467"
+                      fillOpacity={0.05}
+                      isAnimationActive={false}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -293,86 +407,111 @@ export function OverviewPanel({ overview, workers, selectedWorker }: Props) {
           </div>
         </div>
 
-        {/* 2.2 Concentric Multi-Ring Traffic Usage Card (1 Column) */}
-        <TrafficUsageGauge />
+        <TrafficUsageGauge overview={overview} />
       </div>
 
       {/* ======================================================== */}
-      {/* ROW 3: Docker Containers & Worker Sub-processes         */}
+      {/* ROW 3: Live Worker Runtimes & Recent Jobs                */}
       {/* ======================================================== */}
-      <div className="rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-xs font-extrabold text-[#101828]">Docker containers & engines</span>
+      <div className="rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-extrabold text-[#101828]">
+              Runtimes &amp; recent jobs
+            </span>
+            {runtimes.length > 0 && (
+              <div className="flex items-center gap-1">
+                {runtimes.map((rt) => (
+                  <span
+                    key={rt}
+                    className="rounded bg-[#F2F4F7] px-2 py-0.5 font-mono text-[10px] font-bold text-[#153026]"
+                  >
+                    {rt}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="flex items-center gap-3 text-xs">
-            <button type="button" className="font-bold text-[#64748B] hover:text-[#101828]">All</button>
-            <button type="button" className="font-black text-[#101828] underline underline-offset-4">Active</button>
-            <button type="button" className="font-bold text-[#64748B] hover:text-[#101828]">Shutdown</button>
+            {(
+              [
+                { id: "all", label: `All (${jobs.length})` },
+                { id: "active", label: `Active (${overview.jobs.active})` },
+                { id: "completed", label: `Finished (${overview.jobs.completed + overview.jobs.failed})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setJobFilter(tab.id)}
+                className={`cursor-pointer ${
+                  jobFilter === tab.id
+                    ? "font-black text-[#101828] underline underline-offset-4"
+                    : "font-bold text-[#64748B] hover:text-[#101828]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {/* Container 1: Python Engine / chatgpt_telegram */}
-          <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFA] p-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-xs font-bold text-[#101828]">python_worker_engine</span>
-              </div>
-              <span className="font-mono text-[11px] text-[#64748B]">PID 23752</span>
-            </div>
-
-            <div className="mt-3 flex items-center gap-6 text-xs text-[#64748B]">
-              <div className="flex-1">
-                <div className="flex justify-between text-[11px] font-mono mb-1">
-                  <span>CPU: 8%</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-                  <div className="h-full bg-[#153026] rounded-full w-[8%]" />
-                </div>
-              </div>
-
-              <div className="flex-1">
-                <div className="flex justify-between text-[11px] font-mono mb-1">
-                  <span>RAM: 5%</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-                  <div className="h-full bg-blue-600 rounded-full w-[5%]" />
-                </div>
-              </div>
-            </div>
+        {filteredJobs.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E2E8F0] bg-[#FAFAFA] py-6 px-4 text-center">
+            <Server className="h-5 w-5 text-[#94A3B8] mb-1.5" />
+            <p className="text-xs font-bold text-[#475467]">
+              {workers.length === 0
+                ? "No workers or jobs active on this Coordinator yet."
+                : "No jobs match this filter."}
+            </p>
+            <p className="text-[11px] text-[#64748B] mt-0.5">
+              Connect a node or submit a job from <span className="font-semibold">DAG Topology</span> / CLI to see live task execution.
+            </p>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {filteredJobs.slice(0, 6).map((job) => (
+              <div
+                key={job.jobId}
+                className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFA] p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        job.status === "completed"
+                          ? "bg-emerald-500"
+                          : job.status === "failed"
+                            ? "bg-rose-500"
+                            : "bg-[#B9F046] animate-pulse"
+                      }`}
+                    />
+                    <span className="truncate text-xs font-bold text-[#101828]">{job.name}</span>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] uppercase text-[#64748B]">
+                    {job.runtime} · {job.status}
+                  </span>
+                </div>
 
-          {/* Container 2: Wasmtime WASI Sandbox */}
-          <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFA] p-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-xs font-bold text-[#101828]">wasmtime_wasi_sandbox</span>
-              </div>
-              <span className="font-mono text-[11px] text-[#64748B]">PID 24766</span>
-            </div>
-
-            <div className="mt-3 flex items-center gap-6 text-xs text-[#64748B]">
-              <div className="flex-1">
-                <div className="flex justify-between text-[11px] font-mono mb-1">
-                  <span>CPU: 12%</span>
+                <div className="mt-2.5 flex items-center justify-between text-[11px] font-mono text-[#64748B] mb-1">
+                  <span>
+                    Tasks: {job.progress.completedTasks}/{job.progress.totalTasks}
+                  </span>
+                  <span>{job.progress.percent}%</span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-                  <div className="h-full bg-[#153026] rounded-full w-[12%]" />
+                  <div
+                    className={`h-full rounded-full ${
+                      job.status === "failed" ? "bg-rose-500" : "bg-[#153026]"
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(0, job.progress.percent))}%` }}
+                  />
                 </div>
               </div>
-
-              <div className="flex-1">
-                <div className="flex justify-between text-[11px] font-mono mb-1">
-                  <span>RAM: 3%</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-                  <div className="h-full bg-blue-600 rounded-full w-[3%]" />
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

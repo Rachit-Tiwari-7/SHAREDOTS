@@ -25,6 +25,7 @@ export interface CoordinatorTelemetryState {
   cliRoomId: string | null;
   cliToken: string | null;
   cliCoordinator: string | null;
+  setCoordinatorUrl: (url: string | null) => void;
 }
 
 /** Polls live coordinator telemetry and exposes room/worker selection state. */
@@ -51,9 +52,23 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
       const c = sp.get("coordinator");
       if (r) setCliRoomId(r);
       if (t) setCliToken(t);
-      if (c) setCliCoordinator(c);
+      if (c) {
+        setCliCoordinator(c);
+      } else {
+        const saved = window.localStorage.getItem("sharedots_coordinator_url");
+        if (saved) setCliCoordinator(saved);
+      }
     }
   }, []);
+
+  const setCoordinatorUrl = (url: string | null) => {
+    const clean = url?.trim() || null;
+    setCliCoordinator(clean);
+    if (typeof window !== "undefined") {
+      if (clean) window.localStorage.setItem("sharedots_coordinator_url", clean);
+      else window.localStorage.removeItem("sharedots_coordinator_url");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -136,5 +151,6 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
     cliRoomId,
     cliToken,
     cliCoordinator,
+    setCoordinatorUrl,
   };
 }
