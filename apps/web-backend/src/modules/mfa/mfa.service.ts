@@ -11,6 +11,22 @@ import {
 import SessionModel from "../../database/models/session.model";
 import { refreshTokenSignOptions, signJwtToken } from "../../common/utils/jwt";
 import { compareValue, hashValue } from "../../common/utils/bcrypt";
+import { config } from "../../config/app.config";
+
+const resolvePublicMfaIconUrl = (): string | null => {
+  const explicit = (process.env.MFA_ICON_URL || "").trim();
+  if (/^https:\/\//i.test(explicit)) {
+    return explicit;
+  }
+  const origin = (config.APP_ORIGIN || "").trim().replace(/\/+$/, "");
+  if (
+    /^https:\/\//i.test(origin) &&
+    !/localhost|127\.0\.0\.1/i.test(origin)
+  ) {
+    return `${origin}/sharedots-icon.png`;
+  }
+  return null;
+};
 
 function generateRecoveryCodes(count = 8): string[] {
   return Array.from({ length: count }, () => {
@@ -45,12 +61,17 @@ export class MfaService {
       await user.save();
     }
 
-    const url = speakeasy.otpauthURL({
+    const baseUrl = speakeasy.otpauthURL({
       secret: secretKey,
-      label: `${user.name}`,
+      label: `Sharedots:${user.email || user.name}`,
       issuer: "Sharedots",
       encoding: "base32",
     });
+
+    const iconUrl = resolvePublicMfaIconUrl();
+    const url = iconUrl
+      ? `${baseUrl}&image=${encodeURIComponent(iconUrl)}`
+      : baseUrl;
 
     const qrImageUrl = await qrcode.toDataURL(url);
 
