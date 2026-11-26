@@ -57,8 +57,9 @@ export function DashboardBrowserBar({ cliRoomId, online, onOpenOnboardModal }: B
 }
 
 interface SubNavProps {
-  topTab: TopSubTab;
+  topTab: TopSubTab | null;
   onSelectTab: (tab: TopSubTab) => void;
+  onOpenSettings?: () => void;
   onEnterGalaxy: () => void;
   runningJobsCount: number;
   cliRoomId: string | null;
@@ -68,6 +69,7 @@ interface SubNavProps {
 export function DashboardTopNav({
   topTab,
   onSelectTab,
+  onOpenSettings,
   onEnterGalaxy,
   runningJobsCount,
   cliRoomId,
@@ -137,8 +139,8 @@ export function DashboardTopNav({
         )}
         <button
           type="button"
-          onClick={() => onSelectTab("overview")}
-          className="text-[#64748B] hover:text-black transition-colors"
+          onClick={() => (onOpenSettings ? onOpenSettings() : onSelectTab("overview"))}
+          className="text-[#64748B] hover:text-black transition-colors cursor-pointer"
           title="Settings"
         >
           <Settings className="h-4 w-4" />
