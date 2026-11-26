@@ -29,6 +29,7 @@
     "dashboard:build": "pnpm --filter @sharedots/web-frontend build",
     "daemon:build": "cargo build --release --manifest-path Cargo.toml",
     "daemon:test": "cargo test --manifest-path Cargo.toml",
+    "remote:stage": "powershell -ExecutionPolicy Bypass -File services/rustdesk/scripts/stage_compiled_apps.ps1",
     "protocol:schema": "pnpm --filter @sharedots/protocol generate:schema",
     "protocol:fixtures": "pnpm --filter @sharedots/protocol generate:fixtures",
     "bench": "node scripts/bench/run-matrix-bench.mjs",
