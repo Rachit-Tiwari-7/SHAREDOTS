@@ -3,6 +3,10 @@ import {
   SHAREDOTS_ICON_CID,
   SHAREDOTS_ICON_PNG_BASE64,
 } from "./assets/brandIcon";
+import {
+  SHAREDOTS_PREVIEW_CID,
+  SHAREDOTS_PREVIEW_JPG_BASE64,
+} from "./assets/brandPreview";
 import { resend } from "./resendClient";
 
 type MailAttachment = {
@@ -34,17 +38,23 @@ export const sendEmail = async ({
   html,
   attachments,
 }: Params) => {
-  const inlineBrandAttachment: MailAttachment[] =
-    html.includes(`cid:${SHAREDOTS_ICON_CID}`)
-      ? [
-          {
-            filename: "sharedots-icon.png",
-            content: Buffer.from(SHAREDOTS_ICON_PNG_BASE64, "base64"),
-            contentType: "image/png",
-            inlineContentId: SHAREDOTS_ICON_CID,
-          },
-        ]
-      : [];
+  const inlineBrandAttachment: MailAttachment[] = [];
+  if (html.includes(`cid:${SHAREDOTS_ICON_CID}`)) {
+    inlineBrandAttachment.push({
+      filename: "sharedots-icon.png",
+      content: Buffer.from(SHAREDOTS_ICON_PNG_BASE64, "base64"),
+      contentType: "image/png",
+      inlineContentId: SHAREDOTS_ICON_CID,
+    });
+  }
+  if (html.includes(`cid:${SHAREDOTS_PREVIEW_CID}`)) {
+    inlineBrandAttachment.push({
+      filename: "sharedots-preview.jpg",
+      content: Buffer.from(SHAREDOTS_PREVIEW_JPG_BASE64, "base64"),
+      contentType: "image/jpeg",
+      inlineContentId: SHAREDOTS_PREVIEW_CID,
+    });
+  }
 
   const mergedAttachments = [
     ...inlineBrandAttachment,
