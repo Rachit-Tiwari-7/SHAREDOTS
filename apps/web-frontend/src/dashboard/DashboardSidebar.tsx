@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CircuitLogoSvg } from "@/components/logo";
 import LogoutDialog from "@/app/(main)/_components/_common/LogoutDialog";
+import { DoodleAvatar } from "@/components/DoodleAvatar";
 import { useAuthContext } from "@/context/auth-provider";
 import { useNotificationsSnapshot } from "@/lib/notificationsStore";
 import {
@@ -295,59 +296,12 @@ export function DashboardSidebar({
             onClick={() => onSelectSidebar("account")}
             className="flex w-full items-center gap-2.5 rounded-lg p-2 hover:bg-[#1C1F23] transition-colors text-left cursor-pointer"
           >
-            <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#B9F046] to-[#153026] border border-white/15 flex items-center justify-center overflow-hidden">
-              {user?.name ? (
-                <span className="text-[11px] font-black text-[#0A0B0D] uppercase">
-                  {user.name
-                    .split(" ")
-                    .slice(0, 2)
-                    .map((p) => p.charAt(0))
-                    .join("")}
-                </span>
-              ) : (
-                <svg
-                  viewBox="0 0 32 32"
-                  className="h-8 w-8"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6.5 30c1.3-5.2 4.8-7.8 9.5-7.8s8.2 2.6 9.5 7.8"
-                    fill="#181C20"
-                    stroke="#0A0B0D"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M8.6 14.5a7.4 7.4 0 0 1 14.8 0"
-                    stroke="#0A0B0D"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M16 8.2c3.9 0 6.6 2.6 6.6 6.4 0 3.9-2.7 6.6-6.6 6.6s-6.6-2.7-6.6-6.6c0-3.8 2.7-6.4 6.6-6.4Z"
-                    fill="#FAFDF4"
-                    stroke="#0A0B0D"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M10 12.2c.9-2.9 3.8-4.4 6.9-4 1.6.2 3.1 1 4 2.3-1.4-.7-3-.7-4.6-.2-1.3.4-2.1.1-3-.5-.8.8-1.9 1.6-3.3 2.4Z"
-                    fill="#0A0B0D"
-                  />
-                  <rect x="7.4" y="13.2" width="2.2" height="4" rx="1.1" fill="#0A0B0D" />
-                  <rect x="22.4" y="13.2" width="2.2" height="4" rx="1.1" fill="#0A0B0D" />
-                  <circle cx="13.6" cy="14.9" r="1.1" fill="#0A0B0D" />
-                  <circle cx="18.4" cy="14.9" r="1.1" fill="#0A0B0D" />
-                  <path
-                    d="M13.7 17.5c1.2 1.1 3.4 1.1 4.6 0"
-                    stroke="#0A0B0D"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
+            <div className="h-8 w-8 shrink-0 rounded-full border border-white/15 flex items-center justify-center overflow-hidden">
+              <DoodleAvatar
+                seed={user?.email || user?.name || "sharedots-operator"}
+                alt={displayName}
+                className="h-8 w-8"
+              />
             </div>
             <div className="flex flex-1 flex-col truncate">
               <span className="text-xs font-bold text-white leading-tight truncate">{displayName}</span>
