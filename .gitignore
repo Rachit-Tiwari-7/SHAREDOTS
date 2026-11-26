@@ -2,6 +2,10 @@
 .gradle/
 .native/
 local.properties
+key.properties
+*.jks
+*.keystore
+*.aab
 *.exe
 *.apk
 *.a
