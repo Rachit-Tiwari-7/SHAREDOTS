@@ -20,7 +20,7 @@ flowchart TD
 
 ## Dashboard Shows `"No node connected"` After Idle Time
 
-- Hosted Coordinator instances (such as Render free tier) reset in-memory rooms and disconnect workers if they restart or sleep.
+- Hosted Coordinator instances (such as Render free tier) reset in-memory/ephemeral rooms and disconnect workers if they restart or sleep. See [HOSTED_VS_LOCAL.md](./HOSTED_VS_LOCAL.md) for details and production fixes.
 - For rock-solid local testing, start `pnpm coordinator:dev` (port `4000`), run `pnpm --filter @sharedots/tui dev` with `$env:SHAREDOTS_COORDINATOR="http://127.0.0.1:4000"`, and click **Use Local (:4000)** in Dashboard **Settings** (or press **`w`** inside the TUI).
 
 ---
