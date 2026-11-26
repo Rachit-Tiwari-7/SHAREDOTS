@@ -52,6 +52,7 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
 
   const selectedWorkerIdRef = useRef<string | null>(null);
   selectedWorkerIdRef.current = selectedWorkerId;
+  const consecutiveFailuresRef = useRef<number>(0);
 
   const setSelectedWorkerId = useCallback((id: string | null) => {
     setSelectedWorkerIdState(id);
@@ -65,9 +66,9 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // 1. Restore fresh snapshot (<15s) during Home <-> Dashboard SPA navigation; drop stale offline cache
+    // 1. Restore fresh snapshot (<120s) during Home <-> Dashboard navigation; drop stale offline cache
     const cached = readCachedTelemetry();
-    if (cached && cached.online && Date.now() - cached.updatedAt < 15_000) {
+    if (cached && cached.online && Date.now() - cached.updatedAt < 120_000) {
       setOnline(cached.online);
       setOverview(cached.overview);
       setRooms(cached.rooms);
@@ -141,25 +142,34 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
           headers["x-sharedots-coordinator"] = cliCoordinator;
         }
 
+        const timeoutSignal =
+          typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+            ? AbortSignal.timeout(6000)
+            : undefined;
+
         const [ovRes, rmRes, wkRes, jbRes, bmRes] = await Promise.all([
-          fetch("/api/coordinator/overview", { headers, cache: "no-store" }),
-          fetch("/api/coordinator/rooms", { headers, cache: "no-store" }),
-          fetch("/api/coordinator/workers", { headers, cache: "no-store" }),
-          fetch("/api/coordinator/jobs", { headers, cache: "no-store" }),
-          fetch("/api/coordinator/benchmarks", { headers, cache: "no-store" }),
+          fetch("/api/coordinator/overview", { headers, cache: "no-store", signal: timeoutSignal }),
+          fetch("/api/coordinator/rooms", { headers, cache: "no-store", signal: timeoutSignal }),
+          fetch("/api/coordinator/workers", { headers, cache: "no-store", signal: timeoutSignal }),
+          fetch("/api/coordinator/jobs", { headers, cache: "no-store", signal: timeoutSignal }),
+          fetch("/api/coordinator/benchmarks", { headers, cache: "no-store", signal: timeoutSignal }),
         ]);
 
-        if (!ovRes.ok) {
-          throw new Error(`Coordinator returned HTTP ${ovRes.status}`);
+        if (!ovRes.ok || !wkRes.ok) {
+          throw new Error(`Coordinator returned HTTP ${!ovRes.ok ? ovRes.status : wkRes.status}`);
         }
 
         const ovData = (await ovRes.json()) as OverviewData;
-        const rmData = (await rmRes.json()) as { rooms?: RoomSummary[] };
+        const rmData = (rmRes.ok ? await rmRes.json() : { rooms: [] }) as { rooms?: RoomSummary[] };
         const wkData = (await wkRes.json()) as { workers?: LiveWorker[] };
-        const jbData = (await jbRes.json()) as { jobs?: LiveJob[] };
-        const bmData = (await bmRes.json()) as { benchmarks?: BenchmarkReport[] };
+        const jbData = (jbRes.ok ? await jbRes.json() : { jobs: [] }) as { jobs?: LiveJob[] };
+        const bmData = (bmRes.ok ? await bmRes.json() : { benchmarks: [] }) as {
+          benchmarks?: BenchmarkReport[];
+        };
 
         if (!active) return;
+
+        consecutiveFailuresRef.current = 0;
 
         const rList = rmData.rooms ?? [];
         const wList = wkData.workers ?? [];
@@ -196,13 +206,17 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
         });
       } catch (err) {
         if (!active) return;
-        setOnline(false);
-        setWorkers([]);
-        setRooms([]);
-        setJobs([]);
-        setOverview(null);
-        clearCachedTelemetry();
-        setErrorMsg(err instanceof Error ? err.message : "Coordinator unreachable");
+        consecutiveFailuresRef.current += 1;
+        // Tolerate 1 transient timeout/hiccup; after 2 consecutive failures clear live state honestly
+        if (consecutiveFailuresRef.current >= 2) {
+          setOnline(false);
+          setWorkers([]);
+          setRooms([]);
+          setJobs([]);
+          setOverview(null);
+          clearCachedTelemetry();
+          setErrorMsg(err instanceof Error ? err.message : "Coordinator unreachable");
+        }
       }
     };
 

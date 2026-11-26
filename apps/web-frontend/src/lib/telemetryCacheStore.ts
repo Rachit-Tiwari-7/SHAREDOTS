@@ -4,6 +4,7 @@ import type { SystemTelemetry } from "@sharedots/protocol";
 import type {
   BenchmarkReport,
   LiveJob,
+  LiveJobLog,
   LiveWorker,
   OverviewData,
   RoomSummary,
@@ -37,10 +38,40 @@ export interface TelemetrySnapshotCache {
   updatedAt: number;
 }
 
+export interface CachedLocalStreamLog {
+  id: string;
+  ts: number;
+  source: "coordinator" | "daemon" | "task" | "system";
+  level: string;
+  workerId: string;
+  line: string;
+}
+
+export interface CachedUnifiedLogEntry {
+  key: string;
+  ts: number;
+  processId: string;
+  processLabel: string;
+  workerId: string;
+  source: "coordinator" | "daemon" | "task" | "system";
+  level: string;
+  stream: "stdout" | "stderr" | "system";
+  line: string;
+}
+
+export interface CachedLogsState {
+  backendLogs: LiveJobLog[];
+  coordinatorDaemonLogs: CachedLocalStreamLog[];
+  localTuiLogs: CachedLocalStreamLog[];
+  telemetryLogs: CachedUnifiedLogEntry[];
+  updatedAt: number;
+}
+
 const SESSION_CACHE_KEY = "sharedots.dashboard.telemetry.v1";
 
 let memorySnapshot: TelemetrySnapshotCache | null = null;
-let memoryHostTelemetry: { hostname: string; systemTelemetry: SystemTelemetry } | null = null;
+let memoryHostTelemetry: { hostname: string; collectedAt: number; systemTelemetry: SystemTelemetry } | null = null;
+let memoryLogsCache: CachedLogsState | null = null;
 const overviewHistoryByWorker = new Map<string, OverviewChartPoint[]>();
 const hardwareHistoryByHost = new Map<string, HardwareChartPoint[]>();
 
@@ -74,6 +105,7 @@ export function writeCachedTelemetry(next: TelemetrySnapshotCache): void {
 export function clearCachedTelemetry(): void {
   memorySnapshot = null;
   memoryHostTelemetry = null;
+  memoryLogsCache = null;
   overviewHistoryByWorker.clear();
   hardwareHistoryByHost.clear();
   if (typeof window === "undefined") return;
@@ -86,6 +118,7 @@ export function clearCachedTelemetry(): void {
 
 export function getCachedHostTelemetry(): {
   hostname: string;
+  collectedAt: number;
   systemTelemetry: SystemTelemetry;
 } | null {
   return memoryHostTelemetry;
@@ -93,9 +126,18 @@ export function getCachedHostTelemetry(): {
 
 export function setCachedHostTelemetry(snap: {
   hostname: string;
+  collectedAt: number;
   systemTelemetry: SystemTelemetry;
 }): void {
   memoryHostTelemetry = snap;
+}
+
+export function getCachedLogsState(): CachedLogsState | null {
+  return memoryLogsCache;
+}
+
+export function setCachedLogsState(next: CachedLogsState): void {
+  memoryLogsCache = next;
 }
 
 export function getOverviewChartHistory(key: string): OverviewChartPoint[] {

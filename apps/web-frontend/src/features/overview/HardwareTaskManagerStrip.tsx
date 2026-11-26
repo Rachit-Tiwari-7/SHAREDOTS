@@ -19,6 +19,7 @@ import {
 
 interface Props {
   telemetry: SystemTelemetry | undefined;
+  collectedAt?: number;
   hostname?: string;
   meshConnected?: boolean;
 }
@@ -163,14 +164,16 @@ function GpuTelemetryCard({
 }
 
 /** Task Manager live hardware charts: Integrated GPU, Dedicated GPU, Wi-Fi throughput, Disk & OS metrics. */
-export function HardwareTaskManagerStrip({ telemetry, hostname, meshConnected = true }: Props) {
+export function HardwareTaskManagerStrip({ telemetry, collectedAt, hostname, meshConnected = true }: Props) {
   const hostHistoryKey = hostname || "__local_host__";
   const [history, setHistory] = useState<HardwareChartPoint[]>(() =>
     getHardwareChartHistory(hostHistoryKey),
   );
+  const lastSampleTsRef = React.useRef<number>(0);
 
   useEffect(() => {
     setHistory(getHardwareChartHistory(hostHistoryKey));
+    lastSampleTsRef.current = 0;
   }, [hostHistoryKey]);
 
   const gpus = telemetry?.gpuAdapters ?? [];
@@ -182,8 +185,14 @@ export function HardwareTaskManagerStrip({ telemetry, hostname, meshConnected = 
 
   useEffect(() => {
     if (!telemetry) return;
+    if (collectedAt && collectedAt === lastSampleTsRef.current) {
+      return;
+    }
+    if (collectedAt) {
+      lastSampleTsRef.current = collectedAt;
+    }
 
-    const timeLabel = new Date().toLocaleTimeString([], {
+    const timeLabel = new Date(collectedAt || Date.now()).toLocaleTimeString([], {
       hour12: false,
       hour: "2-digit",
       minute: "2-digit",
@@ -202,6 +211,7 @@ export function HardwareTaskManagerStrip({ telemetry, hostname, meshConnected = 
     );
   }, [
     hostHistoryKey,
+    collectedAt,
     telemetry,
     integratedGpu?.utilizationPct,
     dedicatedGpu?.utilizationPct,
