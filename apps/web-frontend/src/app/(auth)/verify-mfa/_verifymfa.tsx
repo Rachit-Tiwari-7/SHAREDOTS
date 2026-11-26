@@ -62,6 +62,7 @@ const VerifyMfa = () => {
     };
     mutate(data, {
       onSuccess: (response) => {
+        document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
         router.replace("/dashboard");
         toast({
           title: "Success",

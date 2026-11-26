@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  clearCachedTelemetry,
+  readCachedTelemetry,
+  writeCachedTelemetry,
+} from "@/lib/telemetryCacheStore";
 import type {
   BenchmarkReport,
   LiveJob,
@@ -28,9 +33,9 @@ export interface CoordinatorTelemetryState {
   setCoordinatorUrl: (url: string | null) => void;
 }
 
-/** Polls live coordinator telemetry and exposes room/worker selection state. */
+/** Polls live coordinator telemetry and persists room/snapshot state across navigation. */
 export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
-  const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
+  const [selectedWorkerId, setSelectedWorkerIdState] = useState<string | null>(null);
   const [online, setOnline] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [overview, setOverview] = useState<OverviewData | null>(null);
@@ -39,38 +44,81 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
   const [jobs, setJobs] = useState<LiveJob[]>([]);
   const [benchmarks, setBenchmarks] = useState<BenchmarkReport[]>([]);
 
-  // CLI Control Bridge URL parameters
+  // CLI Control Bridge URL parameters (hydrated cleanly without losing state across Home <-> Dashboard)
   const [cliRoomId, setCliRoomId] = useState<string | null>(null);
   const [cliToken, setCliToken] = useState<string | null>(null);
   const [cliCoordinator, setCliCoordinator] = useState<string | null>(null);
+  const [hydratedStorage, setHydratedStorage] = useState<boolean>(false);
+
+  const selectedWorkerIdRef = useRef<string | null>(null);
+  selectedWorkerIdRef.current = selectedWorkerId;
+
+  const setSelectedWorkerId = useCallback((id: string | null) => {
+    setSelectedWorkerIdState(id);
+    selectedWorkerIdRef.current = id;
+    const prev = readCachedTelemetry();
+    if (prev) {
+      writeCachedTelemetry({ ...prev, selectedWorkerId: id });
+    }
+  }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const r = sp.get("room") || sp.get("roomId");
-      const t = sp.get("token") || sp.get("secret");
-      const c = sp.get("coordinator");
-      if (r) {
-        setCliRoomId(r);
-        window.sessionStorage.setItem("sharedots_room_id", r);
-      } else {
-        const savedRoom = window.sessionStorage.getItem("sharedots_room_id");
-        if (savedRoom) setCliRoomId(savedRoom);
+    if (typeof window === "undefined") return;
+
+    // 1. Restore fresh snapshot (<15s) during Home <-> Dashboard SPA navigation; drop stale offline cache
+    const cached = readCachedTelemetry();
+    if (cached && cached.online && Date.now() - cached.updatedAt < 15_000) {
+      setOnline(cached.online);
+      setOverview(cached.overview);
+      setRooms(cached.rooms);
+      setWorkers(cached.workers);
+      setJobs(cached.jobs);
+      setBenchmarks(cached.benchmarks);
+      if (cached.selectedWorkerId) {
+        setSelectedWorkerIdState(cached.selectedWorkerId);
+        selectedWorkerIdRef.current = cached.selectedWorkerId;
       }
-      if (t) {
-        setCliToken(t);
-        window.sessionStorage.setItem("sharedots_room_token", t);
-      } else {
-        const savedToken = window.sessionStorage.getItem("sharedots_room_token");
-        if (savedToken) setCliToken(savedToken);
-      }
-      if (c) {
-        setCliCoordinator(c);
-      } else {
-        const saved = window.localStorage.getItem("sharedots_coordinator_url");
-        if (saved) setCliCoordinator(saved);
-      }
+    } else if (cached) {
+      clearCachedTelemetry();
     }
+
+    // 2. Restore URL params or saved room/token/coordinator from localStorage/sessionStorage
+    const sp = new URLSearchParams(window.location.search);
+    const r = sp.get("room") || sp.get("roomId");
+    const t = sp.get("token") || sp.get("secret");
+    const c = sp.get("coordinator");
+
+    if (r) {
+      setCliRoomId(r);
+      window.sessionStorage.setItem("sharedots_room_id", r);
+      window.localStorage.setItem("sharedots_room_id", r);
+    } else {
+      const savedRoom =
+        window.sessionStorage.getItem("sharedots_room_id") ||
+        window.localStorage.getItem("sharedots_room_id");
+      if (savedRoom) setCliRoomId(savedRoom);
+    }
+
+    if (t) {
+      setCliToken(t);
+      window.sessionStorage.setItem("sharedots_room_token", t);
+      window.localStorage.setItem("sharedots_room_token", t);
+    } else {
+      const savedToken =
+        window.sessionStorage.getItem("sharedots_room_token") ||
+        window.localStorage.getItem("sharedots_room_token");
+      if (savedToken) setCliToken(savedToken);
+    }
+
+    if (c) {
+      setCliCoordinator(c);
+      window.localStorage.setItem("sharedots_coordinator_url", c);
+    } else {
+      const savedCoord = window.localStorage.getItem("sharedots_coordinator_url");
+      if (savedCoord) setCliCoordinator(savedCoord);
+    }
+
+    setHydratedStorage(true);
   }, []);
 
   const setCoordinatorUrl = (url: string | null) => {
@@ -83,6 +131,7 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
   };
 
   useEffect(() => {
+    if (!hydratedStorage) return;
     let active = true;
 
     const refresh = async () => {
@@ -111,22 +160,48 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
         const bmData = (await bmRes.json()) as { benchmarks?: BenchmarkReport[] };
 
         if (!active) return;
-        setOverview(ovData);
-        setRooms(rmData.rooms ?? []);
+
+        const rList = rmData.rooms ?? [];
         const wList = wkData.workers ?? [];
+        const jList = jbData.jobs ?? [];
+        const bList = bmData.benchmarks ?? [];
+
+        let nextSelected = selectedWorkerIdRef.current;
+        if ((!nextSelected || !wList.some((w) => w.workerId === nextSelected)) && wList.length > 0) {
+          const firstOnline = wList.find((w) => w.status !== "offline") || wList[0];
+          nextSelected = firstOnline?.workerId ?? null;
+          if (nextSelected) {
+            setSelectedWorkerIdState(nextSelected);
+            selectedWorkerIdRef.current = nextSelected;
+          }
+        }
+
+        setOverview(ovData);
+        setRooms(rList);
         setWorkers(wList);
-        setJobs(jbData.jobs ?? []);
-        setBenchmarks(bmData.benchmarks ?? []);
+        setJobs(jList);
+        setBenchmarks(bList);
         setOnline(true);
         setErrorMsg(null);
 
-        if (!selectedWorkerId && wList.length > 0) {
-          const firstOnline = wList.find((w) => w.status !== "offline") || wList[0];
-          if (firstOnline) setSelectedWorkerId(firstOnline.workerId);
-        }
+        writeCachedTelemetry({
+          online: true,
+          overview: ovData,
+          rooms: rList,
+          workers: wList,
+          jobs: jList,
+          benchmarks: bList,
+          selectedWorkerId: nextSelected,
+          updatedAt: Date.now(),
+        });
       } catch (err) {
         if (!active) return;
         setOnline(false);
+        setWorkers([]);
+        setRooms([]);
+        setJobs([]);
+        setOverview(null);
+        clearCachedTelemetry();
         setErrorMsg(err instanceof Error ? err.message : "Coordinator unreachable");
       }
     };
@@ -137,7 +212,7 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
       active = false;
       clearInterval(timer);
     };
-  }, [cliCoordinator, selectedWorkerId]);
+  }, [cliCoordinator, hydratedStorage]);
 
   const activeWorkers = useMemo(() => workers.filter((w) => w.status !== "offline"), [workers]);
   const shutdownWorkers = useMemo(() => workers.filter((w) => w.status === "offline"), [workers]);

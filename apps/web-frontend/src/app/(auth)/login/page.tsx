@@ -53,6 +53,7 @@ export default function Login() {
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     mutate(values, {
       onSuccess: (response) => {
+        document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
         if (response.data.mfaRequired) {
           router.replace(`/verify-mfa?email=${values.email}`);
           return;
