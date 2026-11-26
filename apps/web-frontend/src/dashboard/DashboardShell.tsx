@@ -41,6 +41,26 @@ const LiveLogsPanel = dynamic(
   { loading: () => <PanelLoadingFallback label="live backend logs" /> },
 );
 
+const NotificationsPanel = dynamic(
+  () => import("@/features/notifications/NotificationsPanel").then((m) => m.NotificationsPanel),
+  { loading: () => <PanelLoadingFallback label="notifications" /> },
+);
+
+const ResourceQuotaPanel = dynamic(
+  () => import("@/features/quota/ResourceQuotaPanel").then((m) => m.ResourceQuotaPanel),
+  { loading: () => <PanelLoadingFallback label="resource quota" /> },
+);
+
+const SettingsPanel = dynamic(
+  () => import("@/features/settings/SettingsPanel").then((m) => m.SettingsPanel),
+  { loading: () => <PanelLoadingFallback label="settings" /> },
+);
+
+const HelpPanel = dynamic(
+  () => import("@/features/help/HelpPanel").then((m) => m.HelpPanel),
+  { loading: () => <PanelLoadingFallback label="help & reference" /> },
+);
+
 const NodeOnboardingModal = dynamic(
   () => import("@/features/onboarding").then((m) => m.NodeOnboardingModal),
   { ssr: false },
@@ -115,47 +135,83 @@ export function DashboardShell() {
         <main className="flex flex-1 flex-col overflow-y-auto bg-[#F2F4F7]">
           <DashboardTopNav
             topTab={topTab}
-            onSelectTab={setTopTab}
+            onSelectTab={(tab) => {
+              setTopTab(tab);
+              if (tab === "benchmarks") setSidebarNav("reports");
+              else if (tab === "jobs") setSidebarNav("backups");
+              else setSidebarNav("servers");
+            }}
             onEnterGalaxy={() => setViewMode("galaxy")}
             runningJobsCount={jobs.filter((j) => j.status === "running").length}
             cliRoomId={cliRoomId}
           />
 
           <div className="flex-1 p-6">
-            {topTab === "overview" && (
-              <OverviewPanel
-                overview={overview}
-                workers={workers}
-                selectedWorker={selectedWorker}
-                onSelectWorker={setSelectedWorkerId}
-              />
-            )}
-
-            {topTab === "processes" && <JobsTopologyPanel workers={workers} jobs={jobs} />}
-
-            {topTab === "firewall" && <WorkersPanel rooms={rooms} workers={workers} />}
-
-            {topTab === "jobs" && (
-              <JobStudioPanel
-                rooms={rooms}
-                workers={workers}
-                initialRoomId={cliRoomId || undefined}
-                initialToken={cliToken || undefined}
-                initialCoordinator={cliCoordinator || undefined}
-                onJobSubmitted={() => setTopTab("processes")}
-              />
-            )}
-
-            {topTab === "benchmarks" && <BenchmarksPanel benchmarks={benchmarks} />}
-
-            {topTab === "logs" && (
-              <LiveLogsPanel
+            {sidebarNav === "notifications" ? (
+              <NotificationsPanel
                 jobs={jobs}
                 workers={workers}
-                overview={overview}
                 online={online}
-                coordinatorUrl={cliCoordinator || undefined}
+                onNavigateTab={(tab) => {
+                  setSidebarNav("servers");
+                  setTopTab(tab);
+                }}
               />
+            ) : sidebarNav === "finances" ? (
+              <ResourceQuotaPanel
+                overview={overview}
+                workers={workers}
+                rooms={rooms}
+                cliRoomId={cliRoomId}
+              />
+            ) : sidebarNav === "settings" ? (
+              <SettingsPanel
+                online={online}
+                cliRoomId={cliRoomId}
+                cliToken={cliToken}
+                cliCoordinator={cliCoordinator}
+                onEnterGalaxy={() => setViewMode("galaxy")}
+              />
+            ) : sidebarNav === "help" ? (
+              <HelpPanel />
+            ) : (
+              <>
+                {topTab === "overview" && (
+                  <OverviewPanel
+                    overview={overview}
+                    workers={workers}
+                    selectedWorker={selectedWorker}
+                    onSelectWorker={setSelectedWorkerId}
+                  />
+                )}
+
+                {topTab === "processes" && <JobsTopologyPanel workers={workers} jobs={jobs} />}
+
+                {topTab === "firewall" && <WorkersPanel rooms={rooms} workers={workers} />}
+
+                {topTab === "jobs" && (
+                  <JobStudioPanel
+                    rooms={rooms}
+                    workers={workers}
+                    initialRoomId={cliRoomId || undefined}
+                    initialToken={cliToken || undefined}
+                    initialCoordinator={cliCoordinator || undefined}
+                    onJobSubmitted={() => setTopTab("processes")}
+                  />
+                )}
+
+                {topTab === "benchmarks" && <BenchmarksPanel benchmarks={benchmarks} />}
+
+                {topTab === "logs" && (
+                  <LiveLogsPanel
+                    jobs={jobs}
+                    workers={workers}
+                    overview={overview}
+                    online={online}
+                    coordinatorUrl={cliCoordinator || undefined}
+                  />
+                )}
+              </>
             )}
           </div>
         </main>
