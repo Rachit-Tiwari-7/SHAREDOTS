@@ -10,9 +10,9 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "SLAB | Self-Learning Agent Browser & Sharedots Control Plane",
+  title: "Sharedots | Universal Distributed Compute Network",
   description:
-    "SLAB is the AI browser infrastructure and distributed compute control plane powering autonomous agents across live websites.",
+    "Sharedots pools idle CPU, RAM, and GPU across machines into one distributed compute mesh with 60fps P2P Remote-Dots desktop access.",
   icons: {
     icon: "/favicon.svg",
   },

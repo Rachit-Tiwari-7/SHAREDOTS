@@ -3,23 +3,23 @@ import Link from 'next/link';
 
 const CERTS = [
   {
-    title: 'AICPA SOC 2 Type II',
-    desc: 'Independently audited controls for security, cloud sandbox isolation, and data confidentiality.',
+    title: 'HMAC-SHA256 Signed Messages',
+    desc: 'Every room secret signs control-plane frames and task manifests with zero external auth dependency.',
     icon: '/icons/Security/IconShield.svg'
   },
   {
-    title: 'GDPR & Regional Proxies',
-    desc: 'Localized browser sessions with strict compliance and zero unauthorized data transfers.',
+    title: 'Wasmtime Fuel & WASI Sandbox',
+    desc: 'WebAssembly workloads execute with deterministic fuel metering, epoch preemption, and capability isolation.',
     icon: '/icons/Security/IconShield.svg'
   },
   {
-    title: 'Ephemeral Sandbox Isolation',
-    desc: 'Every browser session runs in an isolated, secure container destroyed immediately after execution.',
+    title: 'Process Guard & RLIMIT_AS',
+    desc: 'Python and OCI tasks run in scrubbed environments with CPU/memory limits and SIGKILL tree cleanup.',
     icon: '/icons/Security/IconShield.svg'
   },
   {
-    title: 'Zero Credential Retention',
-    desc: 'Session cookies, passwords, and sensitive DOM data are wiped and never stored or used for training.',
+    title: 'SHA-256 Artifact Integrity',
+    desc: 'Every chunked upload and download is content-addressed and verified before execution or aggregation.',
     icon: '/icons/Security/IconShield.svg'
   }
 ];
@@ -31,13 +31,13 @@ export default function SecuritySection() {
         <div className="flex flex-col items-center text-center mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#22c55e]/10 border border-[#22c55e]/20 text-[#4ade80] text-[12px] font-mono uppercase mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
-            Trust & Security
+            Trust &amp; Security
           </div>
           <h2 className="text-[36px] sm:text-[48px] font-bold tracking-tight text-white mb-4">
-            Enterprise-grade browser security
+            Zero-trust mesh &amp; host isolation
           </h2>
           <p className="text-[17px] text-[#a3a3a3] max-w-[640px] leading-relaxed">
-            Built from the ground up to satisfy the strictest security, proxy isolation, and data privacy standards.
+            Built from the ground up with cryptographic room verification, resource limits, and sandboxed worker execution.
           </p>
         </div>
 
@@ -65,10 +65,10 @@ export default function SecuritySection() {
 
         <div className="flex justify-center">
           <Link
-            href="#security"
+            href="#features"
             className="inline-flex items-center gap-2 text-[14px] font-medium text-[#947afc] hover:text-white transition-colors"
           >
-            <span>Visit the SLAB Trust & Compliance Hub</span>
+            <span>Explore Sharedots Security Architecture</span>
             <span>→</span>
           </Link>
         </div>

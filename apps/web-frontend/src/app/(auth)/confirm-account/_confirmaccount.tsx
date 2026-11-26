@@ -78,7 +78,7 @@ export default function ConfirmAccount() {
           className="underline hover:text-gray-600 transition-colors"
           href="#"
         >
-          support@slab.ai
+          support@sharedots.dev
         </a>
         .
       </p>

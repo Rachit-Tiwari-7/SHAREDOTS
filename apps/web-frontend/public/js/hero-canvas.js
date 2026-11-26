@@ -86,11 +86,11 @@
   var LABELS = [
     '48.8566°N', '2.3522°E', '37.7749°N', '122.4194°W',
     '51.5074°N', '0.1278°W', '35.6762°N', '139.6503°E',
-    'node_17', 'node_42', 'node_03', 'agent.in',
-    'dom.stream', 'lat:48.85', 'lng:2.35', 'EU-west-1',
-    'tab:04', 'res:1080p', 'fps:60', 'sub:100ms',
-    'ping:12ms', 'up:99.99%', 'mode:stealth', 'rtt:94ms',
-    'step:02', 'act:click', 'elem:#cta', 'conf:0.99'
+    'node_17', 'node_42', 'node_03', 'mesh.sync',
+    'msgpack.ws', 'lat:48.85', 'lng:2.35', 'EU-west-1',
+    'cpu:88%', 'res:1080p', 'fps:60', 'sha256:ok',
+    'ping:12ms', 'up:99.99%', 'wasm:wasi', 'rtt:94ms',
+    'exec:py', 'p2p:60fps', 'room:live', 'hmac:ok'
   ];
   var LINES = [{ angle: -8 }, { angle: 12 }];
   var drawStart = Date.now() / 1000;

@@ -222,7 +222,7 @@ export default function AgentPlatformSection() {
   }, []);
 
   return (
-    <section className="platform-section" id="platform" aria-label="Knowledge and Agent Platform">
+    <section className="platform-section" id="platform" aria-label="Sharedots Distributed Compute Platform">
       <div className="platform-container">
         
         {/* Section Header */}
@@ -231,14 +231,14 @@ export default function AgentPlatformSection() {
             <span className="platform-accent-bar" aria-hidden="true"></span>
             <div>
               <h2 className="platform-heading">
-                One platform for your entire knowledge stack.
-                <span className="platform-heading-sub">Agents that keep work moving 24/7.</span>
+                One control plane for every node.
+                <span className="platform-heading-sub">Compute, telemetry, and remote access in sync.</span>
               </h2>
             </div>
           </div>
           
           <div>
-            <a href="#get-started" className="platform-cta-btn">
+            <a href="/signup" className="platform-cta-btn">
               <span>Get started</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 18l6-6-6-6" />
@@ -250,7 +250,7 @@ export default function AgentPlatformSection() {
         {/* Bento Grid */}
         <div className="platform-grid">
 
-          {/* ── CARD 1: Agent-native platform (Wide, 2 cols) ── */}
+          {/* ── CARD 1: CLI, TUI & SDK native (Wide, 2 cols) ── */}
           <div className="platform-card card-span-2">
             
             {/* Animated Canvas Waves */}
@@ -267,13 +267,13 @@ export default function AgentPlatformSection() {
                   </svg>
                   <input
                     type="text"
-                    placeholder="Ask AI anything..."
+                    placeholder="sharedots run monte_carlo.py --partitions 4"
                     value={askInput}
                     onChange={(e) => setAskInput(e.target.value)}
                     className="ask-ai-input"
                   />
                 </div>
-                <button type="button" aria-label="Submit prompt" className="ask-ai-btn">
+                <button type="button" aria-label="Run command" className="ask-ai-btn">
                   <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
@@ -283,12 +283,12 @@ export default function AgentPlatformSection() {
 
             {/* Bottom Card Title */}
             <div>
-              <h3 className="platform-card-title">Agent-native platform</h3>
+              <h3 className="platform-card-title">CLI, TUI &amp; SDK native</h3>
             </div>
           </div>
 
 
-          {/* ── CARD 2: Self-updating knowledge (1 col) ── */}
+          {/* ── CARD 2: Live node telemetry & scheduling (1 col) ── */}
           <div className="platform-card card-span-1">
             
             {/* Animated Canvas Waves */}
@@ -331,18 +331,18 @@ export default function AgentPlatformSection() {
 
             {/* Bottom Card Title */}
             <div>
-              <h3 className="platform-card-title">Self-updating knowledge</h3>
+              <h3 className="platform-card-title">Live node telemetry &amp; scheduling</h3>
             </div>
           </div>
 
 
-          {/* ── CARD 3: Control who has access (1 col) ── */}
+          {/* ── CARD 3: Scoped room secrets & guards (1 col) ── */}
           <div className="platform-card card-span-1">
             
             {/* Access Permission Rows */}
             <div className="access-rows-wrap">
               
-              {/* Row 1: Editor (Dimmed) */}
+              {/* Row 1: Worker (Dimmed) */}
               <div className="access-row">
                 <div className="access-user">
                   <div className="access-avatar">
@@ -356,11 +356,11 @@ export default function AgentPlatformSection() {
                   </div>
                 </div>
                 <span className="access-badge">
-                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#737373' }}></span> Editor
+                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#737373' }}></span> Worker
                 </span>
               </div>
 
-              {/* Row 2: Admin (Active Highlight) */}
+              {/* Row 2: Coordinator (Active Highlight) */}
               <div className="access-row is-admin">
                 <div className="access-user">
                   <div className="access-avatar is-admin">
@@ -374,11 +374,11 @@ export default function AgentPlatformSection() {
                   </div>
                 </div>
                 <span className="access-badge is-admin">
-                  <span className="badge-dot-violet"></span> Admin
+                  <span className="badge-dot-violet"></span> Coordinator
                 </span>
               </div>
 
-              {/* Row 3: Collaborator (Dimmed) */}
+              {/* Row 3: Observer (Dimmed) */}
               <div className="access-row">
                 <div className="access-user">
                   <div className="access-avatar">
@@ -392,7 +392,7 @@ export default function AgentPlatformSection() {
                   </div>
                 </div>
                 <span className="access-badge">
-                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#737373' }}></span> Collaborator
+                  <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#737373' }}></span> Observer
                 </span>
               </div>
 
@@ -400,12 +400,12 @@ export default function AgentPlatformSection() {
 
             {/* Bottom Card Title */}
             <div>
-              <h3 className="platform-card-title">Control who has access</h3>
+              <h3 className="platform-card-title">Scoped room secrets &amp; guards</h3>
             </div>
           </div>
 
 
-          {/* ── CARD 4: Connect with your systems (1 col) ── */}
+          {/* ── CARD 4: Python, WASM & OCI engines (1 col) ── */}
           <div className="platform-card card-span-1">
             
             {/* Animated Canvas Waves */}
@@ -413,24 +413,24 @@ export default function AgentPlatformSection() {
               <canvas ref={canvas4Ref} aria-hidden="true" />
             </div>
 
-            {/* Connected App Badges */}
+            {/* Connected Runtime Badges */}
             <div className="systems-icons-wrap">
               
-              {/* Anthropic / Claude */}
+              {/* Python Runtime */}
               <div className="system-badge">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="#ea580c">
                   <path d="M12 2L13.8 8.2L20 10L13.8 11.8L12 18L10.2 11.8L4 10L10.2 8.2L12 2Z" />
                 </svg>
               </div>
 
-              {/* Central Infrastructure Cube */}
+              {/* Central Coordinator Cube */}
               <div className="system-badge is-center">
                 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="1.8">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
               </div>
 
-              {/* OpenAI / Model */}
+              {/* Wasmtime / OCI */}
               <div className="system-badge">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="#a78bfa">
                   <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V14a1 1 0 0 0-2 0v2.93A8 8 0 0 1 4.07 13H7a1 1 0 0 0 0-2H4.07A8 8 0 0 1 11 4.07V7a1 1 0 0 0 2 0V4.07A8 8 0 0 1 19.93 11H17a1 1 0 0 0 0 2h2.93A8 8 0 0 1 13 16.93z" />
@@ -441,12 +441,12 @@ export default function AgentPlatformSection() {
 
             {/* Bottom Card Title */}
             <div>
-              <h3 className="platform-card-title">Connect with your systems</h3>
+              <h3 className="platform-card-title">Python, WASM &amp; OCI engines</h3>
             </div>
           </div>
 
 
-          {/* ── CARD 5: Collaborate with your team & agents (1 col) ── */}
+          {/* ── CARD 5: Parallel sharded execution (1 col) ── */}
           <div className="platform-card card-span-1">
             
             {/* Editor Workspace with Multiplayer Cursors */}
@@ -455,11 +455,11 @@ export default function AgentPlatformSection() {
               {/* Tab Bar */}
               <div className="ide-tabs">
                 <span className="ide-tab is-active">
-                  <span style={{ display: 'inline-block', width: '4px', height: '4px', borderRadius: '50%', background: '#c4b5fd', marginRight: '4px' }}></span> Guide.md
+                  <span style={{ display: 'inline-block', width: '4px', height: '4px', borderRadius: '50%', background: '#c4b5fd', marginRight: '4px' }}></span> remote.py
                 </span>
-                <span style={{ padding: '2px 6px' }}>LLM.ts</span>
-                <span style={{ padding: '2px 6px' }}>MCP</span>
-                <span style={{ padding: '2px 6px' }}>Skill.md</span>
+                <span style={{ padding: '2px 6px' }}>job.json</span>
+                <span style={{ padding: '2px 6px' }}>WASM</span>
+                <span style={{ padding: '2px 6px' }}>OCI</span>
               </div>
 
               {/* Code Body Area with Floating Badges */}
@@ -469,28 +469,28 @@ export default function AgentPlatformSection() {
                 <div className="code-line" style={{ width: '65%' }}></div>
                 <div className="code-line" style={{ width: '35%' }}></div>
 
-                {/* Floating Cursor 1: Agent 130 (Purple) */}
+                {/* Floating Cursor 1: Worker 01 (Purple) */}
                 <div className="cursor-badge cursor-purple">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="#d8b4fe" style={{ transform: 'rotate(-45deg)' }}>
                     <path d="M3 3l7 18 3-7 7-3L3 3z" />
                   </svg>
-                  <span>Agent 130</span>
+                  <span>Worker 01</span>
                 </div>
 
-                {/* Floating Cursor 2: Agent 152 (Cyan) */}
+                {/* Floating Cursor 2: Worker 02 (Cyan) */}
                 <div className="cursor-badge cursor-cyan">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="#67e8f9" style={{ transform: 'rotate(-45deg)' }}>
                     <path d="M3 3l7 18 3-7 7-3L3 3z" />
                   </svg>
-                  <span>Agent 152</span>
+                  <span>Worker 02</span>
                 </div>
 
-                {/* Floating Cursor 3: User 007 (Amber) */}
+                {/* Floating Cursor 3: Coordinator (Amber) */}
                 <div className="cursor-badge cursor-amber">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="#fde68a" style={{ transform: 'rotate(-45deg)' }}>
                     <path d="M3 3l7 18 3-7 7-3L3 3z" />
                   </svg>
-                  <span>User 007</span>
+                  <span>Coordinator</span>
                 </div>
 
               </div>
@@ -498,12 +498,12 @@ export default function AgentPlatformSection() {
 
             {/* Bottom Card Title */}
             <div>
-              <h3 className="platform-card-title">Collaborate with your team &amp; agents</h3>
+              <h3 className="platform-card-title">Parallel sharded execution</h3>
             </div>
           </div>
 
 
-          {/* ── CARD 6: Build on top of your existing setup (Full Width) ── */}
+          {/* ── CARD 6: Observe every worker in real time (Full Width) ── */}
           <div className="platform-card card-span-3">
             
             {/* Animated Canvas Waves */}
@@ -524,14 +524,14 @@ export default function AgentPlatformSection() {
                       <div className="dash-dot dot-green"></div>
                     </div>
                     <span style={{ marginLeft: '8px', fontSize: '12px', fontFamily: 'Geist Mono, monospace', color: '#a3a3a3' }}>
-                      workspace / slab-agent-runner
+                      mesh / sharedots-coordinator
                     </span>
                   </div>
                   <div className="dash-search-bar">
                     <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    <span>Search endpoints, docs &amp; traces...</span>
+                    <span>Filter workers, rooms, jobs &amp; artifacts...</span>
                   </div>
                 </div>
 
@@ -541,7 +541,7 @@ export default function AgentPlatformSection() {
                   {/* Panel 1 */}
                   <div className="dash-panel">
                     <div className="panel-header">
-                      <span>DOM Context Engine</span>
+                      <span>Artifact Data Plane</span>
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#c4b5fd', boxShadow: '0 0 6px #947afc' }}></span>
                     </div>
                     <div style={{ width: '100%', height: '7px', background: 'rgba(255,255,255,0.2)', borderRadius: '4px', marginTop: '4px' }}></div>
@@ -551,9 +551,9 @@ export default function AgentPlatformSection() {
                   {/* Panel 2 (Active) */}
                   <div className="dash-panel is-active">
                     <div className="panel-header">
-                      <span>Trajectory Loop</span>
+                      <span>MsgPack Control</span>
                       <span style={{ fontSize: '9px', fontFamily: 'Geist Mono, monospace', background: 'rgba(148,122,252,0.2)', color: '#c4b5fd', padding: '2px 6px', borderRadius: '4px' }}>
-                        sub-100ms
+                        &le; 256 KB
                       </span>
                     </div>
                     <div style={{ width: '100%', height: '7px', background: 'rgba(196,181,253,0.35)', borderRadius: '4px', marginTop: '4px' }}></div>
@@ -563,8 +563,8 @@ export default function AgentPlatformSection() {
                   {/* Panel 3 */}
                   <div className="dash-panel">
                     <div className="panel-header">
-                      <span>Synthetic Grounding</span>
-                      <span style={{ fontSize: '9px', fontFamily: 'Geist Mono, monospace', color: '#737373' }}>99.98%</span>
+                      <span>Host Guardrails</span>
+                      <span style={{ fontSize: '9px', fontFamily: 'Geist Mono, monospace', color: '#737373' }}>HMAC-SHA256</span>
                     </div>
                     <div style={{ width: '85%', height: '7px', background: 'rgba(255,255,255,0.2)', borderRadius: '4px', marginTop: '4px' }}></div>
                     <div style={{ width: '60%', height: '7px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }}></div>
@@ -577,7 +577,7 @@ export default function AgentPlatformSection() {
 
             {/* Bottom Card Title */}
             <div>
-              <h3 className="platform-card-title">Build on top of your existing setup</h3>
+              <h3 className="platform-card-title">Observe every worker in real time</h3>
             </div>
           </div>
 

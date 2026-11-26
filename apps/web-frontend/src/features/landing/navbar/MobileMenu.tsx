@@ -34,21 +34,21 @@ export default function MobileMenu({ onClose }: MobileMenuProps) {
             </div>
           ))}
           <Link
-            href="/pricing"
+            href="#download"
             onClick={onClose}
             className="text-[15px] font-medium text-white py-3 border-b border-neutral-800"
           >
-            Pricing
+            Remote-Dots
           </Link>
         </div>
 
         <div className="flex flex-col gap-3 pt-2">
           <Link
-            href="/demo-request"
+            href="/login"
             onClick={onClose}
             className="w-full text-center py-3 bg-[#252525] border border-white/10 rounded-xl text-[15px] font-medium text-white hover:bg-[#333]"
           >
-            Request a demo
+            Log in
           </Link>
           <Link
             href="/signup"

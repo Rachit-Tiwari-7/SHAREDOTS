@@ -10,21 +10,21 @@ const heroHtml = `<section class="hero-section">
     <div class="hero-main">
       <div class="hero-content">
         <div class="announce-pill counter-pill">
-          <span class="pill-badge"><span class="badge-dot pulse"></span>Live Engine</span>
-          <span class="counter-text"><span class="counter-value" id="heroCounter" data-hours="12450000" data-anchor="2026-07-02T00:00:00Z" data-rate="0.58">12,450,000</span> live browser workflows executed</span>
+          <span class="pill-badge"><span class="badge-dot pulse"></span>Live Mesh</span>
+          <span class="counter-text"><span class="counter-value" id="heroCounter" data-hours="12450000" data-anchor="2026-07-02T00:00:00Z" data-rate="0.58">12,450,000</span> distributed tasks orchestrated across nodes</span>
         </div>
         <h1 class="hero-headline" id="heroHeadline" data-ab-flag="homepage-hero-headline">
-          Turn the live web into your<br>agent's executable playground
+          Pool idle compute across every<br>machine in your mesh
         </h1>
         <p class="hero-sub">
-          <span class="hero-line" style="--i:2">SLAB is the self-learning browser infrastructure that powers intelligent agents to research, test, monitor, book, shop, and complete real-world tasks across live websites through a single API.</span>
+          <span class="hero-line" style="--i:2">Sharedots turns laptops, workstations, and cloud nodes into one distributed compute cluster—execute Python, WASM, and OCI workloads from a single SDK and stream 60fps P2P desktops with Remote-Dots.</span>
         </p>
         <div class="hero-actions" id="get-started">
-          <a href="#demo" class="btn btn-primary btn-md" data-ph-cta="hero-get-started">
+          <a href="/signup" class="btn btn-primary btn-md" data-ph-cta="hero-get-started">
             <span class="btn-text-wrapper"><span class="btn-text">Start building</span><span class="btn-text-clone">Start building</span></span>
           </a>
           <a href="#download" class="btn btn-secondary btn-md" style="margin-left:12px;">
-            <span class="btn-text-wrapper"><span class="btn-text">Download App</span><span class="btn-text-clone">Download App</span></span>
+            <span class="btn-text-wrapper"><span class="btn-text">Download Remote-Dots</span><span class="btn-text-clone">Download Remote-Dots</span></span>
           </a>
           <a href="#hiwSection" class="btn btn-secondary btn-md" style="margin-left:12px;">
             <span class="btn-text-wrapper"><span class="btn-text">See how it works</span><span class="btn-text-clone">See how it works</span></span>
@@ -39,7 +39,7 @@ const heroHtml = `<section class="hero-section">
 
     <!-- Client / Ecosystem Logo Belt -->
     <div class="logo-belt reveal">
-      <div class="logo-belt-label">Powering autonomous web automation for modern engineering teams</div>
+      <div class="logo-belt-label">Powering distributed compute &amp; P2P remote mesh workflows for modern engineering teams</div>
       <div class="logo-belt-rows">
         <div class="logo-belt-track">
           <div class="logo-belt-set">

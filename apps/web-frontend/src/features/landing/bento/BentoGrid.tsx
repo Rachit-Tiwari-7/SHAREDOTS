@@ -9,10 +9,10 @@ const bentoHtml = `<section class="white-section">
       <div class="section-header">
         <div class="tag-label">
           <span class="tag-indicator"></span>
-          <span class="tag-text">Product</span>
+          <span class="tag-text">Platform</span>
         </div>
-        <h2 class="section-heading">Why teams build on SLAB</h2>
-        <p class="section-subtitle">Accurate, multimodal browser automation with self-learning intelligence.<br>Designed for developer velocity, with enterprise execution reliability in mind.</p>
+        <h2 class="section-heading">Why teams build on Sharedots</h2>
+        <p class="section-subtitle">Turn heterogeneous machines into a fault-tolerant compute mesh.<br>Built with Rust, TypeScript, and Python for low-latency orchestration and zero-hassle scaling.</p>
       </div>
       <div class="wg-grid">
         <div class="wg-row">
@@ -21,10 +21,10 @@ const bentoHtml = `<section class="white-section">
               <span class="wg-title-chip" aria-hidden="true">
                 <img src="/icons/Typography/IconTranslate.svg" alt="" role="presentation" decoding="async" loading="lazy">
               </span>
-              <span>Built for the live web, not just static HTML</span>
+              <span>Multi-runtime execution out of the box</span>
             </h3>
             <p class="wg-card__sub">
-              Real-world websites rarely stay static. Your browser agent needs to handle SPA hydration, shadow DOMs, infinite scrolling, and dynamic state without breaking.
+              Run Python/NumPy closures via cloudpickle, fuel-metered Wasmtime WASI modules, or OCI containers across Windows, Linux, and macOS workers.
             </p>
             <button type="button" class="wg-expand" aria-label="Expand"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M9.5 2H14v4.5M6.5 14H2v-4.5M14 2L9.5 6.5M2 14l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
@@ -33,10 +33,10 @@ const bentoHtml = `<section class="white-section">
               <span class="wg-title-chip" aria-hidden="true">
                 <img src="/icons/Code/IconApiAggregate.svg" alt="" role="presentation" decoding="async" loading="lazy">
               </span>
-              <span>Reliability that compounds</span>
+              <span>Fault tolerance that recovers automatically</span>
             </h3>
             <p class="wg-card__sub">
-              Web execution is the foundation for everything downstream. Your research bots, CRM syncs, and automated booking workflows are only as reliable as this first layer.
+              15-second heartbeat watchdogs, atomic resource reservations, and automatic task re-queuing on worker SIGKILL keep distributed batches running even when nodes drop.
             </p>
             <button type="button" class="wg-expand" aria-label="Expand"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M9.5 2H14v4.5M6.5 14H2v-4.5M14 2L9.5 6.5M2 14l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
@@ -47,10 +47,10 @@ const bentoHtml = `<section class="white-section">
               <span class="wg-title-chip" aria-hidden="true">
                 <img src="/icons/People/IconBrain.svg" alt="" role="presentation" decoding="async" loading="lazy">
               </span>
-              <span>Self-learning trajectory loops</span>
+              <span>Chunked artifact plane &amp; SHA-256 cache</span>
             </h3>
             <p class="wg-card__sub">
-              Every workflow execution carries useful signals. Automatically recover from unexpected popups, cache optimal navigation paths, and self-heal selectors without manual script updates.
+              Large tensors and datasets stream over chunked HTTP with Range resume instead of clogging WebSockets. Content-addressed LRU disk caching makes repeated runs instant.
             </p>
             <button type="button" class="wg-expand" aria-label="Expand"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M9.5 2H14v4.5M6.5 14H2v-4.5M14 2L9.5 6.5M2 14l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
@@ -59,10 +59,10 @@ const bentoHtml = `<section class="white-section">
               <span class="wg-title-chip" aria-hidden="true">
                 <img src="/icons/Security/IconShieldCheck.svg" alt="" role="presentation" decoding="async" loading="lazy">
               </span>
-              <span>Enterprise-grade browser infrastructure</span>
+              <span>Strict host resource guards</span>
             </h3>
             <p class="wg-card__sub">
-              The best browser infrastructure is the one your team never has to think about. No capacity planning or manual proxy management, just reliable scale and anti-fingerprint execution.
+              Contribute idle compute safely on shared workstations. Enforce --cpu-limit, --memory-limit, and --cache-max-mb with scrubbed subprocess environments.
             </p>
             <button type="button" class="wg-expand" aria-label="Expand"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M9.5 2H14v4.5M6.5 14H2v-4.5M14 2L9.5 6.5M2 14l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
@@ -73,10 +73,10 @@ const bentoHtml = `<section class="white-section">
               <span class="wg-title-chip" aria-hidden="true">
                 <img src="/icons/Code/IconApiConnection.svg" alt="" role="presentation" decoding="async" loading="lazy">
               </span>
-              <span>Ship in hours, not weeks</span>
+              <span>One mesh, from CLI to 60fps Remote-Dots</span>
             </h3>
             <p class="wg-card__sub">
-              SLAB plugs into the tech stack your team already runs. Native Python and TypeScript SDKs mean less middleware and fewer moving parts to audit.
+              Orchestrate jobs via the Python @remote or TypeScript SDK, inspect live topology in the Ink TUI or Next.js Dashboard, and control hosts remotely with Remote-Dots.
             </p>
             <button type="button" class="wg-expand" aria-label="Expand"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M9.5 2H14v4.5M6.5 14H2v-4.5M14 2L9.5 6.5M2 14l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
           </div>
@@ -92,7 +92,7 @@ const bentoHtml = `<section class="white-section">
           <span class="tag-text">Comparison</span>
         </div>
         <h2 class="comparison-heading">See the difference, at a glance</h2>
-        <p class="comparison-subtitle">Compare SLAB across key capabilities that actually matter in production.</p>
+        <p class="comparison-subtitle">Compare Sharedots across key capabilities for distributed compute and remote mesh workflows.</p>
       </div>
       <div class="comparison-table-container" role="region" aria-label="Product comparison by feature and provider">
         <div class="comparison-gladia-focus">
@@ -103,142 +103,142 @@ const bentoHtml = `<section class="white-section">
                 <span class="header-text header-text--duo"><span class="ht-desktop">Feature</span><span class="ht-mob" aria-hidden="true"><img class="ct-feature-ico" src="/icons/Layout/IconLayoutColumn.svg" width="16" height="16" alt="" role="presentation" decoding="async" loading="lazy"></span></span>
               </div>
             <div class="comparison-m-vendors" role="presentation">
-              <div class="table-cell" role="columnheader" aria-label="SLAB">
-                <span class="header-text header-text--duo accent"><span class="ht-desktop">SLAB</span><span class="ht-mob" aria-hidden="true">SLAB</span></span>
+              <div class="table-cell" role="columnheader" aria-label="Sharedots">
+                <span class="header-text header-text--duo accent"><span class="ht-desktop">Sharedots</span><span class="ht-mob" aria-hidden="true">Sharedots</span></span>
               </div>
                           <div class="comparison-m-others" role="presentation">
-              <div class="table-cell" role="columnheader" aria-label="Hardcoded Scripts">
-                <span class="header-text header-text--duo"><span class="ht-desktop">Hardcoded Scripts</span><span class="ht-mob" aria-hidden="true">Scripts</span></span>
+              <div class="table-cell" role="columnheader" aria-label="Manual SSH">
+                <span class="header-text header-text--duo"><span class="ht-desktop">Manual SSH</span><span class="ht-mob" aria-hidden="true">SSH</span></span>
               </div>
-              <div class="table-cell" role="columnheader" aria-label="Static Scrapers">
-                <span class="header-text header-text--duo"><span class="ht-desktop">Static Scrapers</span><span class="ht-mob" aria-hidden="true">Scrapers</span></span>
+              <div class="table-cell" role="columnheader" aria-label="Cloud VMs">
+                <span class="header-text header-text--duo"><span class="ht-desktop">Cloud VMs</span><span class="ht-mob" aria-hidden="true">Cloud</span></span>
               </div>
-              <div class="table-cell" role="columnheader" aria-label="Legacy RPA">
-                <span class="header-text header-text--duo"><span class="ht-desktop">Legacy RPA</span><span class="ht-mob" aria-hidden="true">RPA</span></span>
+              <div class="table-cell" role="columnheader" aria-label="Legacy Queues">
+                <span class="header-text header-text--duo"><span class="ht-desktop">Legacy Queues</span><span class="ht-mob" aria-hidden="true">Queues</span></span>
               </div>
-              <div class="table-cell" role="columnheader" aria-label="Manual Tasks">
-                <span class="header-text header-text--duo"><span class="ht-desktop">Manual Tasks</span><span class="ht-mob" aria-hidden="true">Manual</span></span>
+              <div class="table-cell" role="columnheader" aria-label="Single Host">
+                <span class="header-text header-text--duo"><span class="ht-desktop">Single Host</span><span class="ht-mob" aria-hidden="true">Local</span></span>
               </div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Multi-step goal reasoning</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">1-command QR &amp; invite join</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
                           <div class="comparison-m-others" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Visual + DOM perception</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">Rust daemon + resource guards</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
                           <div class="comparison-m-others" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Dynamic SPA &amp; React support</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">Python @remote + WASM + OCI</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell" title="100%"><span class="ct-val-duo"><span class="ct-desktop">100%</span><span class="ct-mob" aria-hidden="true"><span class="ct-mob-nums">100%</span></span></span></div>
                           <div class="comparison-m-others" role="presentation">
               <div class="table-cell" title="40%"><span class="ct-val-duo"><span class="ct-desktop">40%</span><span class="ct-mob" aria-hidden="true"><span class="ct-mob-nums">40%</span></span></span></div>
-              <div class="table-cell" title="0%"><span class="ct-val-duo"><span class="ct-desktop">0%</span><span class="ct-mob" aria-hidden="true"><span class="ct-mob-nums">0%</span></span></span></div>
               <div class="table-cell" title="50%"><span class="ct-val-duo"><span class="ct-desktop">50%</span><span class="ct-mob" aria-hidden="true"><span class="ct-mob-nums">50%</span></span></span></div>
+              <div class="table-cell" title="30%"><span class="ct-val-duo"><span class="ct-desktop">30%</span><span class="ct-mob" aria-hidden="true"><span class="ct-mob-nums">30%</span></span></span></div>
               <div class="table-cell" title="100%"><span class="ct-val-duo"><span class="ct-desktop">100%</span><span class="ct-mob" aria-hidden="true"><span class="ct-mob-nums">100%</span></span></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Self-healing DOM selectors</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">Binary MsgPack WebSocket plane</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
                           <div class="comparison-m-others" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
-                        </div>
-</div>
-            </div>
-            <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Trajectory memory cache</span></div>
-            <div class="comparison-m-vendors" role="presentation">
-              <div class="table-cell" title="Included (bundled)"><span class="ct-val-duo"><span class="ct-desktop">Included</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
-                          <div class="comparison-m-others" role="presentation">
-              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell" title="Add-on ($)"><span class="ct-val-duo"><span class="ct-desktop">Add-on ($)</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--money" aria-hidden="true"></span></span></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Complex checkout &amp; booking</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">SHA-256 LRU artifact cache</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell" title="Included (bundled)"><span class="ct-val-duo"><span class="ct-desktop">Included</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
                           <div class="comparison-m-others" role="presentation">
-              <div class="table-cell" title="Brittle"><span class="ct-val-duo"><span class="ct-desktop">Brittle</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
+              <div class="table-cell" title="Paid storage ($)"><span class="ct-val-duo"><span class="ct-desktop">Paid ($)</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--money" aria-hidden="true"></span></span></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
+                        </div>
+</div>
+            </div>
+            <div class="table-row">
+              <div class="table-cell feature-col"><span class="feature-name">Automatic SIGKILL task recovery</span></div>
+            <div class="comparison-m-vendors" role="presentation">
+              <div class="table-cell" title="Included (bundled)"><span class="ct-val-duo"><span class="ct-desktop">Included</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
+                          <div class="comparison-m-others" role="presentation">
+              <div class="table-cell" title="Manual"><span class="ct-val-duo"><span class="ct-desktop">Manual</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell" title="Limited"><span class="ct-val-duo"><span class="ct-desktop">Limited</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
-              <div class="table-cell" title="Manual hours"><span class="ct-val-duo"><span class="ct-desktop">Manual</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Anti-bot fingerprint masking</span></div>
-            <div class="comparison-m-vendors" role="presentation">
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
-                          <div class="comparison-m-others" role="presentation">
-              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
-                        </div>
-</div>
-            </div>
-            <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Natural language goal input</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">60fps P2P Remote-Dots access</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
                           <div class="comparison-m-others" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Execution replay &amp; live trace</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">Ink TUI + Live Web Dashboard</span></div>
             <div class="comparison-m-vendors" role="presentation">
               <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
                           <div class="comparison-m-others" role="presentation">
-              <div class="table-cell" title="Logs only"><span class="ct-val-duo"><span class="ct-desktop">Logs only</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
-              <div class="table-cell" title="Heavy VM"><span class="ct-val-duo"><span class="ct-desktop">Heavy VM</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
               <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
                         </div>
 </div>
             </div>
             <div class="table-row">
-              <div class="table-cell feature-col"><span class="feature-name">Enterprise security &amp; isolation</span></div>
+              <div class="table-cell feature-col"><span class="feature-name">Row-block .npy matrix merging</span></div>
             <div class="comparison-m-vendors" role="presentation">
-              <div class="table-cell cell-sm" title="SOC 2 Type II, GDPR, HIPAA, ISO 27001"><span class="ct-val-duo"><span class="ct-desktop">SOC 2 Type II, GDPR, HIPAA</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--shield" aria-hidden="true"></span></span></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-check ct-ico-ds ct-ico-ds--check" role="img" aria-label="Yes"></span></div>
+                          <div class="comparison-m-others" role="presentation">
+              <div class="table-cell" title="DIY scripts"><span class="ct-val-duo"><span class="ct-desktop">DIY scripts</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
+              <div class="table-cell"><span class="cell-icon cell-icon-x ct-ico-ds ct-ico-ds--x" role="img" aria-label="No"></span></div>
+                        </div>
+</div>
+            </div>
+            <div class="table-row">
+              <div class="table-cell feature-col"><span class="feature-name">Zero-trust signing &amp; isolation</span></div>
+            <div class="comparison-m-vendors" role="presentation">
+              <div class="table-cell cell-sm" title="HMAC-SHA256, WASI, RLIMIT_AS"><span class="ct-val-duo"><span class="ct-desktop">HMAC-SHA256, WASI, RLIMIT</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--shield" aria-hidden="true"></span></span></span></div>
               <div class="comparison-m-others" role="presentation">
                 <div class="table-cell cell-sm" title="Self-managed"><span class="ct-val-duo"><span class="ct-desktop">Self-managed</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
-                <div class="table-cell cell-sm" title="No guarantees"><span class="ct-val-duo"><span class="ct-desktop">None</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--x" aria-hidden="true"></span></span></span></div>
-                <div class="table-cell cell-sm" title="SOC 2"><span class="ct-val-duo"><span class="ct-desktop">SOC 2</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
-                <div class="table-cell cell-sm" title="Manual audit"><span class="ct-val-duo"><span class="ct-desktop">Manual audit</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
+                <div class="table-cell cell-sm" title="Cloud IAM"><span class="ct-val-duo"><span class="ct-desktop">Cloud IAM</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--check" aria-hidden="true"></span></span></span></div>
+                <div class="table-cell cell-sm" title="Unconfined"><span class="ct-val-duo"><span class="ct-desktop">Unconfined</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--x" aria-hidden="true"></span></span></span></div>
+                <div class="table-cell cell-sm" title="Host OS"><span class="ct-val-duo"><span class="ct-desktop">Host OS</span><span class="ct-mob" aria-hidden="true"><span class="ct-ico ct-ico-ds ct-ico-ds--warn" aria-hidden="true"></span></span></span></div>
               </div>
             </div>
             </div>
@@ -250,8 +250,8 @@ const bentoHtml = `<section class="white-section">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
         <div class="comparison-benchmark-cta">
-          <a href="#get-started" class="btn btn-primary btn-md comparison-benchmark-btn">
-            <span class="btn-text-wrapper"><span class="btn-text">See our benchmarks&nbsp;›</span><span class="btn-text-clone">See our benchmarks&nbsp;›</span></span>
+          <a href="#download" class="btn btn-primary btn-md comparison-benchmark-btn">
+            <span class="btn-text-wrapper"><span class="btn-text">Download Remote-Dots&nbsp;›</span><span class="btn-text-clone">Download Remote-Dots&nbsp;›</span></span>
           </a>
         </div>
       </div>
@@ -260,15 +260,15 @@ const bentoHtml = `<section class="white-section">
     <!-- CTA Strip -->
     <div class="cta-strip reveal" id="demo">
       <div class="cta-strip-text">
-        <div class="cta-strip-sub">Ready to build with SLAB?</div>
-        <div class="cta-strip-title">Start with 5,000 free execution credits. No expiry.</div>
+        <div class="cta-strip-sub">Ready to pool compute with Sharedots?</div>
+        <div class="cta-strip-title">Spin up a Coordinator, join your nodes, and run your first job in 60 seconds.</div>
       </div>
       <div class="cta-strip-buttons">
-        <a href="#get-started" class="btn btn-primary btn-lg cta-strip-btn-accent">
+        <a href="/signup" class="btn btn-primary btn-lg cta-strip-btn-accent">
           <span class="btn-text-wrapper"><span class="btn-text">Start building</span><span class="btn-text-clone">Start building</span></span>
         </a>
-        <a href="#demo" class="btn btn-secondary btn-lg cta-strip-btn-outline">
-          <span class="btn-text-wrapper"><span class="btn-text">Talk to sales</span><span class="btn-text-clone">Talk to sales</span></span>
+        <a href="/login" class="btn btn-secondary btn-lg cta-strip-btn-outline">
+          <span class="btn-text-wrapper"><span class="btn-text">Open Dashboard</span><span class="btn-text-clone">Open Dashboard</span></span>
         </a>
       </div>
     </div>
