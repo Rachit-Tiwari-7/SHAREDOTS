@@ -38,31 +38,38 @@ const CLI_GLOBAL_COMMANDS: Record<PkgManager, string> = {
 const CLI_COMMANDS = [
   { cmd: "sharedots up", desc: "Interactive onboarding wizard (create room or join mesh)" },
   { cmd: "sharedots room create", desc: "Create an isolated compute room and generate invite code" },
-  { cmd: "sharedots join <CODE>", desc: "Join a cluster room using an sd_join_ token or URL" },
-  { cmd: "sharedots worker start --cpu-limit 50", desc: "Start background worker daemon with CPU cap" },
-  { cmd: "sharedots worker status | logs | stop", desc: "Inspect worker metrics, tail logs, or stop daemon" },
-  { cmd: "sharedots tui", desc: "Launch the interactive Ink v5 Terminal Dashboard" },
-  { cmd: "sharedots run script.py --partitions 4", desc: "Partition and execute a Python script across workers" },
-  { cmd: "sharedots bench", desc: "Run distributed matrix compute benchmarks" },
+  { cmd: "sharedots join <CODE|URL>", desc: "Join a cluster room using an sd_join_ token or coordinator URL" },
+  { cmd: "sharedots worker start --cpu-limit 50 --memory-limit 4096", desc: "Start background worker daemon with CPU & RAM guardrails" },
+  { cmd: "sharedots worker join <ROOM> --token <SECRET>", desc: "Connect local daemon explicitly to an existing room" },
+  { cmd: "sharedots worker status | logs | stop | leave", desc: "Inspect status/PID, tail ~/.sharedots/worker.log, stop, or leave room" },
+  { cmd: "sharedots tui", desc: "Launch the interactive Ink Terminal Dashboard (F1-F5 / 1-5)" },
+  { cmd: "sharedots dashboard", desc: "Open the Web Dashboard control bridge with room/token pre-filled" },
+  { cmd: "sharedots run script.py --partitions 4", desc: "Partition and execute a Python script across connected workers" },
+  { cmd: "sharedots job run | job submit <spec>", desc: "Run interactive job presets or submit a declarative JSON job spec" },
+  { cmd: "sharedots bench", desc: "Run distributed matrix compute & speedup benchmarks" },
 ];
 
 const TUI_SHORTCUTS = [
-  { key: "1 - 5", action: "Switch Onboarding, Cluster, Tuner, Job Studio & Logs" },
-  { key: "Tab", action: "Cycle forward / backward (Shift+Tab) across views" },
-  { key: "r", action: "Trigger instant peer & metric refresh" },
-  { key: "w", action: "Open Web Dashboard bridge in default browser" },
+  { key: "1 - 5", action: "Switch Onboarding, Daemon, Fleet, Job Studio & Logs" },
+  { key: "F1-F5 / Alt+1-5", action: "Switch tabs safely even while typing inside an input field" },
+  { key: "Tab / Shift+Tab", action: "Cycle forward or backward across views and form fields" },
+  { key: "r", action: "Trigger instant peer & telemetry refresh" },
+  { key: "w", action: "Open Web Dashboard bridge in browser with active room & secret" },
+  { key: "/ & Space", action: "In Logs tab: focus regex search (/) or pause/resume stream (Space)" },
   { key: "?", action: "Toggle TUI keyboard help overlay" },
-  { key: "q", action: "Detach daemon cleanly or stop worker & exit" },
+  { key: "q / Ctrl+C", action: "Open Exit Dialog ([d] Detach background worker or [s] Stop & exit)" },
 ];
 
 const JUMP_SECTIONS = [
+  { id: "help-architecture", label: "How It Works" },
   { id: "help-requirements", label: "Requirements" },
   { id: "help-use-cli", label: "Use the CLI" },
   { id: "help-one-click", label: "1-Click Onboarding" },
   { id: "help-step-by-step", label: "Step-by-Step Setup" },
   { id: "help-sdks", label: "SDKs" },
-  { id: "help-local-dev", label: "Local TUI Testing" },
+  { id: "help-local-dev", label: "Local Monorepo" },
   { id: "help-reference", label: "CLI & TUI Reference" },
+  { id: "help-troubleshooting", label: "Alerts & FAQ" },
 ];
 
 const CLI_WORDS = new Set([
@@ -371,6 +378,71 @@ pnpm --filter @sharedots/tui dev`;
 
         {/* Seamless Documentation Sections */}
         <div className="min-w-0 space-y-9">
+        {/* How Sharedots Mesh Works */}
+        <section id="help-architecture" className="scroll-mt-4 space-y-4">
+          <div>
+            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+              How Sharedots Mesh Works
+            </h2>
+            <p className="text-xs text-[#64748B] mt-1">
+              Sharedots splits heavy workloads into verifiable shards and steals work across laptops, desktops, and servers inside isolated HMAC-signed compute rooms.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#101828]">1. Coordinator Control Plane</span>
+                <span className="font-mono text-[10px] font-bold text-[#153026] bg-[#B9F046]/30 px-2 py-0.5 rounded">
+                  Port 4000
+                </span>
+              </div>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                Maintains room registries, schedules tasks with dynamic work-stealing &amp; micro-chunking, verifies{" "}
+                <code className="font-mono text-[#101828]">HMAC-SHA256</code> room signatures, and tracks worker heartbeats with an automatic failover watchdog.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#101828]">2. Worker Daemon &amp; Sandbox</span>
+                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded">
+                  sharedots-daemon
+                </span>
+              </div>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                Runs your node&apos;s compute agent over WebSocket, verifies CPU/RAM guardrails (<code className="font-mono text-[#101828]">--cpu-limit</code>, <code className="font-mono text-[#101828]">--memory-limit</code>), and executes shards safely in Wasmtime WASI, isolated Python, or containers.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#101828]">3. Web Dashboard &amp; Live Logs</span>
+                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded">
+                  Port 3000
+                </span>
+              </div>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                Displays live CPU/RAM metrics, host OS processes/services, DAG topology, benchmarks, and unified <code className="font-mono text-[#101828]">&gt;_ Logs</code> streamed from both Coordinator and your local TUI/daemon log files.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#101828]">4. Auth, 2FA &amp; Saved Rooms</span>
+                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded">
+                  Port 8000
+                </span>
+              </div>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                Secures your Sharedots operator account with JWT sessions, TOTP Multi-Factor Authentication, backup recovery codes, and cross-browser saved room bookmarks.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <hr className="border-[#F1F5F9]" />
+
         {/* Requirements */}
         <section id="help-requirements" className="scroll-mt-4 space-y-3">
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Requirements</h2>
@@ -724,7 +796,7 @@ const result = await job.result();`}
                 Local Monorepo &amp; TUI Testing
               </h2>
               <p className="text-xs text-[#64748B] mt-0.5">
-                Developing directly from <code className="font-mono text-[#101828]">d:\SHAREDOTS</code>? Run the local Coordinator and Ink TUI source instead of the hosted server:
+                Developing directly from your local Sharedots monorepo checkout? Start the local Coordinator and Ink TUI from source:
               </p>
             </div>
             <span className="rounded bg-[#B9F046] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#0A0B0D]">
@@ -804,6 +876,53 @@ const result = await job.result();`}
                   <span className="text-[#475467]">{s.action}</span>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <hr className="border-[#F1F5F9]" />
+
+        {/* Alerts vs Logs & Troubleshooting FAQ */}
+        <section id="help-troubleshooting" className="scroll-mt-4 space-y-4 pb-4">
+          <div>
+            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+              Notifications vs Live Logs &amp; Troubleshooting
+            </h2>
+            <p className="text-xs text-[#64748B] mt-1">
+              Quick answers for monitoring alerts, daemon loops, and room authentication.
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#F1F5F9] rounded-xl border border-[#E2E8F0] bg-[#FAFAFC]">
+            <div className="p-4 space-y-1">
+              <h3 className="text-xs font-extrabold text-[#101828]">
+                Notifications vs &gt;_ Logs — What goes where?
+              </h3>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                <strong>Notifications</strong> only surface high-signal alerts: Coordinator outages, worker disconnects, high host RAM/CPU guardrails (&ge;92%), job completions/failures, and account/room changes. Raw daemon startup traces, WebSocket heartbeats, and console streams belong exclusively in the{" "}
+                <code className="font-mono text-[#101828]">&gt;_ Logs</code> tab so your alert inbox stays quiet and actionable.
+              </p>
+            </div>
+
+            <div className="p-4 space-y-1">
+              <h3 className="text-xs font-extrabold text-[#101828]">
+                Why does a worker show &ldquo;Connection failed; backing off&rdquo; repeatedly?
+              </h3>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                By design, <code className="font-mono text-[#101828]">sharedots-daemon</code> retries WebSocket handshakes with exponential backoff until the Coordinator accepts the room &amp; token (or until stopped). If you switched rooms and left an older detached daemon running in the background, stop stale workers with{" "}
+                <code className="font-mono text-[#101828]">sharedots worker stop</code> (or check <code className="font-mono text-[#101828]">sharedots worker status</code>).
+              </p>
+            </div>
+
+            <div className="p-4 space-y-1">
+              <h3 className="text-xs font-extrabold text-[#101828]">
+                Seeing HMAC-SHA256 signature errors when submitting jobs?
+              </h3>
+              <p className="text-xs text-[#475467] leading-relaxed">
+                Every job dispatch signs requests with your room&apos;s secret token. Launch the dashboard directly from the TUI by pressing{" "}
+                <kbd className="rounded border border-[#D0D5DD] bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#101828]">w</kbd>{" "}
+                (which attaches <code className="font-mono text-[#101828]">?room=...&amp;token=...</code> automatically), or paste your Room Authentication Secret inside <strong>Settings</strong>.
+              </p>
             </div>
           </div>
         </section>

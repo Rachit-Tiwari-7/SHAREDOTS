@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatDuration } from "@/lib/format";
+import { pushAppNotification } from "@/lib/notificationsStore";
 import type { BenchmarkReport } from "@/lib/types";
 import {
   BarChart3,
@@ -93,6 +94,14 @@ export function BenchmarksPanel({ benchmarks }: Props) {
       JSON.stringify(benchmarks, null, 2),
       "application/json",
     );
+    pushAppNotification({
+      kind: "success",
+      category: "benchmark",
+      title: "Exported benchmark report (JSON)",
+      detail: `Downloaded ${benchmarks.length} benchmark run(s) as JSON.`,
+      actionLabel: "Benchmarks",
+      actionTarget: { type: "tab", tab: "benchmarks" },
+    });
   };
 
   const handleExportCsv = () => {
@@ -121,6 +130,14 @@ export function BenchmarksPanel({ benchmarks }: Props) {
       [headers.join(","), ...rows].join("\n"),
       "text/csv",
     );
+    pushAppNotification({
+      kind: "success",
+      category: "benchmark",
+      title: "Exported benchmark report (CSV)",
+      detail: `Downloaded ${benchmarks.length} benchmark run(s) as spreadsheet CSV.`,
+      actionLabel: "Benchmarks",
+      actionTarget: { type: "tab", tab: "benchmarks" },
+    });
   };
 
   return (

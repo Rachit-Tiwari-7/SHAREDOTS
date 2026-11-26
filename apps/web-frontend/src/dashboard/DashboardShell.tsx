@@ -1,8 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { LiveToastOverlay } from "@/features/notifications/LiveToastOverlay";
 import { useCoordinatorTelemetry } from "@/hooks/useCoordinatorTelemetry";
+import { useLiveNotifications } from "@/hooks/useLiveNotifications";
+import { type NotificationNavTarget, pushAppNotification } from "@/lib/notificationsStore";
 import { OverviewPanel } from "@/features/overview";
 import { DashboardSidebar, type SidebarNav } from "./DashboardSidebar";
 import { DashboardBrowserBar, DashboardTopNav, type TopSubTab } from "./DashboardTopBar";
@@ -100,6 +103,43 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
     setCoordinatorUrl,
   } = useCoordinatorTelemetry();
 
+  useLiveNotifications({
+    online,
+    overview,
+    rooms,
+    workers,
+    jobs,
+    benchmarks,
+    coordinatorUrl: cliCoordinator,
+    cliRoomId,
+  });
+
+  const handleNotificationNavigate = useCallback((target: NotificationNavTarget) => {
+    if (target.type === "sidebar") {
+      setSidebarNav(target.nav);
+    } else {
+      setTopTab(target.tab);
+      if (target.tab === "benchmarks") setSidebarNav("reports");
+      else if (target.tab === "jobs") setSidebarNav("backups");
+      else setSidebarNav("servers");
+    }
+  }, []);
+
+  const handleChangeCoordinator = useCallback(
+    (url: string | null) => {
+      setCoordinatorUrl(url);
+      pushAppNotification({
+        kind: "info",
+        category: "settings",
+        title: "Coordinator endpoint updated",
+        detail: `Dashboard switched telemetry endpoint to ${url || "https://sharedots.onrender.com (default)"}.`,
+        actionLabel: "Overview",
+        actionTarget: { type: "tab", tab: "overview" },
+      });
+    },
+    [setCoordinatorUrl],
+  );
+
   if (viewMode === "galaxy") {
     return (
       <MeshTopologyGalaxy
@@ -168,20 +208,16 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
               sidebarNav === "account" ||
               sidebarNav === "sessions" ||
               sidebarNav === "settings" ||
-              sidebarNav === "finances"
+              sidebarNav === "finances" ||
+              sidebarNav === "notifications"
                 ? "flex-1 bg-white"
                 : "flex-1 p-6"
             }
           >
             {sidebarNav === "notifications" ? (
               <NotificationsPanel
-                jobs={jobs}
-                workers={workers}
                 online={online}
-                onNavigateTab={(tab) => {
-                  setSidebarNav("servers");
-                  setTopTab(tab);
-                }}
+                onNavigateTarget={handleNotificationNavigate}
               />
             ) : sidebarNav === "finances" ? (
               <ResourceQuotaPanel
@@ -200,7 +236,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                 cliRoomId={cliRoomId}
                 cliToken={cliToken}
                 cliCoordinator={cliCoordinator}
-                onChangeCoordinator={setCoordinatorUrl}
+                onChangeCoordinator={handleChangeCoordinator}
                 onOpenAccount={() => setSidebarNav("account")}
                 onEnterGalaxy={() => setViewMode("galaxy")}
               />
@@ -266,6 +302,8 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
           initialCoordinator={cliCoordinator || undefined}
         />
       )}
+
+      <LiveToastOverlay onNavigateTarget={handleNotificationNavigate} />
     </div>
   );
 }
