@@ -293,7 +293,10 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
                   {!fitsRelatively && (
                     <Box marginTop={0} justifyContent="space-between">
                       <Text color="cyanBright" wrap="truncate-end">
-                        🌐 Web Dashboard & QR: {chalk.underline(`https://sharedots.vercel.app/dashboard?room=${roomId}`)}
+                        🌐 Web Dashboard & QR:{" "}
+                        {chalk.underline(
+                          `https://sharedots.vercel.app/dashboard?room=${encodeURIComponent(roomId)}${roomToken ? `&token=${encodeURIComponent(roomToken)}` : ""}`,
+                        )}
                       </Text>
                       <Text color="gray">[Press w to open]</Text>
                     </Box>

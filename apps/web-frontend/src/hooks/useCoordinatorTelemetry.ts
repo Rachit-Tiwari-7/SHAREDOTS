@@ -50,8 +50,20 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
       const r = sp.get("room") || sp.get("roomId");
       const t = sp.get("token") || sp.get("secret");
       const c = sp.get("coordinator");
-      if (r) setCliRoomId(r);
-      if (t) setCliToken(t);
+      if (r) {
+        setCliRoomId(r);
+        window.sessionStorage.setItem("sharedots_room_id", r);
+      } else {
+        const savedRoom = window.sessionStorage.getItem("sharedots_room_id");
+        if (savedRoom) setCliRoomId(savedRoom);
+      }
+      if (t) {
+        setCliToken(t);
+        window.sessionStorage.setItem("sharedots_room_token", t);
+      } else {
+        const savedToken = window.sessionStorage.getItem("sharedots_room_token");
+        if (savedToken) setCliToken(savedToken);
+      }
       if (c) {
         setCliCoordinator(c);
       } else {

@@ -422,7 +422,13 @@ export function JobStudioPanel({
 
       if (!res.ok) {
         const errData = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(errData.error || errData.message || `HTTP ${res.status}`);
+        const rawErr = errData.error || errData.message || `HTTP ${res.status}`;
+        if (rawErr.includes("HMAC-SHA256")) {
+          throw new Error(
+            `${rawErr} — paste the room's secret token into the Secret field above (or open the dashboard with [w] Web from the CLI).`,
+          );
+        }
+        throw new Error(rawErr);
       }
 
       const submitted = (await res.json()) as { jobId: string };
