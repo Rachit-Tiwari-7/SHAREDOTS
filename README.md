@@ -30,6 +30,20 @@
 
 <br/>
 
+## 👀 Preview
+
+<p align="center">
+  <img src="./docs/assets/preview-landing.jpg" alt="Sharedots Control Plane Landing Preview" width="100%" />
+</p>
+
+<details>
+<summary>🖥️ View Ink TUI & Multi-Stream Log Streamer Preview</summary>
+<br/>
+<p align="center">
+  <img src="./docs/assets/preview-tui.jpg" alt="Sharedots Ink TUI Multi-Stream Logs Preview" width="92%" />
+</p>
+</details>
+
 ---
 
 ## 📋 Table of Contents
@@ -47,22 +61,6 @@
 | 📖 | [Documentation](#-documentation) | 🏛️ | [Governance](#%EF%B8%8F-governance--policies) |
 
 </div>
-
----
-
-## 👀 Preview
-
-<p align="center">
-  <img src="./docs/assets/preview-landing.jpg" alt="Sharedots Control Plane Landing Preview" width="100%" />
-</p>
-
-<details>
-<summary>🖥️ View Ink TUI & Multi-Stream Log Streamer Preview</summary>
-<br/>
-<p align="center">
-  <img src="./docs/assets/preview-tui.jpg" alt="Sharedots Ink TUI Multi-Stream Logs Preview" width="92%" />
-</p>
-</details>
 
 ---
 
