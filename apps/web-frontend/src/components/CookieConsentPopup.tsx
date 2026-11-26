@@ -45,7 +45,7 @@ const CATEGORIES: CategoryConfig[] = [
   },
   {
     key: 'analytics',
-    title: 'Product Insights, Telemetry & Feature Measurement',
+    title: 'Product Insights & Telemetry',
     description:
       'Measures aggregate product usage and feature reliability to improve Sharedots SDKs, TUI, and Remote-Dots builds.',
   },
@@ -83,6 +83,7 @@ function persistConsent(state: CookieConsentState): void {
 export function CookieConsentPopup() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [showPreferences, setShowPreferences] = useState(false);
   const [functional, setFunctional] = useState(false);
   const [performance, setPerformance] = useState(true);
   const [analytics, setAnalytics] = useState(false);
@@ -97,7 +98,10 @@ export function CookieConsentPopup() {
       setPerformance(saved.performance);
       setAnalytics(saved.analytics);
     } else {
-      timer = window.setTimeout(() => setOpen(true), 400);
+      timer = window.setTimeout(() => {
+        setShowPreferences(false);
+        setOpen(true);
+      }, 450);
     }
 
     const handleOpen = () => {
@@ -107,6 +111,7 @@ export function CookieConsentPopup() {
         setPerformance(latest.performance);
         setAnalytics(latest.analytics);
       }
+      setShowPreferences(true);
       setOpen(true);
     };
 
@@ -136,6 +141,7 @@ export function CookieConsentPopup() {
     setPerformance(next.performance);
     setAnalytics(next.analytics);
     persistConsent(payload);
+    setShowPreferences(false);
     setOpen(false);
   };
 
@@ -157,12 +163,15 @@ export function CookieConsentPopup() {
       aria-label="Privacy and cookie preferences"
       style={{
         position: 'fixed',
-        left: 20,
+        right: 20,
         bottom: 20,
         zIndex: 90,
-        width: 'min(372px, calc(100vw - 24px))',
+        width: showPreferences
+          ? 'min(368px, calc(100vw - 24px))'
+          : 'min(332px, calc(100vw - 24px))',
         maxHeight: 'calc(100vh - 32px)',
         pointerEvents: 'auto',
+        transition: 'width 180ms ease',
       }}
     >
       {/* Signature midnight-navy rounded corner accent */}
@@ -170,11 +179,11 @@ export function CookieConsentPopup() {
         aria-hidden="true"
         style={{
           position: 'absolute',
-          top: -12,
-          left: -12,
-          width: 170,
-          height: 170,
-          borderRadius: 28,
+          top: -9,
+          right: -9,
+          width: 120,
+          height: 120,
+          borderRadius: 22,
           backgroundColor: '#111338',
           zIndex: 0,
         }}
@@ -185,229 +194,112 @@ export function CookieConsentPopup() {
           position: 'relative',
           zIndex: 1,
           backgroundColor: '#ffffff',
-          borderRadius: 18,
+          borderRadius: 16,
           border: '1px solid #e6e8f0',
-          boxShadow: '0 20px 50px rgba(10, 12, 36, 0.16), 0 4px 12px rgba(10, 12, 36, 0.06)',
-          padding: '24px 22px 20px',
+          boxShadow: '0 18px 44px rgba(10, 12, 36, 0.16), 0 4px 12px rgba(10, 12, 36, 0.06)',
+          padding: showPreferences ? '20px 20px 18px' : '16px 18px 15px',
           maxHeight: 'calc(100vh - 32px)',
           overflowY: 'auto',
           fontFamily: 'var(--font-dm-sans), -apple-system, BlinkMacSystemFont, sans-serif',
           color: '#111338',
         }}
       >
-        <h2
-          style={{
-            margin: '0 0 8px',
-            fontSize: 17,
-            fontWeight: 700,
-            lineHeight: 1.3,
-            color: '#111338',
-            letterSpacing: '-0.015em',
-          }}
-        >
-          About Your Privacy
-        </h2>
-
-        <p
-          style={{
-            margin: '0 0 14px',
-            fontSize: 12,
-            lineHeight: 1.55,
-            color: '#464a66',
-          }}
-        >
-          We process your data to operate the Sharedots control plane, remember workspace preferences,
-          and measure performance and reliability. You may exercise your right to consent or reject
-          optional categories below at any time.
-        </p>
-
-        <button
-          type="button"
-          onClick={() =>
-            commitChoices({ functional: true, performance: true, analytics: true })
-          }
-          style={{
-            backgroundColor: '#111338',
-            color: '#ffffff',
-            border: 'none',
-            borderRadius: 9999,
-            padding: '9px 18px',
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-            lineHeight: 1,
-          }}
-        >
-          Allow all
-        </button>
-
-        <h3
-          style={{
-            margin: '18px 0 10px',
-            fontSize: 13.5,
-            fontWeight: 700,
-            color: '#111338',
-            letterSpacing: '-0.01em',
-          }}
-        >
-          Manage Consent Preferences
-        </h3>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {CATEGORIES.map((cat) => {
-            const isExpanded = expandedKey === cat.key;
-            const enabled = getToggleValue(cat.key);
-            const isLastHighlighted = cat.key === 'analytics';
-
-            return (
-              <div
-                key={cat.key}
-                style={{
-                  backgroundColor: isLastHighlighted ? '#ffffff' : '#f8f9fc',
-                  border: isLastHighlighted
-                    ? '1px solid #d5d9e8'
-                    : '1px solid #eef0f6',
-                  borderRadius: 9,
-                  padding: '9px 12px',
-                  transition: 'border-color 150ms ease',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedKey((cur) => (cur === cat.key ? null : cat.key))
-                    }
-                    aria-expanded={isExpanded}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 9,
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      margin: 0,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      color: '#111338',
-                      fontSize: 12.5,
-                      fontWeight: 500,
-                      lineHeight: 1.35,
-                      flex: 1,
-                    }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        display: 'inline-block',
-                        width: 12,
-                        fontSize: 15,
-                        fontWeight: 500,
-                        lineHeight: 1,
-                        color: '#2f3454',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {isExpanded ? '−' : '+'}
-                    </span>
-                    <span>{cat.title}</span>
-                  </button>
-
-                  {cat.alwaysActive ? (
-                    <span
-                      style={{
-                        fontSize: 11.5,
-                        fontWeight: 500,
-                        color: '#737794',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                      }}
-                    >
-                      Always Active
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={enabled}
-                      aria-label={`Toggle ${cat.title}`}
-                      onClick={() => toggleCategory(cat.key)}
-                      style={{
-                        position: 'relative',
-                        width: 38,
-                        height: 20,
-                        borderRadius: 9999,
-                        border: enabled
-                          ? '1.5px solid #111338'
-                          : '1.5px solid #cfd4e4',
-                        backgroundColor: enabled ? '#111338' : '#e3e6f0',
-                        cursor: 'pointer',
-                        padding: 0,
-                        flexShrink: 0,
-                        transition: 'background-color 160ms ease, border-color 160ms ease',
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: 1.5,
-                          left: enabled ? 19 : 2,
-                          width: 14,
-                          height: 14,
-                          borderRadius: '50%',
-                          backgroundColor: enabled ? '#ffffff' : '#111338',
-                          transition: 'left 160ms ease, background-color 160ms ease',
-                        }}
-                      />
-                    </button>
-                  )}
-                </div>
-
-                {isExpanded && (
-                  <p
-                    style={{
-                      margin: '8px 0 2px 21px',
-                      fontSize: 11.5,
-                      lineHeight: 1.45,
-                      color: '#5a5e7a',
-                    }}
-                  >
-                    {cat.description}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'space-between',
             gap: 8,
-            marginTop: 16,
+            marginBottom: 6,
+          }}
+        >
+          <h2
+            style={{
+              margin: 0,
+              fontSize: 15,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              color: '#111338',
+              letterSpacing: '-0.015em',
+            }}
+          >
+            About Your Privacy
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowPreferences((prev) => !prev)}
+            aria-expanded={showPreferences}
+            aria-label={showPreferences ? 'Collapse preferences' : 'Expand preferences'}
+            style={{
+              background: '#f4f5fa',
+              color: '#111338',
+              border: '1px solid #e2e5f0',
+              borderRadius: 9999,
+              padding: '4px 10px',
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: 'pointer',
+              lineHeight: 1.2,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {showPreferences ? 'Hide −' : 'Customize +'}
+          </button>
+        </div>
+
+        <p
+          style={{
+            margin: '0 0 12px',
+            fontSize: 11.5,
+            lineHeight: 1.5,
+            color: '#464a66',
+          }}
+        >
+          We use essential cookies for account security and optional cookies for workspace preferences
+          and performance telemetry.
+        </p>
+
+        {/* Compact Action Buttons */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
             flexWrap: 'wrap',
           }}
         >
           <button
             type="button"
             onClick={() =>
-              commitChoices({ functional: false, performance: false, analytics: false })
+              commitChoices({ functional: true, performance: true, analytics: true })
             }
             style={{
               backgroundColor: '#111338',
               color: '#ffffff',
               border: 'none',
               borderRadius: 9999,
-              padding: '9px 16px',
-              fontSize: 12,
+              padding: '8px 14px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              cursor: 'pointer',
+              lineHeight: 1,
+            }}
+          >
+            Allow all
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              commitChoices({ functional: false, performance: false, analytics: false })
+            }
+            style={{
+              backgroundColor: '#f4f5fa',
+              color: '#111338',
+              border: '1px solid #d5d9e8',
+              borderRadius: 9999,
+              padding: '8px 14px',
+              fontSize: 11.5,
               fontWeight: 600,
               cursor: 'pointer',
               lineHeight: 1,
@@ -415,27 +307,180 @@ export function CookieConsentPopup() {
           >
             Reject all
           </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              commitChoices({ functional, performance, analytics })
-            }
-            style={{
-              backgroundColor: '#111338',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 9999,
-              padding: '9px 16px',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              lineHeight: 1,
-            }}
-          >
-            Submit My Choices
-          </button>
         </div>
+
+        {/* Collapsible Preferences Drawer */}
+        {showPreferences && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #eceef6' }}>
+            <h3
+              style={{
+                margin: '0 0 8px',
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: '#111338',
+                letterSpacing: '-0.01em',
+              }}
+            >
+              Manage Consent Preferences
+            </h3>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              {CATEGORIES.map((cat) => {
+                const isExpanded = expandedKey === cat.key;
+                const enabled = getToggleValue(cat.key);
+                const isLastHighlighted = cat.key === 'analytics';
+
+                return (
+                  <div
+                    key={cat.key}
+                    style={{
+                      backgroundColor: isLastHighlighted ? '#ffffff' : '#f8f9fc',
+                      border: isLastHighlighted
+                        ? '1px solid #d5d9e8'
+                        : '1px solid #eef0f6',
+                      borderRadius: 8,
+                      padding: '8px 10px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedKey((cur) => (cur === cat.key ? null : cat.key))
+                        }
+                        aria-expanded={isExpanded}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          margin: 0,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          color: '#111338',
+                          fontSize: 12,
+                          fontWeight: 500,
+                          lineHeight: 1.35,
+                          flex: 1,
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            display: 'inline-block',
+                            width: 11,
+                            fontSize: 14,
+                            fontWeight: 500,
+                            lineHeight: 1,
+                            color: '#2f3454',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {isExpanded ? '−' : '+'}
+                        </span>
+                        <span>{cat.title}</span>
+                      </button>
+
+                      {cat.alwaysActive ? (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 500,
+                            color: '#737794',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                          }}
+                        >
+                          Always Active
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={enabled}
+                          aria-label={`Toggle ${cat.title}`}
+                          onClick={() => toggleCategory(cat.key)}
+                          style={{
+                            position: 'relative',
+                            width: 34,
+                            height: 18,
+                            borderRadius: 9999,
+                            border: enabled
+                              ? '1.5px solid #111338'
+                              : '1.5px solid #cfd4e4',
+                            backgroundColor: enabled ? '#111338' : '#e3e6f0',
+                            cursor: 'pointer',
+                            padding: 0,
+                            flexShrink: 0,
+                            transition: 'background-color 160ms ease, border-color 160ms ease',
+                          }}
+                        >
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: 1.5,
+                              left: enabled ? 17 : 2,
+                              width: 12,
+                              height: 12,
+                              borderRadius: '50%',
+                              backgroundColor: enabled ? '#ffffff' : '#111338',
+                              transition: 'left 160ms ease, background-color 160ms ease',
+                            }}
+                          />
+                        </button>
+                      )}
+                    </div>
+
+                    {isExpanded && (
+                      <p
+                        style={{
+                          margin: '7px 0 2px 19px',
+                          fontSize: 11,
+                          lineHeight: 1.45,
+                          color: '#5a5e7a',
+                        }}
+                      >
+                        {cat.description}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                onClick={() =>
+                  commitChoices({ functional, performance, analytics })
+                }
+                style={{
+                  width: '100%',
+                  backgroundColor: '#111338',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 9999,
+                  padding: '9px 16px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  lineHeight: 1,
+                }}
+              >
+                Submit My Choices
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

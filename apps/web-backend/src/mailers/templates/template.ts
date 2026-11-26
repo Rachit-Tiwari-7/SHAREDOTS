@@ -87,6 +87,7 @@ const renderSharedotsEmail = ({
       .sd-outer { padding: 14px 8px !important; }
       .sd-card { padding: 22px 18px !important; border-radius: 10px !important; }
       .sd-h1 { font-size: 19px !important; }
+      .sd-col { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; padding-bottom: 10px !important; box-sizing: border-box !important; }
     }
   </style>
 </head>
@@ -94,7 +95,7 @@ const renderSharedotsEmail = ({
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f5;">
     <tr>
       <td align="center" class="sd-outer" style="padding:32px 16px;">
-        <table role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;width:100%;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:12px;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:12px;">
           <tr>
             <td class="sd-card" style="padding:32px 34px 28px;text-align:left;">
               <!-- Header -->
@@ -293,35 +294,35 @@ export interface AccountCreatedParams {
   verified?: boolean;
 }
 
-const inlineCode = (text: string): string =>
-  `<code style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#09090b;background-color:#f4f4f5;border:1px solid #e4e4e7;padding:1px 5px;border-radius:4px;">${escapeHtml(text)}</code>`;
-
-const renderStructuredTable = (
-  rows: Array<{ title: string; badge?: string; descriptionHtml: string; actionLabel?: string; actionUrl?: string }>
+const renderTileGrid = (
+  items: Array<{ badge: string; accent: string; title: string; body: string }>
 ): string => {
-  const rowHtml = rows
-    .map((row, idx) => {
-      const borderBottom = idx < rows.length - 1 ? "border-bottom:1px solid #f0f0f2;" : "";
-      const badgeHtml = row.badge
-        ? `<span style="display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background-color:#f4f4f5;border:1px solid #e4e4e7;font-size:11px;font-weight:500;color:#52525b;vertical-align:middle;">${escapeHtml(row.badge)}</span>`
-        : "";
-      const actionHtml =
-        row.actionLabel && row.actionUrl
-          ? `<div style="margin-top:6px;"><a href="${escapeHtml(row.actionUrl)}" style="font-size:12.5px;font-weight:600;color:#09090b;text-decoration:underline;">${escapeHtml(row.actionLabel)} &rarr;</a></div>`
-          : "";
+  const rows: string[] = [];
+  for (let i = 0; i < items.length; i += 2) {
+    const left = items[i];
+    const right = items[i + 1];
+    const renderTile = (item: typeof left, padSide: string) => `
+      <td width="50%" valign="top" class="sd-col" style="${padSide}padding-bottom:10px;">
+        <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:13px 14px;min-height:84px;">
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${item.accent};margin:0 0 4px;">
+            &#9679;&nbsp; ${escapeHtml(item.badge)}
+          </div>
+          <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin:0 0 4px;line-height:1.3;">
+            ${escapeHtml(item.title)}
+          </div>
+          <div style="font-size:12px;line-height:1.5;color:#475569;margin:0;">
+            ${escapeHtml(item.body)}
+          </div>
+        </div>
+      </td>`;
 
-      return `
+    rows.push(`
       <tr>
-        <td style="padding:12px 14px;${borderBottom}">
-          <div style="font-size:13.5px;font-weight:600;color:#09090b;line-height:1.4;">${escapeHtml(row.title)}${badgeHtml}</div>
-          <div style="font-size:12.5px;line-height:1.58;color:#52525b;margin-top:3px;">${row.descriptionHtml}</div>
-          ${actionHtml}
-        </td>
-      </tr>`;
-    })
-    .join("");
-
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e4e4e7;border-radius:9px;background-color:#ffffff;border-collapse:separate;margin:0 0 20px;">${rowHtml}</table>`;
+        ${renderTile(left, "padding-right:5px;")}
+        ${right ? renderTile(right, "padding-left:5px;") : '<td width="50%" class="sd-col"></td>'}
+      </tr>`);
+  }
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px;">${rows.join("")}</table>`;
 };
 
 export const accountCreatedTemplate = ({
@@ -339,129 +340,173 @@ export const accountCreatedTemplate = ({
   const loginUrl = `${cleanAppUrl}/login`;
   const styledEmail = renderStyledEmailLink(email);
   const statusNote = verified
-    ? "active (check the verification email sent separately if you need to confirm your code)"
-    : "created — open the separate verification email to confirm your verification code";
+    ? "active and ready — keep the verification email nearby if you need to re-confirm"
+    : "created — open the separate verification email to confirm your address";
 
   const extraBodyHtml = `
-    <div style="margin:-8px 0 22px;font-size:12.5px;">
-      <a href="${escapeHtml(downloadSectionUrl)}" style="color:#52525b;text-decoration:underline;">Download Remote-Dots Desktop &amp; Android</a>
+    <!-- Visual Preview Image -->
+    <div style="margin:0 0 24px;border-radius:10px;overflow:hidden;border:1px solid #e4e4e7;background-color:#09090b;">
+      <a href="${escapeHtml(dashboardUrl)}" style="display:block;text-decoration:none;">
+        <img src="cid:sharedots-preview" width="532" alt="Sharedots Mesh Control Plane Preview" style="display:block;width:100%;height:auto;border:0;" />
+      </a>
     </div>
 
-    <div style="height:1px;background-color:#f0f0f2;margin:0 0 20px;"></div>
-
-    <p style="margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
-      Platform Architecture — How Sharedots Works
+    <!-- Platform Capabilities Grid -->
+    <p style="margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">
+      What You Can Run On Sharedots
     </p>
-    ${renderStructuredTable([
+    ${renderTileGrid([
       {
-        title: "Coordinator & Job Scheduler",
-        badge: "Port 4000",
-        descriptionHtml:
-          "Orchestrates mesh rooms, SQLite WAL state persistence, work-stealing CPU/RAM/GPU micro-chunk scheduling, chunked SHA-256 artifact storage, and MsgPack WebSocket telemetry.",
+        badge: "Coordinator · :4000",
+        accent: "#6366f1",
+        title: "Work-Stealing Mesh",
+        body: "SQLite WAL job persistence, CPU/RAM/GPU scoring, SHA-256 artifacts, and MsgPack WebSocket relay.",
       },
       {
-        title: "Multi-Runtime Worker Fleet",
-        badge: "Rust · Node · Browser",
-        descriptionHtml: `Runs isolated tasks across laptops, desktops, and cloud nodes using ${inlineCode("sharedots-daemon")} (with Node fallback) supporting Python (${inlineCode("@client.remote")}), WASM/WASI, OCI containers, and WebGPU.`,
+        badge: "Multi-Runtime",
+        accent: "#0ea5e9",
+        title: "Rust, Python, WASM & OCI",
+        body: "Rust daemon (Node fallback) isolates Python @client.remote, WASM/WASI, containers, and WebGPU.",
       },
       {
-        title: "Web Control Plane & Ink TUI",
-        badge: "Port 3000 · CLI",
-        descriptionHtml: `Real-time 3D Galaxy topology, Task Manager hardware graphs (CPU, RAM, GPU, Wi-Fi, Disk), live ${inlineCode(">_ Logs")}, and alerts synced directly with the terminal Ink TUI (${inlineCode("F1")}–${inlineCode("F5")}).`,
+        badge: "Control Plane · :3000",
+        accent: "#10b981",
+        title: "3D Mesh & Live Telemetry",
+        body: "Task Manager GPU, Wi-Fi & disk graphs, live >_ Logs, high-signal alerts, and terminal Ink TUI.",
       },
       {
-        title: "End-to-End Security Model",
-        badge: "Verified",
-        descriptionHtml:
-          "Ed25519 &amp; HMAC-SHA256 room tokens, scrubbed worker environments, SHA-256 input/output checks, and account TOTP 2FA with 8 recovery codes.",
+        badge: "Security & Identity",
+        accent: "#f59e0b",
+        title: "HMAC, Ed25519 & TOTP 2FA",
+        body: "Signed room tokens, scrubbed worker environments, SHA-256 verification, and backup recovery codes.",
       },
     ])}
 
-    <p style="margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
-      Remote-Dots — Desktop &amp; Mobile Apps
+    <!-- Remote-Dots Desktop & Mobile Section -->
+    <p style="margin:4px 0 10px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">
+      Remote-Dots — 60fps P2P Desktop &amp; Mobile
     </p>
-    ${renderStructuredTable([
-      {
-        title: "Remote-Dots Desktop",
-        badge: "Windows 10/11 (.exe)",
-        descriptionHtml: `Hardware-accelerated host &amp; viewer (${inlineCode("NVENC")} / ${inlineCode("AMF")} / ${inlineCode("QSV")}) with unattended ${inlineCode("Remote-Dots Service")} background mode for lock-screen and UAC access.`,
-        actionLabel: "Download Windows (.zip)",
-        actionUrl: winDownloadUrl,
-      },
-      {
-        title: "Remote-Dots Mobile",
-        badge: "Android 8.0+ (.apk)",
-        descriptionHtml:
-          "Connect from anywhere with 60fps MediaCodec streaming, Trackpad &amp; Touch gesture modes (cursor drag, pinch zoom, two-finger right click), plus MPIN &amp; biometric app lock.",
-        actionLabel: "Download Android (.apk)",
-        actionUrl: androidDownloadUrl,
-      },
-    ])}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;">
+      <tr>
+        <td width="50%" valign="top" class="sd-col" style="padding-right:5px;">
+          <div style="background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:#eff6ff;color:#1d4ed8;font-size:10.5px;font-weight:700;margin-bottom:8px;">
+              Windows 10/11 · .exe
+            </span>
+            <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">Remote-Dots Desktop</div>
+            <div style="font-size:12px;line-height:1.5;color:#475569;margin-bottom:10px;">
+              NVENC / AMF / QSV hardware streaming with unattended background service for lock-screen &amp; UAC access.
+            </div>
+            <a href="${escapeHtml(winDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:#0f172a;text-decoration:underline;">
+              Download Windows (.zip) &rarr;
+            </a>
+          </div>
+        </td>
+        <td width="50%" valign="top" class="sd-col" style="padding-left:5px;">
+          <div style="background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;">
+            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:#ecfdf5;color:#047857;font-size:10.5px;font-weight:700;margin-bottom:8px;">
+              Android 8.0+ · .apk
+            </span>
+            <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">Remote-Dots Mobile</div>
+            <div style="font-size:12px;line-height:1.5;color:#475569;margin-bottom:10px;">
+              60fps MediaCodec decoding, virtual Trackpad &amp; Touch gestures (pinch zoom, tap click), and MPIN/biometric lock.
+            </div>
+            <a href="${escapeHtml(androidDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:#0f172a;text-decoration:underline;">
+              Download Android (.apk) &rarr;
+            </a>
+          </div>
+        </td>
+      </tr>
+    </table>
 
-    <p style="margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
-      Quickstart — 4 Steps to Your First Mesh Run
+    <!-- Quickstart Colorful Terminal & Python Code Block -->
+    <p style="margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">
+      Quickstart — CLI, Ink TUI &amp; Python SDK
     </p>
-    ${renderStructuredTable([
-      {
-        title: "1. Verify email & secure your account",
-        descriptionHtml:
-          "Confirm your verification code from the separate email, then enable TOTP 2FA and save your recovery codes in Dashboard Account Settings.",
-      },
-      {
-        title: "2. Spin up or join a mesh room",
-        descriptionHtml: `Create a room from the Web Dashboard, launch the Ink TUI (${inlineCode("pnpm --filter @sharedots/tui dev")} and press ${inlineCode("w")} for web), or run ${inlineCode("sharedots room create --name my-mesh")}.`,
-      },
-      {
-        title: "3. Attach compute workers or Remote-Dots hosts",
-        descriptionHtml: `Connect nodes via ${inlineCode("sharedots worker join <ROOM_ID>")} and ${inlineCode("sharedots worker start --cpu-limit 75")}, or pair your Windows PC and Android client with your Device ID &amp; PIN.`,
-      },
-      {
-        title: "4. Submit distributed workloads & monitor live",
-        descriptionHtml: `Dispatch Python tasks with ${inlineCode("@client.remote")} or CLI (${inlineCode("sharedots run examples/hello-compute/main.py --partitions 4")}) and inspect live logs and hardware telemetry.`,
-      },
-    ])}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0f172a;border:1px solid #1e293b;border-radius:10px;overflow:hidden;margin:0 0 20px;">
+      <tr>
+        <td style="background-color:#1e293b;padding:8px 14px;border-bottom:1px solid #334155;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <tr>
+              <td align="left" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#cbd5e1;font-weight:600;">
+                <span style="color:#f87171;">&#9679;</span>&nbsp;<span style="color:#fbbf24;">&#9679;</span>&nbsp;<span style="color:#4ade80;">&#9679;</span>&nbsp;&nbsp;mesh-quickstart.sh
+              </td>
+              <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:#94a3b8;">
+                CLI · TUI · @client.remote
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 16px;">
+          <div style="overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.7;color:#e2e8f0;white-space:pre;">
+<span style="color:#64748b;"># 1. Start the interactive TUI (press 'w' to launch Web Dashboard)</span>
+<span style="color:#38bdf8;">pnpm</span> <span style="color:#fbbf24;">--filter</span> <span style="color:#4ade80;">@sharedots/tui</span> <span style="color:#c084fc;">dev</span>
+
+<span style="color:#64748b;"># 2. Or create a room, join workers &amp; run distributed jobs via CLI</span>
+<span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">room create</span> <span style="color:#fbbf24;">--name</span> <span style="color:#4ade80;">my-mesh</span>
+<span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">worker join</span> <span style="color:#4ade80;">&lt;ROOM_ID&gt;</span> <span style="color:#fbbf24;">--token</span> <span style="color:#4ade80;">&lt;SECRET&gt;</span>
+<span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">worker start</span> <span style="color:#fbbf24;">--cpu-limit</span> <span style="color:#f472b6;">75</span> <span style="color:#fbbf24;">--memory-limit</span> <span style="color:#f472b6;">4096</span>
+<span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">run</span> <span style="color:#4ade80;">examples/hello-compute/main.py</span> <span style="color:#fbbf24;">--partitions</span> <span style="color:#f472b6;">4</span>
+
+<span style="color:#64748b;"># 3. Run distributed Python functions with @client.remote</span>
+<span style="color:#fbbf24;">@client.remote</span>
+<span style="color:#c084fc;">def</span> <span style="color:#38bdf8;">compute_chunk</span>(block):
+    <span style="color:#c084fc;">return</span> block.<span style="color:#38bdf8;">mean</span>()</div>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Clean 3-line Getting Started Summary -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #f0f0f2;padding-top:14px;">
+      <tr>
+        <td style="font-size:12.5px;line-height:1.65;color:#475569;">
+          <strong style="color:#0f172a;">Next steps:</strong> Verify your email from the confirmation message sent alongside this email, enable TOTP 2FA in Account Settings, and visit <a href="${escapeHtml(downloadSectionUrl)}" style="color:#4f46e5;font-weight:600;text-decoration:none;">Remote-Dots Downloads</a> to pair Windows &amp; Android devices.
+        </td>
+      </tr>
+    </table>
   `;
 
   return {
-    subject: "Getting Started with Sharedots — Platform & Remote-Dots Guide",
+    subject: "Getting Started with Sharedots — Mesh, CLI & Remote-Dots Guide",
     text: [
       `Welcome to Sharedots, ${cleanName}!`,
       "",
-      `Your account (${email}) is ${statusNote}. Check the verification email sent separately for your confirmation link and code.`,
+      `Your account (${email}) is ${statusNote}. Check the separate verification email for your confirmation link and code.`,
       "",
-      "=== PLATFORM ARCHITECTURE ===",
-      "- Coordinator & Job Scheduler (:4000): Mesh rooms, SQLite WAL persistence, work-stealing micro-chunk scheduler, chunked SHA-256 artifacts, MsgPack WebSocket relay.",
-      "- Multi-Runtime Worker Fleet: Rust sharedots-daemon (Node fallback) running Python (@client.remote), WASM/WASI, OCI containers, and WebGPU under CPU/RAM guards.",
-      "- Web Control Plane (:3000) & Ink TUI: 3D Galaxy mesh, live Task Manager graphs (CPU, RAM, GPU, Wi-Fi, Disk), live logs, and alerts synced with the TUI.",
-      "- Security: Ed25519 + HMAC-SHA256 room tokens, SHA-256 verified artifacts, and TOTP 2FA recovery codes.",
+      "=== WHAT YOU CAN RUN ON SHAREDOTS ===",
+      "- Coordinator (:4000): Work-stealing scheduler, SQLite WAL persistence, SHA-256 artifacts, MsgPack WebSocket relay.",
+      "- Multi-Runtime Workers: Rust sharedots-daemon (Node fallback) running Python @client.remote, WASM/WASI, OCI & WebGPU.",
+      "- Control Plane (:3000) & Ink TUI: 3D Galaxy mesh, Task Manager GPU/Wi-Fi/Disk graphs, live logs, and alerts.",
+      "- Security: Ed25519 + HMAC-SHA256 room tokens, SHA-256 verification, and TOTP 2FA recovery codes.",
       "",
       "=== REMOTE-DOTS DESKTOP & MOBILE APPS ===",
-      `- Windows Desktop (x64 .exe): NVENC/AMF/QSV hardware streaming + unattended Remote-Dots Service -> ${winDownloadUrl}`,
-      `- Android Client (.apk): 60fps MediaCodec decoding, Trackpad/Touch gestures, MPIN + biometric lock -> ${androidDownloadUrl}`,
+      `- Windows Desktop (x64 .exe): NVENC/AMF/QSV + unattended Remote-Dots Service -> ${winDownloadUrl}`,
+      `- Android Mobile (.apk): 60fps MediaCodec, Trackpad/Touch gestures, MPIN + biometric lock -> ${androidDownloadUrl}`,
       "",
-      "=== QUICKSTART (4 STEPS) ===",
-      "1. Verify email & enable 2FA in Dashboard Settings.",
-      "2. Create/join a room in Dashboard, Ink TUI (pnpm --filter @sharedots/tui dev, press 'w'), or CLI (sharedots room create --name my-mesh).",
-      "3. Attach workers (sharedots worker join <ROOM_ID> && sharedots worker start --cpu-limit 75) or pair Remote-Dots hosts.",
-      "4. Submit workloads via Python @client.remote or CLI (sharedots run examples/hello-compute/main.py --partitions 4).",
+      "=== QUICKSTART COMMANDS ===",
+      "  pnpm --filter @sharedots/tui dev   (press 'w' for Web Dashboard)",
+      "  sharedots room create --name my-mesh",
+      "  sharedots worker join <ROOM_ID> --token <SECRET>",
+      "  sharedots worker start --cpu-limit 75 --memory-limit 4096",
+      "  sharedots run examples/hello-compute/main.py --partitions 4",
       "",
-      `Dashboard: ${dashboardUrl}`,
+      `Open Dashboard: ${dashboardUrl}`,
       `Download Remote-Dots: ${downloadSectionUrl}`,
       `Sign in: ${loginUrl}`,
-      "",
-      "If you did not create this account, ignore this message or reset your password.",
     ].join("\n"),
     html: renderSharedotsEmail({
       title: "Getting Started with Sharedots",
       sectionTag: "Getting Started",
       heading: `Welcome to Sharedots, ${cleanName}.`,
-      introHtml: `<p style="margin:0;">Your account for ${styledEmail} is ${statusNote}. Below is an overview of the Sharedots distributed compute architecture, Remote-Dots desktop &amp; mobile clients, and your 4-step quickstart.</p>`,
+      introHtml: `<p style="margin:0;">Your account for ${styledEmail} is ${statusNote}. Pool idle CPU, RAM, and GPU across machines, stream 60fps P2P Remote-Dots desktops, and monitor everything live from your control plane.</p>`,
       ctaLabel: "Open Dashboard",
       ctaUrl: dashboardUrl,
-      secondaryLabel: "Sign in",
-      secondaryUrl: loginUrl,
+      secondaryLabel: "Download Remote-Dots",
+      secondaryUrl: downloadSectionUrl,
       extraBodyHtml,
-      footerHtml: `<p style="margin:0 0 4px;">Account email: ${styledEmail}. Need help? Review quickstart docs inside your workspace or sign in to manage rooms and 2FA.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
+      footerHtml: `<p style="margin:0 0 4px;">Account email: ${styledEmail} &middot; <a href="${escapeHtml(loginUrl)}" style="color:#0f172a;text-decoration:underline;">Sign in</a></p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
     }),
   };
 };
