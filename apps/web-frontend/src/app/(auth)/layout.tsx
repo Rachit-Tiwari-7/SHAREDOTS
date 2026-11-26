@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CircuitLogoSvg } from "@/components/logo";
+
+export const metadata: Metadata = {
+  title: "Account Access",
+  description: "Sign in or create your Sharedots distributed compute mesh account.",
+};
 
 export default function AuthLayout({
   children,
