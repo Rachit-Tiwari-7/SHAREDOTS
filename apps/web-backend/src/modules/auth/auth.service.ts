@@ -71,7 +71,7 @@ export class AuthService {
     const verificationUrl = `${config.APP_ORIGIN}/confirm-account?code=${verification.code}`;
     await sendEmail({
       to: newUser.email,
-      ...verifyEmailTemplate(verificationUrl),
+      ...verifyEmailTemplate(verificationUrl, verification.code),
     });
 
     return {

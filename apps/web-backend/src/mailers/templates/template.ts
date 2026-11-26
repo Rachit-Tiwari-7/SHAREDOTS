@@ -17,11 +17,15 @@ const emailStyles = (brandColor: string) => `
 
 export const verifyEmailTemplate = (
   url: string,
+  code?: string,
   brandColor: string = "#0A0A0B"
-) => ({
-  subject: "Confirm your Sharedots account",
-  text: `Welcome to Sharedots — the distributed peer-to-peer compute mesh and shared workspace infrastructure. Confirm your email address by clicking the following link: ${url}`,
-  html: `
+) => {
+  const resolvedCode =
+    code || (url.includes("code=") ? url.split("code=").pop()?.split("&")[0] : "");
+  return {
+    subject: "Confirm your Sharedots account",
+    text: `Welcome to Sharedots — the distributed peer-to-peer compute mesh and shared workspace infrastructure. Confirm your email address by opening ${url}${resolvedCode ? ` or entering verification code: ${resolvedCode}` : ""}`,
+    html: `
     <html><head><style>${emailStyles(brandColor)}</style></head><body>
       <div class="container">
         <div class="header">
@@ -32,6 +36,7 @@ export const verifyEmailTemplate = (
           <h1>Confirm Your Email Address</h1>
           <p><span class="accent">Welcome to Sharedots.</span> Connect idle machines, share compute, and orchestrate distributed tasks across your mesh.</p>
           <a href="${url}" class="button">Confirm account</a>
+          ${resolvedCode ? `<p class="note">Or paste this verification code on the confirmation screen:</p><p style="font-family:monospace;font-size:15px;font-weight:700;letter-spacing:0.06em;color:#0a0a0b;background:#f4f5f7;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;display:inline-block;margin:0 0 18px;">${resolvedCode}</p>` : ""}
           <p class="note">If you did not create this account, you can safely ignore this email.</p>
         </div>
         <div class="divider"></div>
@@ -42,7 +47,8 @@ export const verifyEmailTemplate = (
       </div>
     </body></html>
   `,
-});
+  };
+};
 
 export const passwordResetTemplate = (
   url: string,
