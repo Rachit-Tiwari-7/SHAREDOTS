@@ -23,7 +23,7 @@ export const CircuitLogoSvg = ({ size = "32px", className }: CircuitLogoSvgProps
         flexShrink: 0,
       }}
       className={className}
-      aria-label="Animated Circuit Logo"
+      aria-label="Sharedots Circuit Logo"
     >
       <style>{`
         .track {
@@ -120,10 +120,10 @@ interface LogoProps {
 
 const Logo = ({ url = "/", size = "32px", fontSize = "text-xl", showText = true }: LogoProps) => {
   return (
-    <Link href={url} className="inline-flex items-center gap-2.5 text-foreground hover:opacity-90 transition-opacity">
+    <Link href={url} className="inline-flex items-center gap-2.5 leading-none text-foreground hover:opacity-90 transition-opacity">
       <CircuitLogoSvg size={size} />
       {showText && (
-        <span className={`font-bold ${fontSize} tracking-tight text-foreground font-sans`}>
+        <span className={`font-bold ${fontSize} leading-none tracking-tight text-foreground font-sans translate-y-[1px]`}>
           Sharedots
         </span>
       )}

@@ -22,11 +22,11 @@ export default function Footer() {
         {/* Top Section */}
         <div className={styles.topSection}>
           <h2 className={styles.mainHeading}>
-            Ready to deploy autonomous
+            Ready to pool compute across
             <br />
-            browser agents?
+            your entire mesh?
           </h2>
-          <a href="#get-started" className={styles.contactBtn}>
+          <a href="/signup" className={styles.contactBtn}>
             Get Started
           </a>
         </div>
@@ -37,7 +37,7 @@ export default function Footer() {
           <div className={styles.newsletterCol}>
             <h3 className={styles.newsletterTitle}>Newsletter</h3>
             <p className={styles.newsletterText}>
-              Get the latest updates on browser automation, visual agent models, and SDK releases.
+              Get updates on Sharedots SDK releases, distributed ML engines, and Remote-Dots builds.
             </p>
             <form className={styles.newsletterForm} onSubmit={handleSubscribe}>
               <input
@@ -63,22 +63,22 @@ export default function Footer() {
               <ul className={styles.navLinkList}>
                 <li>
                   <a href="#features" className={styles.navLink}>
-                    Live Engine
+                    Compute Mesh
                   </a>
                 </li>
                 <li>
-                  <a href="#how-it-works" className={styles.navLink}>
-                    Visual Grounding
+                  <a href="#hiwSection" className={styles.navLink}>
+                    How It Works
                   </a>
                 </li>
                 <li>
-                  <a href="#comparison" className={styles.navLink}>
-                    Benchmarks
+                  <a href="#platform" className={styles.navLink}>
+                    Control Plane
                   </a>
                 </li>
                 <li>
                   <a href="#download" className={styles.navLink}>
-                    Desktop &amp; Mobile (.exe / .apk)
+                    Remote-Dots (.exe / .apk)
                   </a>
                 </li>
               </ul>
@@ -89,18 +89,18 @@ export default function Footer() {
               <span className={styles.navGroupTitle}>Developers</span>
               <ul className={styles.navLinkList}>
                 <li>
-                  <a href="#how-it-works" className={styles.navLink}>
+                  <a href="#hiwSection" className={styles.navLink}>
                     Quickstart
                   </a>
                 </li>
                 <li>
-                  <a href="#features" className={styles.navLink}>
-                    Python SDK
+                  <a href="#platform" className={styles.navLink}>
+                    Python @remote SDK
                   </a>
                 </li>
                 <li>
-                  <a href="#features" className={styles.navLink}>
-                    TypeScript SDK
+                  <a href="#platform" className={styles.navLink}>
+                    TypeScript SDK &amp; CLI
                   </a>
                 </li>
               </ul>
@@ -108,21 +108,21 @@ export default function Footer() {
 
             {/* Company Column */}
             <div className={styles.navGroup}>
-              <span className={styles.navGroupTitle}>Company</span>
+              <span className={styles.navGroupTitle}>Project</span>
               <ul className={styles.navLinkList}>
                 <li>
                   <a href="#features" className={styles.navLink}>
-                    About SLAB
+                    About Sharedots
                   </a>
                 </li>
                 <li>
-                  <a href="#security" className={styles.navLink}>
-                    Security
+                  <a href="/login" className={styles.navLink}>
+                    Log in
                   </a>
                 </li>
                 <li>
-                  <a href="#contact" className={styles.navLink}>
-                    Contact
+                  <a href="/signup" className={styles.navLink}>
+                    Sign up
                   </a>
                 </li>
               </ul>
@@ -130,7 +130,7 @@ export default function Footer() {
               {/* Social Icons */}
               <div className={styles.socialRow}>
                 <a
-                  href="mailto:contact@slab.dev"
+                  href="mailto:contact@sharedots.dev"
                   className={styles.socialBtn}
                   aria-label="Email contact"
                 >
@@ -148,11 +148,11 @@ export default function Footer() {
                   </svg>
                 </a>
                 <a
-                  href="https://github.com"
+                  href="https://github.com/Rachit-Tiwari-7/SHAREDOTS"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.socialBtn}
-                  aria-label="GitHub profile"
+                  aria-label="GitHub repository"
                 >
                   <svg
                     className={styles.socialIcon}
@@ -169,7 +169,7 @@ export default function Footer() {
 
         {/* Bottom Section: Copyright */}
         <div className={styles.bottomSection}>
-          <p className={styles.copyrightText}>© 2026 SLAB Inc. All rights reserved.</p>
+          <p className={styles.copyrightText}>© 2026 Sharedots. Licensed under Apache-2.0.</p>
         </div>
       </div>
     </footer>

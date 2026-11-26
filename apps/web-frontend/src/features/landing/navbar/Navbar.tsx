@@ -21,9 +21,9 @@ export default function Navbar() {
         <div className="navbar-inner">
           <Link href="/" className="navbar-logo" aria-label="Sharedots">
             <span className="navbar-logo-wordmark">
-              <span className="inline-flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-2.5 leading-none">
                 <CircuitLogoSvg size="30px" />
-                <span className="font-bold text-lg tracking-wider text-white">
+                <span className="font-bold text-lg leading-none tracking-wider text-white translate-y-[1px]">
                   Sharedots
                 </span>
               </span>
@@ -67,12 +67,12 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <a href="#demo" className="btn btn-secondary btn-sm navbar-cta-demo">
+                <Link href="/login" className="btn btn-secondary btn-sm navbar-cta-demo">
                   <span className="btn-text-wrapper">
-                    <span className="btn-text">Request a demo</span>
-                    <span className="btn-text-clone">Request a demo</span>
+                    <span className="btn-text">Log in</span>
+                    <span className="btn-text-clone">Log in</span>
                   </span>
-                </a>
+                </Link>
                 <Link href="/signup" className="btn btn-primary btn-sm navbar-cta-signup">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Sign up</span>
@@ -141,12 +141,12 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <a href="#demo" className="btn btn-secondary btn-sm" data-mobile-nav-close="">
+                <Link href="/login" className="btn btn-secondary btn-sm" data-mobile-nav-close="">
                   <span className="btn-text-wrapper">
-                    <span className="btn-text">Request a demo</span>
-                    <span className="btn-text-clone">Request a demo</span>
+                    <span className="btn-text">Log in</span>
+                    <span className="btn-text-clone">Log in</span>
                   </span>
-                </a>
+                </Link>
                 <Link href="/signup" className="btn btn-primary btn-sm" data-mobile-nav-close="">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Sign up</span>

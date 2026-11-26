@@ -6,75 +6,75 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
     label: 'Product',
     sections: [
       {
-        title: 'CORE APIS',
+        title: 'CORE INFRASTRUCTURE',
         items: [
           {
-            title: 'Live Browser Execution',
-            desc: 'Sub-100ms multi-tab actuation & headless session control',
-            href: '#features',
+            title: 'Coordinator Control Plane',
+            desc: 'Resource scheduling, room management & SQLite persistence',
+            href: '#how-it-works',
             icon: '/icons/Weather/IconLightning.svg'
           },
           {
-            title: 'Visual DOM Perception',
-            desc: 'Unified accessibility tree & coordinate grounding',
-            href: '#how-it-works',
+            title: 'Rust Worker Daemon',
+            desc: 'Hardware discovery, resource guards & LRU artifact caching',
+            href: '#features',
             icon: '/icons/Interface General/IconMagnifyingGlass.svg'
           },
           {
-            title: 'Self-Learning Engine',
-            desc: 'Self-healing trajectory caching across live websites',
-            href: '#features',
+            title: 'Remote-Dots P2P',
+            desc: '60fps hardware-accelerated Windows & Android remote desktop',
+            href: '#download',
             icon: '/icons/AI & Magic/IconBrain1.svg'
           }
         ]
       },
       {
-        title: 'AGENT MODELS',
+        title: 'EXECUTION ENGINES',
         items: [
           {
-            title: 'SLAB Core-1',
-            desc: 'High-speed reasoning engine for multi-step browser tasks',
+            title: 'Python / NumPy Engine',
+            desc: 'cloudpickle closures & .npy row-block matrix aggregation',
             href: '#features',
             icon: '/icons/AI & Magic/IconSparkle.svg'
           },
           {
-            title: 'SLAB Vision-3',
-            desc: 'Pixel-perfect visual grounding on dynamic SPAs & checkouts',
+            title: 'Wasmtime & OCI',
+            desc: 'Fuel-metered WASI sandboxes & isolated container workloads',
             href: '#features',
             icon: '/icons/AI & Magic/IconSparkle.svg'
           }
         ]
       },
       {
-        title: 'COMPARE',
+        title: 'INTERFACES',
         items: [
           {
-            title: 'SLAB vs Playwright',
-            desc: 'Autonomous reasoning vs brittle hardcoded scripts',
-            href: '#comparison',
+            title: 'Ink v5 Terminal UI',
+            desc: 'QR onboarding, live worker gauges & Job Studio in your shell',
+            href: '#platform',
             icon: '/icons/Statistics & Charts/IconChart1.svg'
           },
           {
-            title: 'SLAB vs Legacy RPA',
-            desc: 'Self-healing selectors vs fragile manual maintenance',
-            href: '#comparison',
+            title: 'Web Control Dashboard',
+            desc: 'Live mesh topology, job logs & node metrics',
+            href: '#platform',
             icon: '/icons/Statistics & Charts/IconChart1.svg'
           }
         ]
       }
     ],
     spotlight: {
-      tag: 'NEW',
-      title: 'SLAB Studio',
-      desc: 'Live browser session debugger and visual agent trajectory inspector.',
-      href: '#features',
-      cta: 'Explore Studio →',
+      tag: 'REMOTE ACCESS',
+      title: 'Remote-Dots Desktop & APK',
+      desc: '60fps P2P remote desktop built on RustDesk with MPIN + biometric lock.',
+      href: '#download',
+      cta: 'Download Now →',
       variant: 'product'
     },
     footerNotice: {
       tag: 'BENCHMARK',
-      text: 'Autonomous Web Agents Benchmark 2026 — See 99.4% task completion across live e-commerce and booking flows',
-      href: '#comparison'
+      text: '2048×2048 float32 Matrix Multiplication — Verified np.allclose across distributed worker partitions',
+      href: '#features'
     }
   },
   solutions: {
@@ -82,41 +82,41 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
     label: 'Solutions',
     sections: [
       {
-        title: 'BY USE CASE',
+        title: 'BY WORKLOAD',
         items: [
           {
-            title: 'Autonomous Web Research',
-            desc: 'Deep multi-tab crawl, price comparison & market intelligence',
+            title: 'Distributed NumPy & Math',
+            desc: 'Row-block partitioned matrix math & Monte Carlo simulations',
             href: '#features',
             icon: '/icons/Interface General/IconMagnifyingGlass.svg'
           },
           {
-            title: 'E-Commerce & Booking',
-            desc: 'Automate flight reservations, hotel checkouts & cart flows',
+            title: 'Sharded Python Batches',
+            desc: 'Parallel @client.remote & .map() execution across your LAN',
             href: '#features',
             icon: '/icons/Shopping & Payment/IconShoppingBag1.svg'
           },
           {
-            title: 'Synthetic QA & Testing',
-            desc: 'Autonomous end-to-end regression validation 24/7',
+            title: 'Sandboxed WASM Compute',
+            desc: 'Deterministic fuel-metered WebAssembly workloads on untrusted hosts',
             href: '#features',
             icon: '/icons/Security/IconShieldCheck.svg'
           },
           {
-            title: 'RPA 2.0 & Data Pipelines',
-            desc: 'Convert any live website into a real-time JSON API',
-            href: '#features',
+            title: 'Remote Workstation Control',
+            desc: 'Low-latency P2P desktop streaming from Windows & Android',
+            href: '#download',
             icon: '/icons/Code/IconApiConnection.svg'
           }
         ]
       }
     ],
     spotlight: {
-      tag: 'CASE STUDY',
-      title: 'How Leading Teams Scale with SLAB',
-      desc: 'Discover why high-growth AI startups choose SLAB for resilient web execution.',
-      href: '#testimonials',
-      cta: 'Read case study →',
+      tag: 'MESH TOPOLOGY',
+      title: 'Pool Idle Compute Across Every Device',
+      desc: 'Combine laptops, desktops, and cloud servers into one fault-tolerant mesh.',
+      href: '#how-it-works',
+      cta: 'See how it works →',
       variant: 'solutions'
     }
   },
@@ -129,20 +129,20 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
         items: [
           {
             title: 'Quickstart Guide',
-            desc: 'Launch your first browser agent in under 5 minutes',
+            desc: 'Start a Coordinator, join a worker, and run a job in 60 seconds',
             href: '#how-it-works',
             icon: '/icons/Code/IconCode.svg'
           },
           {
             title: 'SDK Reference',
-            desc: 'Official packages for Python, TypeScript & REST API',
-            href: '#how-it-works',
+            desc: 'Official Python @remote SDK, TypeScript SDK & @sharedots/cli',
+            href: '#platform',
             icon: '/icons/Code/IconSandbox.svg'
           },
           {
-            title: 'Live Playground',
-            desc: 'Test autonomous agent prompts live in your browser',
-            href: '#hero',
+            title: 'Protocol & Schemas',
+            desc: 'Zod schemas, binary MessagePack frames & HMAC-SHA256 signing',
+            href: '#features',
             icon: '/icons/Interface General/IconMagnifyingGlass.svg'
           }
         ]
@@ -151,9 +151,9 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
     spotlight: {
       tag: 'DEVELOPER HUB',
       title: 'Python & TypeScript SDKs',
-      desc: 'Control Chromium browsers with natural language goals and self-learning trajectory cache.',
-      href: '#how-it-works',
-      cta: 'Get API Key →',
+      desc: 'Submit partitioned compute jobs and stream progress with zero boilerplate.',
+      href: '#platform',
+      cta: 'Get started →',
       variant: 'developers'
     }
   },
@@ -162,58 +162,58 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
     label: 'Resources',
     sections: [
       {
-        title: 'LEARNING',
+        title: 'ECOSYSTEM',
         items: [
           {
-            title: 'Engineering Blog',
-            desc: 'Latest breakthroughs in browser agents & visual grounding',
-            href: '#features',
+            title: 'Architecture Guide',
+            desc: 'Control plane, chunked artifact plane & worker lifecycle',
+            href: '#how-it-works',
             icon: '/icons/Communication/IconNewspaper.svg'
           },
           {
-            title: 'Architecture Guide',
-            desc: 'Designing self-learning feedback loops for live web tasks',
-            href: '#how-it-works',
+            title: 'Remote-Dots Downloads',
+            desc: 'Windows (.exe) host & Android (.apk) mobile controller',
+            href: '#download',
             icon: '/icons/Communication/IconBook.svg'
           }
         ]
       }
     ],
     spotlight: {
-      tag: 'REPORT 2026',
-      title: 'State of Browser Agents 2026',
-      desc: 'Comparative benchmark across 50,000 real-world web workflow executions.',
-      href: '#comparison',
-      cta: 'Download report →',
+      tag: 'OPEN SOURCE',
+      title: 'Sharedots Monorepo',
+      desc: 'Built with Rust, TypeScript, Python, Wasmtime, SQLite & Next.js under Apache-2.0.',
+      href: 'https://github.com/Rachit-Tiwari-7/SHAREDOTS',
+      cta: 'View on GitHub →',
       variant: 'resources'
     }
   },
   company: {
     id: 'company',
-    label: 'Company',
+    label: 'Project',
     sections: [
       {
         title: 'ABOUT',
         items: [
           {
-            title: 'About SLAB',
-            desc: 'Our mission to build the universal browser execution infrastructure',
+            title: 'About Sharedots',
+            desc: 'Universal distributed compute network & P2P remote mesh',
             href: '#features',
             icon: '/icons/AI & Magic/IconBrain1.svg'
           },
           {
-            title: 'Careers',
-            desc: "We're hiring systems engineers and AI researchers",
-            href: '#contact',
+            title: 'Sign Up / Log In',
+            desc: 'Access the Sharedots Web Control Plane & Live Dashboard',
+            href: '/login',
             icon: '/icons/Building/IconBuildings.svg'
           }
         ]
       }
     ],
     spotlight: {
-      tag: 'OUR VISION',
-      title: 'The AI Browser Infrastructure for Web Agents',
-      desc: 'Transforming how software interacts with the live web across every domain.',
+      tag: 'OUR MISSION',
+      title: 'Universal Distributed Compute Network',
+      desc: 'Unlock idle CPU, RAM, and GPU across every machine you own.',
       href: '#features',
       cta: 'Learn more →',
       variant: 'company'

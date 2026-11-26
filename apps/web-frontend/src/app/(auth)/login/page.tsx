@@ -75,7 +75,7 @@ export default function Login() {
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Welcome back
+          Log in to Sharedots
         </h1>
         <p className="text-sm text-gray-500 mt-1">
           Don&apos;t have an account?{" "}

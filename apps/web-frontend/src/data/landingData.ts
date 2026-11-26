@@ -3,9 +3,9 @@ import { StatItem, BentoCardData, HIWPhaseData, TestimonialData, CodeSnippet } f
 export const STATS_TABS: StatItem[] = [
   {
     id: 'speed',
-    label: 'Actuation Latency',
-    value: '< 120ms',
-    sub: 'sub-second browser reasoning & click execution',
+    label: 'Control Plane',
+    value: '≤ 256 KB',
+    sub: 'binary MessagePack WebSocket dispatch & 5s heartbeats',
     color: '#947afc',
     rgb: { r: 140, g: 40, b: 255 },
     dotSpeed: 1.0,
@@ -13,9 +13,9 @@ export const STATS_TABS: StatItem[] = [
   },
   {
     id: 'accuracy',
-    label: 'Trajectory Success',
-    value: '99.4%',
-    sub: 'self-healing execution across complex web workflows',
+    label: 'Matrix Accuracy',
+    value: '100%',
+    sub: 'np.allclose verified .npy row-block aggregation',
     color: '#FF630F',
     rgb: { r: 255, g: 120, b: 20 },
     dotSpeed: 2.5,
@@ -23,9 +23,9 @@ export const STATS_TABS: StatItem[] = [
   },
   {
     id: 'scale',
-    label: 'Enterprise Scale',
-    value: '48.2M+',
-    sub: 'autonomous browser sessions executed',
+    label: 'Remote Desktop',
+    value: '60 fps',
+    sub: 'hardware-accelerated P2P Remote-Dots streaming',
     color: '#008CFF',
     rgb: { r: 20, g: 140, b: 255 },
     dotSpeed: 2.0,
@@ -36,92 +36,92 @@ export const STATS_TABS: StatItem[] = [
 export const BENTO_CARDS: BentoCardData[] = [
   {
     id: 'languages',
-    title: 'Built for dynamic SPAs, not static HTML',
-    subtitle: 'Full shadow DOM, iframe & canvas execution',
+    title: 'Multi-runtime execution out of the box',
+    subtitle: 'Python/NumPy, Wasmtime WASI & OCI containers',
     icon: '/icons/AI & Magic/IconSparkle.svg',
     size: 'sm',
-    stat: '100%',
-    statLabel: 'DOM fidelity',
-    description: 'Handles complex React/Vue hydration, dynamic canvas components, and client-side routing without missing interactive elements.'
+    stat: '3 Runtimes',
+    statLabel: 'active engines',
+    description: 'Execute cloudpickle Python closures, fuel-metered WASI WebAssembly modules, or OCI containers across heterogeneous hosts.'
   },
   {
     id: 'accuracy',
-    title: 'Reliability that compounds',
-    subtitle: '99.4% task completion across live apps',
+    title: 'Fault tolerance that recovers automatically',
+    subtitle: '15s heartbeat watchdog & SIGKILL re-queuing',
     icon: '/icons/Statistics & Charts/IconLineChart1.svg',
     size: 'lg',
-    stat: '99.4%',
-    statLabel: 'success rate',
-    description: 'Proprietary vision-language grounding models fine-tuned on real-world checkouts, multi-step portals, and anti-bot challenges.'
+    stat: 'Auto-Retry',
+    statLabel: 'on node drop',
+    description: 'Atomic CPU/RAM reservations, SQLite persistence, and automatic sibling task recovery keep distributed batches running cleanly.'
   },
   {
     id: 'intelligence',
-    title: 'Self-learning trajectory engine',
-    subtitle: 'Self-healing selectors & memory caching',
+    title: 'Chunked artifact plane & SHA-256 cache',
+    subtitle: 'Range resume & worker-side LRU disk cache',
     icon: '/icons/AI & Magic/IconBrain1.svg',
     size: 'sm',
-    stat: 'Zero',
-    statLabel: 'maintenance',
-    description: 'When UI layouts change or A/B tests shift buttons, SLAB automatically discovers alternative pathways and repairs the trajectory.'
+    stat: 'SHA-256',
+    statLabel: 'deduplicated',
+    description: 'Large arrays stream via chunked HTTP with Range resume so WebSockets stay lean and identical artifacts are cached locally.'
   },
   {
     id: 'security',
-    title: 'Enterprise browser infrastructure',
-    subtitle: 'SOC 2 compliant sandboxes & stealth proxies',
+    title: 'Zero-trust rooms & strict host guards',
+    subtitle: 'HMAC-SHA256 signing, RLIMIT_AS & scrubbed envs',
     icon: '/icons/Security/IconShield.svg',
     size: 'sm',
-    stat: 'SOC 2 & GDPR',
-    statLabel: 'certified',
-    description: 'Isolated ephemeral Chromium instances with residential IP rotation, captcha bypass, and zero credential retention.'
+    stat: 'HMAC-SHA256',
+    statLabel: 'verified',
+    description: 'Enforce --cpu-limit and --memory-limit on every Rust daemon with signed manifests and isolated subprocess execution.'
   }
 ];
 
 export const HIW_PHASES: HIWPhaseData[] = [
   {
     stepNumber: 1,
-    title: 'Perceive',
-    description: 'Stream live DOM trees, visual screenshots, and accessibility nodes into unified agent context.',
+    title: 'Connect',
+    description: 'Create an isolated compute room and join laptops, workstations, or servers with one command or QR code.',
     features: [
-      'Sub-50ms viewport capture and accessibility tree serialization',
-      'Pixel-level bounding box grounding with OCR overlay',
-      'Handles complex iframes, shadow DOM, and nested canvas elements',
-      'Stealth fingerprinting and automated captcha detection'
+      'One-command join via sharedots up or sd_join_ invite token',
+      'Automatic sysinfo CPU/RAM, nvidia-smi GPU, & Python/NumPy probing',
+      'HMAC-SHA256 room secrets with scoped worker authentication',
+      'Rust tokio daemon with --cpu-limit and --memory-limit guards'
     ],
     type: 'capture'
   },
   {
     stepNumber: 2,
-    title: 'Reason',
-    description: 'Multi-modal planner translates natural language goals into validated browser action graphs.',
+    title: 'Schedule',
+    description: 'Submit Python @remote functions, WASM binaries, or job specs and let the Coordinator reserve capacity.',
     features: [
-      'High-speed SLAB Core-1 decision loop (< 100ms per step)',
-      'Deterministic validation checks before destructive actions',
-      'Dynamic error recovery when popups or modals appear',
-      'Multi-tab planning for comparative research and checkout flows'
+      'Resource scheduler filters eligible workers and scores capacity',
+      'Automatic row-block partitioning for NumPy matrices & .map() batches',
+      'Official Python @client.remote SDK, TypeScript SDK, CLI, & Ink TUI',
+      'SQLite (better-sqlite3) state store survives Coordinator restarts'
     ],
     type: 'transcribe'
   },
   {
     stepNumber: 3,
-    title: 'Actuate',
-    description: 'Execute native browser interactions with human-like timing and precision.',
+    title: 'Execute',
+    description: 'Dispatch tasks over binary MsgPack WebSockets while workers stream SHA-256 verified artifacts.',
     features: [
-      'Native mouse movements, clicks, typing, and drag-and-drop',
-      'Automated 2FA and OTP handling via secure webhooks',
-      'Parallel multi-session execution across global edge nodes',
-      'Live WebRTC session debugger with interactive takeover'
+      'Binary MessagePack control plane (<= 256 KB frames)',
+      'Chunked HTTP artifact transfer with Range resume & LRU cache',
+      'Isolated Python/NumPy, Wasmtime WASI, and OCI container execution',
+      'Scrubbed subprocess envs, RLIMIT_AS watchdog, & SIGKILL recovery'
     ],
     type: 'enrich'
   },
   {
     stepNumber: 4,
-    title: 'Self-Learn',
-    description: 'Index successful trajectories and deliver structured JSON directly into your data pipelines.',
+    title: 'Aggregate',
+    description: 'Collect verified results in your SDK while observing live topology—and access hosts via Remote-Dots.',
     features: [
-      'Self-healing trajectory cache speeds up repeat runs by 5x',
-      'Structured JSON schema extraction from unstructured web content',
-      'Native webhooks, vector database sync, and REST callbacks',
-      'Enterprise SLA with 99.99% cloud execution uptime'
+      'Automatic .npy row-block merging and SHA-256 verification',
+      'Real-time cluster telemetry in the Next.js Dashboard & Ink TUI',
+      'Hardware-accelerated 60fps P2P Remote-Dots desktop & Android access',
+      'Apache-2.0 open-source compute mesh built with Rust, TS & Python'
     ],
     type: 'integrate'
   }
@@ -130,51 +130,51 @@ export const HIW_PHASES: HIWPhaseData[] = [
 export const TESTIMONIALS: TestimonialData[] = [
   {
     id: 'attention',
-    name: 'Matthias Wickenburg',
-    role: 'Co-founder & CTO at Attention',
-    company: 'Attention',
+    name: 'Distributed Compute Mesh',
+    role: 'Rust Daemon + Node.js Coordinator',
+    company: 'Sharedots Core',
     logo: '/logos/testimonials/Clients/photos/matthias-wickenburg.png',
     photo: '/logos/testimonials/Clients/photos/matthias-wickenburg.png',
-    quote: 'SLAB transformed our automated web intelligence. Its visual grounding and ability to handle unpredictable modal changes without breaking is completely unmatched.',
-    category: 'Web Intelligence',
+    quote: 'Pool idle CPU, RAM, and GPU across heterogeneous machines with binary MsgPack WebSockets and chunked SHA-256 artifact streaming.',
+    category: 'Compute Mesh',
     caseStudyUrl: '#features',
-    caseStudyLabel: 'Read Case Study'
+    caseStudyLabel: 'Explore Architecture'
   },
   {
     id: 'aircall',
-    name: 'Farid Issabhaï',
-    role: 'Staff Engineer at Aircall',
-    company: 'Aircall',
+    name: 'Python @remote SDK',
+    role: 'cloudpickle + NumPy Row Partitioning',
+    company: 'Sharedots Python',
     logo: '/logos/testimonials/Clients/photos/farid-issabhai.png',
     photo: '/logos/testimonials/Clients/photos/farid-issabhai.png',
-    quote: 'We replaced thousands of brittle Puppeteer scripts with SLAB agents. Our maintenance overhead dropped by 90% while reliability hit 99.4%.',
-    category: 'Enterprise Automation',
+    quote: 'Decorate any Python function with @client.remote, shard batches with .map(), and gather verified .npy results with zero boilerplate.',
+    category: 'Python SDK',
     caseStudyUrl: '#features',
-    caseStudyLabel: 'Read Case Study'
+    caseStudyLabel: 'Explore Python SDK'
   },
   {
     id: 'recall',
-    name: 'Amanda Zhu',
-    role: 'Head of Product at Recall.ai',
-    company: 'Recall.ai',
+    name: 'Ink v5 Terminal UI',
+    role: 'Job Studio + Daemon Tuner + QR Join',
+    company: 'Sharedots TUI',
     logo: '/logos/testimonials/Clients/photos/amanda-zhu.png',
     photo: '/logos/testimonials/Clients/photos/amanda-zhu.png',
-    quote: 'SLAB’s sub-100ms browser actuation and self-learning trajectory engine make it the premier execution layer for autonomous web agents.',
-    category: 'Agent Infrastructure',
+    quote: 'Onboard workers via terminal QR codes, tune CPU/RAM limits live, launch preset jobs, and stream cluster logs right from your shell.',
+    category: 'Terminal UI',
     caseStudyUrl: '#features',
-    caseStudyLabel: 'Read Case Study'
+    caseStudyLabel: 'Explore TUI'
   },
   {
     id: 'veed',
-    name: 'Robin Lambert',
-    role: 'Co-founder & CPTO at VEED.IO',
-    company: 'VEED.IO',
+    name: 'Remote-Dots P2P',
+    role: '60fps Windows Host + Android Client',
+    company: 'Remote-Dots',
     logo: '/logos/testimonials/Clients/photos/robin-lambert.png',
     photo: '/logos/testimonials/Clients/photos/robin-lambert.png',
-    quote: 'We are 100% benchmark driven. SLAB was the only agent framework capable of flawlessly completing multi-step creative asset workflows on live SPAs.',
-    category: 'Workflow Automation',
-    caseStudyUrl: '#features',
-    caseStudyLabel: 'Read Case Study'
+    quote: 'Control your Windows workstation from Android with NVENC/AMF/QSV hardware streaming, biometric MPIN lock, and trackpad gestures.',
+    category: 'Remote Desktop',
+    caseStudyUrl: '#download',
+    caseStudyLabel: 'Download Remote-Dots'
   }
 ];
 
@@ -182,82 +182,74 @@ export const CODE_SNIPPETS: CodeSnippet[] = [
   {
     language: 'python',
     label: 'Python',
-    filename: 'agent_runner.py',
-    code: `from slab import BrowserAgent
+    filename: 'remote_matmul.py',
+    code: `import numpy as np
+import sharedots as sd
 
-# Initialize autonomous browser agent
-agent = BrowserAgent(api_key="slab_live_secret_key")
-
-# Execute multi-step web task with self-learning trajectory
-task = agent.run(
-    goal="Find lowest round-trip flight from SFO to TYO next month and extract pricing options.",
-    start_url="https://booking.example.com",
-    self_learning=True,
-    anti_bot=True
+client = sd.Client(
+    coordinator="http://localhost:4000",
+    room_id="room-abc-123",
+    token="secret",
 )
 
-print("Status:", task.status)
-print("Extracted Data:", task.data)
-print("Execution Trajectory:", task.trajectory_steps)`
+@client.remote(cpu=4, memory="2GB")
+def matmul(a, b):
+    return np.dot(a, b)
+
+result = matmul(np.eye(512), np.eye(512)).result(timeout=60)
+print("Result shape:", result.shape)`
   },
   {
     language: 'javascript',
     label: 'TypeScript / Node.js',
-    filename: 'agent.ts',
-    code: `import { SlabBrowser } from "@slab/agent";
+    filename: 'submit_job.ts',
+    code: `import { Sharedots } from "sharedots";
 
-const slab = new SlabBrowser({ apiKey: process.env.SLAB_API_KEY });
-
-const session = await slab.createSession({
-  startUrl: "https://marketplace.example.com",
-  stealth: true,
-  headless: true
+const client = new Sharedots({
+  coordinator: "http://localhost:4000",
+  token: "secret",
 });
 
-const result = await session.execute({
-  goal: "Search for high-performance GPUs, add lowest price in-stock item to cart, and return summary.",
-  schema: { price: "number", model: "string", shipping_days: "number" }
+const room = await client.connect("room-abc-123");
+
+const job = await room.submit({
+  name: "matrix-multiply",
+  runtime: "python",
+  strategy: "row_partition",
+  spec: { matrixSize: 2048, partitions: 4 },
 });
 
-console.log("Agent Output:", result.data);`
+job.on("progress", ({ percent }) => console.log(\`\${percent}%\`));
+const result = await job.result();`
   },
   {
     language: 'curl',
-    label: 'cURL',
-    filename: 'curl.sh',
-    code: `curl --request POST \\
-  --url https://api.slab.dev/v1/agent/run \\
-  --header 'Authorization: Bearer YOUR_SLAB_KEY' \\
-  --header 'Content-Type: application/json' \\
-  --data '{
-    "goal": "Login to billing portal, export latest statement PDF and parse total amount due",
-    "start_url": "https://billing.example.com",
-    "self_learning": true
-  }'`
+    label: 'CLI',
+    filename: 'mesh.sh',
+    code: `# 1. Create a compute room
+sharedots room create --name my-mesh
+
+# 2. Join a worker node with resource limits
+sharedots worker join <ROOM_ID> --token <ROOM_SECRET>
+sharedots worker start --cpu-limit 50 --memory-limit 4096
+
+# 3. Launch the interactive Terminal UI
+sharedots tui`
   },
   {
     language: 'go',
-    label: 'Go',
-    filename: 'main.go',
-    code: `package main
-
-import (
-	"context"
-	"fmt"
-	"github.com/slab-dev/slab-go-sdk"
-)
-
-func main() {
-	client := slab.NewClient("YOUR_SLAB_KEY")
-	res, err := client.RunTask(context.Background(), &slab.TaskOptions{
-		Goal:         "Extract pricing tiers and enterprise feature matrix into structured JSON",
-		StartURL:     "https://example.com/pricing",
-		SelfLearning: true,
-	})
-	if err != nil {
-		panic(err)
-	}
-	fmt.Println("Result Payload:", res.Data)
+    label: 'Job Spec',
+    filename: 'job.json',
+    code: `{
+  "name": "wasm-compute-batch",
+  "runtime": "wasm",
+  "strategy": "parallel",
+  "resources": {
+    "cpuCores": 2,
+    "memoryMb": 512
+  },
+  "partitions": 4,
+  "maxAttempts": 3
 }`
   }
 ];

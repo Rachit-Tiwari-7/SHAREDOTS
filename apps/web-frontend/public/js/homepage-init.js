@@ -6,8 +6,8 @@
   var FLAG_KEY = 'homepage-hero-headline';
   var FLAG_TIMEOUT_MS = 1500;
   var HEADLINES = {
-    control: "Turn the live web into your<br>agent's executable playground",
-    test: "Turn the live web into your<br>agent's executable playground"
+    control: "Pool idle compute across every<br>machine in your mesh",
+    test: "Pool idle compute across every<br>machine in your mesh"
   };
   var headline = document.querySelector('.homepage-v3 .hero-headline') || document.querySelector('.hero-headline');
   var sub = document.querySelector('.homepage-v3 .hero-sub') || document.querySelector('.hero-sub');

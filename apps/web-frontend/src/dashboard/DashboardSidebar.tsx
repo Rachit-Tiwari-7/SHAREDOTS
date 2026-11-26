@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CircuitLogoSvg } from "@/components/logo";
 import {
   Bell,
   CreditCard,
@@ -57,14 +58,15 @@ export function DashboardSidebar({
       <aside className="flex w-[220px] shrink-0 flex-col justify-between border-r border-[#1F2328] bg-[#111315] text-[#9CA3AF]">
         <div>
           <div className="flex h-16 items-center px-6">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded bg-[#B9F046] text-black font-black text-xs">
-                SD
-              </div>
-              <span className="font-mono text-base font-extrabold tracking-tight text-white">
-                s.host<span className="text-[#B9F046]">.</span>
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2.5 leading-none hover:opacity-90 transition-opacity"
+            >
+              <CircuitLogoSvg size="28px" />
+              <span className="font-bold text-base leading-none tracking-tight text-white translate-y-[1px]">
+                Sharedots
               </span>
-            </div>
+            </Link>
           </div>
 
           <nav className="mt-2 space-y-1 px-3">
@@ -217,8 +219,49 @@ export function DashboardSidebar({
 
         <div className="border-t border-[#1F2328] p-3">
           <div className="flex items-center gap-2.5 rounded-lg p-2 hover:bg-[#1C1F23] transition-colors cursor-pointer">
-            <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-[#B9F046] to-[#153026] flex items-center justify-center text-black font-extrabold text-xs">
-              RT
+            <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#B9F046] to-[#153026] border border-white/15 flex items-center justify-center overflow-hidden">
+              <svg
+                viewBox="0 0 32 32"
+                className="h-8 w-8"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6.5 30c1.3-5.2 4.8-7.8 9.5-7.8s8.2 2.6 9.5 7.8"
+                  fill="#181C20"
+                  stroke="#0A0B0D"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M8.6 14.5a7.4 7.4 0 0 1 14.8 0"
+                  stroke="#0A0B0D"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M16 8.2c3.9 0 6.6 2.6 6.6 6.4 0 3.9-2.7 6.6-6.6 6.6s-6.6-2.7-6.6-6.6c0-3.8 2.7-6.4 6.6-6.4Z"
+                  fill="#FAFDF4"
+                  stroke="#0A0B0D"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M10 12.2c.9-2.9 3.8-4.4 6.9-4 1.6.2 3.1 1 4 2.3-1.4-.7-3-.7-4.6-.2-1.3.4-2.1.1-3-.5-.8.8-1.9 1.6-3.3 2.4Z"
+                  fill="#0A0B0D"
+                />
+                <rect x="7.4" y="13.2" width="2.2" height="4" rx="1.1" fill="#0A0B0D" />
+                <rect x="22.4" y="13.2" width="2.2" height="4" rx="1.1" fill="#0A0B0D" />
+                <circle cx="13.6" cy="14.9" r="1.1" fill="#0A0B0D" />
+                <circle cx="18.4" cy="14.9" r="1.1" fill="#0A0B0D" />
+                <path
+                  d="M13.7 17.5c1.2 1.1 3.4 1.1 4.6 0"
+                  stroke="#0A0B0D"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
             </div>
             <div className="flex flex-1 flex-col truncate">
               <span className="text-xs font-bold text-white leading-tight">Sharedots Operator</span>

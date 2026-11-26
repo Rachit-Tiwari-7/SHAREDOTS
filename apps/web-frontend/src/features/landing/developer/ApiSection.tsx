@@ -25,10 +25,10 @@ export default function ApiSection() {
             Developer Velocity
           </div>
           <h2 className="text-[36px] sm:text-[48px] font-bold tracking-tight text-white mb-4">
-            Built for agent builders, by systems engineers
+            Built for distributed workloads, by systems engineers
           </h2>
           <p className="text-[17px] text-[#a3a3a3] max-w-[640px] leading-relaxed">
-            Integrate autonomous browser execution in minutes with typed SDKs, deterministic action graphs, and live WebRTC session debugging.
+            Orchestrate Python @remote functions, TypeScript jobs, and WASM modules across your mesh with binary MsgPack transport and SHA-256 artifact integrity.
           </p>
         </div>
 
@@ -96,13 +96,13 @@ export default function ApiSection() {
           {/* Card Footer CTAs */}
           <div className="px-6 py-4 bg-black/60 border-t border-white/[0.06] flex items-center justify-between">
             <span className="text-[13px] text-neutral-400">
-              Explore 20+ SDK guides &amp; agent recipes
+              Explore runnable examples for Python, WASM &amp; OCI
             </span>
             <Link
-              href="#how-it-works"
+              href="#hiwSection"
               className="text-[13px] font-medium text-[#947afc] hover:text-white transition-colors"
             >
-              Read full documentation →
+              See how it works →
             </Link>
           </div>
         </div>

@@ -102,7 +102,7 @@ export default function SignUp() {
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Create an account
+          Create your Sharedots account
         </h1>
         <p className="text-sm text-gray-500 mt-1">
           Already have an account?{" "}

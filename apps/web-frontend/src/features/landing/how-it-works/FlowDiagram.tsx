@@ -17,7 +17,7 @@ export default function FlowDiagram({ activeStep }: FlowDiagramProps) {
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#947afc] animate-ping" />
           <span className="text-[13px] font-mono uppercase tracking-widest text-[#c4b5fd]">
-            Autonomous Browser Engine
+            Sharedots Compute Mesh
           </span>
         </div>
         <span className="text-[12px] font-mono text-neutral-400">
@@ -32,20 +32,20 @@ export default function FlowDiagram({ activeStep }: FlowDiagramProps) {
             <div className="flex flex-wrap items-center justify-center gap-3">
               <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-neutral-300 text-[13px] font-medium flex items-center gap-2">
                 <img src="/icons/Code/IconCode.svg" alt="" className="w-4 h-4 invert opacity-70" />
-                Live DOM Tree
+                Python @remote
               </span>
               <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-neutral-300 text-[13px] font-medium flex items-center gap-2">
                 <img src="/icons/Interface General/IconMagnifyingGlass.svg" alt="" className="w-4 h-4 invert opacity-70" />
-                Accessibility Tree
+                sysinfo + GPU Probe
               </span>
               <span className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-neutral-300 text-[13px] font-medium flex items-center gap-2">
                 <img src="/icons/Photography & Video/IconMultiMedia.svg" alt="" className="w-4 h-4 invert opacity-70" />
-                Viewport Pixels (High-DPI)
+                Rust Worker Daemon
               </span>
             </div>
             <div className="h-8 w-0.5 bg-gradient-to-b from-[#947afc] to-white/20 animate-pulse" />
             <div className="px-6 py-3 rounded-2xl bg-[#947afc]/20 border border-[#947afc]/40 text-white text-[14px] font-medium shadow-[0_0_30px_rgba(148,122,252,0.3)]">
-              ⚡ Multi-modal Perceptual Grounding (50ms)
+              ⚡ HMAC-SHA256 Room Authenticated
             </div>
           </div>
         )}
@@ -55,19 +55,19 @@ export default function FlowDiagram({ activeStep }: FlowDiagramProps) {
             <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400 mb-3 border-b border-white/10 pb-2">
               <span className="text-[#22c55e] flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
-                SLAB Core-1 Planner
+                Coordinator Resource Scheduler
               </span>
-              <span>Step Latency: 94ms</span>
+              <span>MsgPack ≤ 256 KB</span>
             </div>
             <div className="space-y-2 text-[13px] font-mono">
               <p className="text-neutral-300">
-                <span className="text-[#947afc] font-semibold">Goal:</span> Reserve window seat on non-stop flight to Tokyo
+                <span className="text-[#947afc] font-semibold">Job:</span> 2048×2048 float32 row-partitioned matmul
               </p>
               <p className="text-neutral-300">
-                <span className="text-[#22c55e] font-semibold">Action [01]:</span> Focus `#flight-search-input` & type &quot;NRT&quot;
+                <span className="text-[#22c55e] font-semibold">Ledger [01]:</span> Filter eligible nodes &amp; reserve CPU/RAM
               </p>
               <p className="text-neutral-300">
-                <span className="text-[#f59e0b] font-semibold">Validation:</span> Check modal bounds before click
+                <span className="text-[#f59e0b] font-semibold">Dispatch:</span> Send TASK_ASSIGN over binary WS
               </p>
             </div>
           </div>
@@ -76,39 +76,39 @@ export default function FlowDiagram({ activeStep }: FlowDiagramProps) {
         {activeStep === 2 && (
           <div className="grid grid-cols-2 gap-3 w-full max-w-[480px] animate-in fade-in zoom-in-95 duration-300">
             <div className="p-4 rounded-xl bg-white/[0.04] border border-[#f59e0b]/40 flex flex-col gap-1">
-              <span className="text-[11px] font-mono uppercase text-[#f59e0b]">Actuation</span>
-              <p className="text-[12px] text-neutral-300">Native mouse & keyboard events</p>
+              <span className="text-[11px] font-mono uppercase text-[#f59e0b]">Python</span>
+              <p className="text-[12px] text-neutral-300">Pinned NumPy subprocess + RLIMIT</p>
             </div>
             <div className="p-4 rounded-xl bg-white/[0.04] border border-[#22c55e]/40 flex flex-col gap-1">
-              <span className="text-[11px] font-mono uppercase text-[#22c55e]">Anti-Bot</span>
-              <p className="text-[12px] text-neutral-300">Stealth fingerprint bypass (Active)</p>
+              <span className="text-[11px] font-mono uppercase text-[#22c55e]">Wasmtime</span>
+              <p className="text-[12px] text-neutral-300">Fuel-metered WASI sandbox</p>
             </div>
             <div className="p-4 rounded-xl bg-white/[0.04] border border-[#947afc]/40 flex flex-col gap-1">
-              <span className="text-[11px] font-mono uppercase text-[#947afc]">Multi-Tab</span>
-              <p className="text-[12px] text-neutral-300">4 parallel tabs synchronized</p>
+              <span className="text-[11px] font-mono uppercase text-[#947afc]">Artifacts</span>
+              <p className="text-[12px] text-neutral-300">Chunked HTTP + SHA-256 LRU cache</p>
             </div>
             <div className="p-4 rounded-xl bg-white/[0.04] border border-[#008cff]/40 flex flex-col gap-1">
-              <span className="text-[11px] font-mono uppercase text-[#008cff]">Checkout</span>
-              <p className="text-[12px] text-neutral-300">Auto 2FA webhook resolution</p>
+              <span className="text-[11px] font-mono uppercase text-[#008cff]">Resilience</span>
+              <p className="text-[12px] text-neutral-300">Auto-retry on SIGKILL node loss</p>
             </div>
           </div>
         )}
 
         {activeStep === 3 && (
           <div className="flex flex-col items-center gap-4 w-full animate-in fade-in zoom-in-95 duration-300">
-            <span className="text-[12px] font-mono text-neutral-400">Self-Healing Trajectory Memory Cached</span>
+            <span className="text-[12px] font-mono text-neutral-400">SHA-256 Verified &amp; Aggregated</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-[500px]">
               <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center text-[13px] font-medium text-white">
-                JSON Payload
+                .npy Merge
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center text-[13px] font-medium text-white">
-                Trajectory Cache
+                Ink TUI
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center text-[13px] font-medium text-white">
-                Vector DB
+                Web Console
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center text-[13px] font-medium text-white">
-                Webhook Event
+                Remote-Dots
               </div>
             </div>
           </div>
@@ -117,7 +117,7 @@ export default function FlowDiagram({ activeStep }: FlowDiagramProps) {
 
       {/* Stage Bottom Caption */}
       <div className="relative z-10 pt-4 border-t border-white/[0.08] flex items-center justify-between text-[12px] text-neutral-400">
-        <span>SLAB Autonomous Browser Execution Pipeline</span>
+        <span>Sharedots Distributed Execution Pipeline</span>
         <span className="text-[#947afc] font-mono">Status: Live &amp; Optimal</span>
       </div>
     </div>
