@@ -139,3 +139,41 @@ dependencies {
     implementation "rustls:rustls-platform-verifier:0.1.1"
     testImplementation 'junit:junit:4.13.2'
 }
+
+// Auto-stage Release APKs into <repo>/compiled_apps and apps/web-frontend/public/downloads
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    doLast {
+        def repoRoot = project.file("../../../../..").canonicalFile
+        def apkSrc = layout.buildDirectory.file("outputs/flutter-apk/app-release.apk").get().asFile
+        if (!apkSrc.exists()) {
+            logger.warn("Release APK not found at ${apkSrc} — skipping staging.")
+            return
+        }
+        def stageScript = new File(repoRoot, "services/rustdesk/scripts/stage_compiled_apps.ps1")
+        def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
+        if (isWindows && stageScript.exists()) {
+            def proc = new ProcessBuilder(
+                "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", stageScript.absolutePath, "-Target", "android"
+            ).inheritIO().start()
+            def rc = proc.waitFor()
+            if (rc != 0) {
+                logger.warn("stage_compiled_apps.ps1 exited with code ${rc}")
+            }
+        } else {
+            def targets = [
+                new File(repoRoot, "compiled_apps/android/sharedots-remote-android.apk"),
+                new File(repoRoot, "apps/web-frontend/public/downloads/sharedots-remote-android.apk")
+            ]
+            targets.each { dest ->
+                dest.parentFile.mkdirs()
+                java.nio.file.Files.copy(
+                    apkSrc.toPath(),
+                    dest.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+                println "Updated ${dest.absolutePath}"
+            }
+        }
+    }
+}

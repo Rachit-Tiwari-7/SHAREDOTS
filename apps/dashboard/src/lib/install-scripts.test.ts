@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GET as getSh } from "../app/api/install.sh/route";
-import { GET as getPs1 } from "../app/api/install.ps1/route";
+import { GET as getSh } from "../../../web-frontend/src/app/api/install.sh/route";
+import { GET as getPs1 } from "../../../web-frontend/src/app/api/install.ps1/route";
 import { NextRequest } from "next/server";
 
 describe("Dashboard Onboarding Script Endpoints", () => {

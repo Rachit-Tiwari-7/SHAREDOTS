@@ -123,3 +123,11 @@ scraped_static/
 **/api/subdomains/
 **/subdomains/*.txt
 
+# Keep tracked release binaries in root compiled_apps/ (unpacked windows/ stays local)
+!compiled_apps/
+!compiled_apps/README.md
+!compiled_apps/sharedots-remote-win64.zip
+!compiled_apps/android/
+!compiled_apps/android/*.apk
+compiled_apps/windows/
+
