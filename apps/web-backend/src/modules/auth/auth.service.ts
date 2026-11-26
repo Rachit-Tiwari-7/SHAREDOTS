@@ -125,14 +125,12 @@ export class AuthService {
       );
     }
 
-    if (config.REQUIRE_EMAIL_VERIFICATION !== "true") {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      await this.sendAccountCreatedEmail({
-        name: newUser.name,
-        email: newUser.email,
-        verified: false,
-      });
-    }
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    await this.sendAccountCreatedEmail({
+      name: newUser.name,
+      email: newUser.email,
+      verified: config.REQUIRE_EMAIL_VERIFICATION !== "true",
+    });
 
     return {
       user: newUser,
@@ -337,14 +335,6 @@ export class AuthService {
     }
 
     await validCode.deleteOne();
-
-    if (config.REQUIRE_EMAIL_VERIFICATION === "true") {
-      await this.sendAccountCreatedEmail({
-        name: updatedUser.name,
-        email: updatedUser.email,
-        verified: true,
-      });
-    }
 
     return {
       user: updatedUser,

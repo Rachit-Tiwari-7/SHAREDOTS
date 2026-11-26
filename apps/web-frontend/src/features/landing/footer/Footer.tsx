@@ -149,6 +149,25 @@ export default function Footer() {
                     Sign up
                   </a>
                 </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent('sharedots:open-cookie-consent'))
+                    }
+                    className={styles.navLink}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      font: 'inherit',
+                    }}
+                  >
+                    Cookie Preferences
+                  </button>
+                </li>
               </ul>
 
               {/* Social Icons */}
