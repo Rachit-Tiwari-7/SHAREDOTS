@@ -154,7 +154,7 @@ export function DashboardShell() {
             cliRoomId={cliRoomId}
           />
 
-          <div className="flex-1 p-6">
+          <div className={sidebarNav === "help" ? "flex-1 bg-white" : "flex-1 p-6"}>
             {sidebarNav === "notifications" ? (
               <NotificationsPanel
                 jobs={jobs}

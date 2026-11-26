@@ -1,16 +1,12 @@
 "use client";
 
+import { CircuitLogoSvg } from "@/components/logo";
 import {
-  BookOpen,
   Check,
   Copy,
-  ExternalLink,
-  HelpCircle,
   Keyboard,
-  MonitorSmartphone,
   Terminal,
 } from "lucide-react";
-import Link from "next/link";
 import React, { useEffect, useState } from "react";
 
 interface Props {
@@ -313,38 +309,32 @@ pnpm --filter @sharedots/tui dev`;
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl min-w-0 space-y-5">
-      {/* Top Banner + Quick Jump Navigation */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#153026] text-[#B9F046]">
-              <HelpCircle className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-extrabold text-[#101828] tracking-tight">
+    <div className="w-full min-w-0 bg-white px-8 py-8 sm:px-12 sm:py-10">
+      <div className="w-full max-w-4xl min-w-0 space-y-9">
+        {/* Clean, Spacious Header */}
+        <div className="space-y-5 border-b border-[#E2E8F0] pb-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <CircuitLogoSvg size="38px" />
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold text-[#101828] tracking-tight">
                   Installation &amp; CLI Guide
                 </h1>
-                <span className="rounded-full bg-[#B9F046]/35 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#153026]">
-                  First-Time Setup
-                </span>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Install <code className="font-mono font-semibold text-[#101828]">@sharedots/cli</code>,
+                  connect a node, and run distributed compute workloads.
+                </p>
               </div>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Install <code className="font-mono font-semibold text-[#101828]">@sharedots/cli</code>,
-                connect a worker node, and run distributed compute workloads step by step.
-              </p>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F2F4F7] p-0.5">
+            {/* Clean Target Switcher Only */}
+            <div className="inline-flex shrink-0 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
               <button
                 type="button"
                 onClick={() => setCoordMode("local")}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`rounded-md px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                   coordMode === "local"
-                    ? "bg-white text-[#101828] shadow-xs"
+                    ? "bg-white text-[#101828] shadow-2xs border border-[#E2E8F0]"
                     : "text-[#64748B] hover:text-[#101828]"
                 }`}
               >
@@ -353,56 +343,34 @@ pnpm --filter @sharedots/tui dev`;
               <button
                 type="button"
                 onClick={() => setCoordMode("hosted")}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`rounded-md px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                   coordMode === "hosted"
-                    ? "bg-white text-[#101828] shadow-xs"
+                    ? "bg-white text-[#101828] shadow-2xs border border-[#E2E8F0]"
                     : "text-[#64748B] hover:text-[#101828]"
                 }`}
               >
                 Hosted Mesh
               </button>
             </div>
-
-            <Link
-              href="/#download"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F9FAFB]"
-            >
-              <MonitorSmartphone className="h-3.5 w-3.5" />
-              Remote-Dots
-            </Link>
-            <a
-              href="https://github.com/Rachit-Tiwari-7/SHAREDOTS"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#153026] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1e4235]"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#B9F046]" />
-              GitHub
-              <ExternalLink className="h-3 w-3" />
-            </a>
           </div>
+
+          {/* Minimal Inline Section Links */}
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+            {JUMP_SECTIONS.map((link) => (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => scrollToSection(link.id)}
+                className="font-medium text-[#64748B] hover:text-[#101828] underline-offset-4 hover:underline transition-colors cursor-pointer"
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
         </div>
 
-        {/* Horizontal Jump Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#F1F5F9] pt-3">
-          <span className="mr-1 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#98A2B3]">
-            On this page:
-          </span>
-          {JUMP_SECTIONS.map((link) => (
-            <button
-              key={link.id}
-              type="button"
-              onClick={() => scrollToSection(link.id)}
-              className="rounded-md bg-[#F2F4F7] px-2.5 py-1 text-[11px] font-semibold text-[#475467] hover:bg-[#E2E8F0] hover:text-[#101828] transition-colors cursor-pointer"
-            >
-              {link.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Documentation Container */}
-      <div className="min-w-0 space-y-7 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 shadow-xs">
+        {/* Seamless Documentation Sections */}
+        <div className="min-w-0 space-y-9">
         {/* Requirements */}
         <section id="help-requirements" className="scroll-mt-4 space-y-3">
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Requirements</h2>
@@ -839,6 +807,7 @@ const result = await job.result();`}
             </div>
           </div>
         </section>
+      </div>
       </div>
     </div>
   );
