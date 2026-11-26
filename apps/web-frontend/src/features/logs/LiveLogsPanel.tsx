@@ -44,6 +44,10 @@ interface UnifiedLogEntry {
   line: string;
 }
 
+function stripAnsi(input: string): string {
+  return input.replace(/\u001b\[[0-9;]*[a-zA-Z]/g, "");
+}
+
 function normalizeStream(stream: string, level?: string): "stdout" | "stderr" | "system" {
   if (stream === "stderr" || level === "ERROR") return "stderr";
   if (stream === "system" || level === "WARN") return "system";
@@ -78,6 +82,11 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const lastSignatureRef = useRef<string>("");
 
+  const activeRoomId = useMemo(
+    () => workers.find((w) => w.status !== "offline")?.roomId ?? workers[0]?.roomId ?? "",
+    [workers],
+  );
+
   const fetchBackendLogs = useCallback(async () => {
     setIsFetching(true);
     try {
@@ -91,12 +100,14 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
           ? `&jobId=${encodeURIComponent(selectedProcess)}`
           : "";
 
+      const roomParam = activeRoomId ? `&roomId=${encodeURIComponent(activeRoomId)}` : "";
+
       const [directRes, localRes] = await Promise.all([
         fetch(`/api/coordinator/logs?limit=500${jobParam}`, {
           headers,
           cache: "no-store",
         }).catch(() => null),
-        fetch(`/api/local-logs?limit=300`, { cache: "no-store" }).catch(() => null),
+        fetch(`/api/local-logs?limit=300${roomParam}`, { cache: "no-store" }).catch(() => null),
       ]);
 
       if (localRes?.ok) {
@@ -154,7 +165,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
     } finally {
       setIsFetching(false);
     }
-  }, [coordinatorUrl, jobs, selectedProcess]);
+  }, [coordinatorUrl, jobs, activeRoomId, selectedProcess]);
 
   // Poll live backend logs while streaming is enabled
   useEffect(() => {
@@ -260,7 +271,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
         source: l.source,
         level: l.level || "INFO",
         stream: normalizeStream(l.level === "ERROR" ? "stderr" : l.level === "WARN" ? "system" : "stdout", l.level),
-        line: l.line,
+        line: stripAnsi(l.line),
       };
     });
 
@@ -551,7 +562,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
         {/* Scrollable Log Viewport with Sticky Left Line Number Gutter */}
         <div
           ref={scrollViewportRef}
-          className="relative flex max-h-[540px] min-h-[380px] overflow-auto bg-[#0B0D10]"
+          className="relative flex max-h-[540px] min-h-[380px] overflow-auto bg-[#0B0D10] dark-scrollbar"
         >
           {/* Sticky Line Number Gutter */}
           <div

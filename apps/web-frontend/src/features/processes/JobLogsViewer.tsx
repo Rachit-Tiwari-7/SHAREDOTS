@@ -112,7 +112,7 @@ export function JobLogsViewer({ logs, jobId, onClear }: Props) {
       {/* Terminal Output */}
       <div
         ref={containerRef}
-        className="max-h-[550px] min-h-[360px] overflow-y-auto p-4 font-mono text-xs leading-relaxed selection:bg-white selection:text-black"
+        className="max-h-[550px] min-h-[360px] overflow-y-auto p-4 font-mono text-xs leading-relaxed selection:bg-white selection:text-black dark-scrollbar"
       >
         {filteredLogs.length === 0 ? (
           <div className="text-silver-600 italic py-6 text-center">
