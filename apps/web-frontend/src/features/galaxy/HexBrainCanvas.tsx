@@ -12,6 +12,7 @@ interface HexBrainCanvasProps {
   footprintRef?: MutableRefObject<Map<any, any>>;
   onSelectNode: (node: GalaxyNode) => void;
   onStepOut: () => void;
+  onOpenReport?: (reportId: string) => void;
 }
 
 export function HexBrainCanvas({
@@ -23,11 +24,12 @@ export function HexBrainCanvas({
   footprintRef,
   onSelectNode,
   onStepOut,
+  onOpenReport,
 }: HexBrainCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const cbRef = useRef({ onSelectNode, onStepOut });
-  cbRef.current = { onSelectNode, onStepOut };
+  const cbRef = useRef({ onSelectNode, onStepOut, onOpenReport });
+  cbRef.current = { onSelectNode, onStepOut, onOpenReport };
 
   useEffect(() => {
     if (!canvasRef.current || !svgRef.current || !layoutData) return;
@@ -46,7 +48,7 @@ export function HexBrainCanvas({
       {
         setFocus: (node: GalaxyNode) => cbRef.current.onSelectNode?.(node),
         stepOut: () => cbRef.current.onStepOut?.(),
-        open: (url: string) => window.open(url, "_blank", "noopener"),
+        open: (id: string) => cbRef.current.onOpenReport?.(id),
       }
     );
 

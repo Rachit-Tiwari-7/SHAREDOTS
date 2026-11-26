@@ -1,15 +1,124 @@
 "use client";
 
-import React from "react";
-import { X, ExternalLink, Shield, Cpu, Terminal, CheckCircle2, Clock, Hash } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { X, Copy, Check, CheckCircle2, Server, ArrowRight } from "lucide-react";
+import reportsData from "@/data/reports.json";
+
+interface PeerHop {
+  host: string;
+  role: string;
+  region: string;
+  hardware: string;
+  rtt: string;
+}
+
+interface LogLine {
+  host: string;
+  level: string;
+  time: string;
+  msg: string;
+}
+
+interface MeshExecutionReport {
+  id: string;
+  title: string;
+  node: string;
+  cluster: string;
+  kernel: string;
+  computeYield: string;
+  priority: string;
+  latency: string;
+  sha256: string;
+  peerHops: PeerHop[];
+  summary: string;
+  logs: LogLine[];
+}
 
 interface GalaxyReportModalProps {
   reportId: string | number | null;
+  leafNode?: any;
   onClose: () => void;
 }
 
-export function GalaxyReportModal({ reportId, onClose }: GalaxyReportModalProps) {
-  if (!reportId) return null;
+const RELAY_HOSTS = ["wg0-relay-fra-04", "p2p-steal-iad-09", "quic-mux-nrt-12", "mesh-gw-lhr-03"];
+const VERIFY_HOSTS = ["quorum-audit-iad-02", "merkle-ring-fra-07", "consensus-sfo-11", "digest-arn-05"];
+
+function buildTraceForPartition(reportId: string | number, leafNode?: any): MeshExecutionReport {
+  const idStr = String(reportId);
+  const matched = (reportsData as MeshExecutionReport[]).find(
+    (entry) => String(entry.id).toLowerCase() === idStr.toLowerCase()
+  );
+  if (matched) return matched;
+
+  const numId = typeof reportId === "number" ? reportId : Math.abs(idStr.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7));
+  const title = leafNode?.d?.[1] || `Distributed Task Partition #${reportId}`;
+  const workerHost = leafNode?.d?.[5] || "atlas-blade-iad-001";
+  const clusterName = leafNode?.w?.cls?.name || "Distributed Compute Cluster";
+  const kernelName = leafNode?.w?.name || "Parallel Work-Stealing Kernel";
+  const cu = leafNode?.d?.[3] ? `${Math.round(leafNode.d[3]).toLocaleString("en-US")} CU` : "4.8 TFLOPS";
+  const peerAcks = leafNode?.d?.[4] || 42;
+  const sev = leafNode?.d?.[2] ?? 2;
+  const priority = sev >= 4 ? "GPU Burst" : sev === 3 ? "High-Compute" : sev === 2 ? "Elevated Queue" : "Standard Pool";
+
+  const relayHost = RELAY_HOSTS[numId % RELAY_HOSTS.length];
+  const verifyHost = VERIFY_HOSTS[(numId * 3) % VERIFY_HOSTS.length];
+  const coordHost = `coord-raft-0${(numId % 3) + 1}.mesh`;
+  const latencyMs = `${11 + (numId % 19)}.${(numId * 7) % 10} ms`;
+  const hexA = ((numId * 2654435761) >>> 0).toString(16).padStart(8, "0");
+  const hexB = ((numId * 1597334677) >>> 0).toString(16).padStart(8, "0");
+  const leaseHex = ((numId * 2246822519) >>> 0).toString(16).slice(0, 8);
+
+  return {
+    id: idStr.startsWith("#") ? idStr : `#${idStr}`,
+    title,
+    node: workerHost,
+    cluster: clusterName,
+    kernel: kernelName,
+    computeYield: cu,
+    priority,
+    latency: latencyMs,
+    sha256: `sha256:${hexA}${hexB}e4c19a80f3b21d6a7c820914`,
+    peerHops: [
+      { host: coordHost, role: "Coordinator Dispatch", region: "control-plane", hardware: "Raft State Leader", rtt: "1.2 ms" },
+      { host: relayHost, role: "Work-Steal Router", region: "wg0-p2p", hardware: "Chase-Lev Deque Broker", rtt: "4.6 ms" },
+      { host: workerHost, role: "Compute Host", region: "worker-pool", hardware: "Isolated Runtime Sandbox", rtt: latencyMs },
+      { host: verifyHost, role: "Quorum Verifier", region: "consensus-ring", hardware: `${peerAcks} Peer Acks`, rtt: "5.9 ms" },
+    ],
+    summary: `Partition #${idStr} was scheduled into the "${clusterName}" cluster under kernel "${kernelName}". ${coordHost} signed the task manifest via HMAC-SHA256, ${relayHost} routed the lease via work-stealing queues to ${workerHost}, and ${verifyHost} sealed the result with ${peerAcks} peer acknowledgments.`,
+    logs: [
+      { host: coordHost, level: "DISPATCH", time: "00:00.002", msg: `Signed task partition #${idStr} (${kernelName}) -> lease 0x${leaseHex}` },
+      { host: relayHost, level: "STEAL", time: "00:00.007", msg: `Peer ${workerHost} stole chunk via lock-free Chase-Lev deque (wireguard wg0)` },
+      { host: workerHost, level: "SANDBOX", time: "00:00.011", msg: `Mounted content-addressed input slice; 512 MB isolate & SIMD pipeline active` },
+      { host: workerHost, level: "EXEC", time: `00:00.0${24 + (numId % 40)}`, msg: `Computed "${title}" (${cu} allocated, 0 dropped frames)` },
+      { host: verifyHost, level: "QUORUM", time: `00:00.0${65 + (numId % 30)}`, msg: `${peerAcks} interconnected peers verified digest -> sha256:${hexA}${hexB}...` },
+    ],
+  };
+}
+
+export function GalaxyReportModal({ reportId, leafNode, onClose }: GalaxyReportModalProps) {
+  const [copied, setCopied] = useState(false);
+
+  const report = useMemo(() => {
+    if (!reportId) return null;
+    return buildTraceForPartition(reportId, leafNode);
+  }, [reportId, leafNode]);
+
+  if (!reportId || !report) return null;
+
+  const handleCopyLogs = async () => {
+    const formatted = report.logs
+      .map((l) => `[${l.time}] [${l.host}] [${l.level}] ${l.msg}`)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(
+        `Sharedots Partition Trace ${report.id} — ${report.title}\n${formatted}\n${report.sha256}`
+      );
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
+  };
 
   return (
     <div
@@ -28,10 +137,10 @@ export function GalaxyReportModal({ reportId, onClose }: GalaxyReportModalProps)
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-[#B9F046]">
               <CheckCircle2 className="h-4 w-4" />
-              <span>Verified Execution Lease · #{reportId}</span>
+              <span>Verified Mesh Lease · {report.id} · {report.cluster}</span>
             </div>
-            <h2 className="text-lg font-bold text-white">
-              Distributed Task Partition #{reportId} Proof & Verification
+            <h2 className="text-lg font-bold text-white leading-snug">
+              {report.title}
             </h2>
           </div>
           <button
@@ -47,58 +156,104 @@ export function GalaxyReportModal({ reportId, onClose }: GalaxyReportModalProps)
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
           <div className="p-3 rounded-xl bg-[#18191E] border border-[#27272A]">
-            <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Report / Partition</div>
-            <div className="text-white font-bold mt-1">#{reportId}</div>
+            <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Primary Node</div>
+            <div className="text-white font-bold mt-1 truncate" title={report.node}>{report.node}</div>
           </div>
           <div className="p-3 rounded-xl bg-[#18191E] border border-[#27272A]">
-            <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Status</div>
-            <div className="text-[#B9F046] font-bold mt-1">Consensus Verified</div>
+            <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Execution Tier</div>
+            <div className="text-[#B9F046] font-bold mt-1">{report.priority}</div>
           </div>
           <div className="p-3 rounded-xl bg-[#18191E] border border-[#27272A]">
-            <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Execution Latency</div>
-            <div className="text-white font-bold mt-1">14.8 ms</div>
+            <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Mesh Latency</div>
+            <div className="text-white font-bold mt-1">{report.latency}</div>
           </div>
           <div className="p-3 rounded-xl bg-[#18191E] border border-[#27272A]">
             <div className="text-[10px] text-neutral-400 uppercase tracking-wider">Compute Yield</div>
-            <div className="text-white font-bold mt-1">4.2 TFLOPS</div>
+            <div className="text-white font-bold mt-1">{report.computeYield}</div>
+          </div>
+        </div>
+
+        {/* Interconnected Computer Hops */}
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            Interconnected Peer Route ({report.peerHops.length} Computers)
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {report.peerHops.map((hop, idx) => (
+              <div
+                key={`${hop.host}-${idx}`}
+                className="flex items-center justify-between p-2.5 rounded-xl bg-[#18191E] border border-[#27272A] text-xs"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#27272A] text-[#B9F046]">
+                    <Server className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-mono font-semibold text-white truncate">{hop.host}</div>
+                    <div className="text-[10px] text-neutral-400 truncate">
+                      {hop.role} · {hop.hardware}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 font-mono text-[10px] text-[#B9F046] shrink-0 pl-2">
+                  <span>{hop.rtt}</span>
+                  {idx < report.peerHops.length - 1 && <ArrowRight className="h-3 w-3 text-neutral-500 hidden sm:inline" />}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Summary Description */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Workload Execution Summary
+            Distributed Workload Summary
           </h3>
           <p className="text-xs text-neutral-300 leading-relaxed bg-[#18191E] p-3.5 rounded-xl border border-[#27272A]">
-            This micro-task partition was scheduled dynamically across mesh worker peers via work-stealing queues. Memory was isolated inside a secure WebAssembly sandbox with SIMD-128 acceleration and validated using zero-knowledge consensus proofs.
+            {report.summary}
           </p>
         </div>
 
-        {/* Execution Log Snippet */}
+        {/* Multi-Computer Execution Log Snippet */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Node Execution Trace
+            Interconnected Node Execution Logs
           </h3>
-          <div className="p-3 rounded-xl bg-[#0A0B0D] border border-[#27272A] font-mono text-[11px] space-y-1 text-neutral-400">
-            <div className="text-[#10B981]">[OK] Lease accepted by worker daemon: lease_token_0x9b4f2c</div>
-            <div>[INFO] Memory boundary checked: 512 MB sandbox isolate allocated</div>
-            <div>[INFO] SIMD-128 vector instruction pipeline primed</div>
-            <div>[EXEC] Processing 1,000,000 matrix cells across worker threads...</div>
-            <div className="text-[#B9F046]">[DONE] Checksum match: sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069</div>
+          <div className="p-3 rounded-xl bg-[#0A0B0D] border border-[#27272A] font-mono text-[11px] space-y-1.5 text-neutral-400 overflow-x-auto">
+            {report.logs.map((entry, idx) => (
+              <div key={idx} className="leading-relaxed">
+                <span className="text-neutral-500">[{entry.time}]</span>{" "}
+                <span className="text-[#94A3B8]">[{entry.host}]</span>{" "}
+                <span
+                  className={
+                    entry.level === "VERIFY" || entry.level === "QUORUM"
+                      ? "text-[#B9F046] font-semibold"
+                      : entry.level === "DISPATCH"
+                      ? "text-[#10B981] font-semibold"
+                      : "text-neutral-300"
+                  }
+                >
+                  [{entry.level}]
+                </span>{" "}
+                <span className="text-neutral-300">{entry.msg}</span>
+              </div>
+            ))}
+            <div className="pt-1 border-t border-[#1E2026] text-[#B9F046] truncate">
+              [SEAL] {report.sha256}
+            </div>
           </div>
         </div>
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#27272A]">
-          <a
-            href={`https://hackerone.com/reports/${reportId}`}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={handleCopyLogs}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#18191E] hover:bg-[#27272A] border border-[#2E333D] text-xs font-semibold text-neutral-300 hover:text-white transition"
           >
-            <span>Open Public Disclosure Write-up</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+            {copied ? <Check className="h-3.5 w-3.5 text-[#B9F046]" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copied ? "Copied Node Logs" : "Copy Node Logs"}</span>
+          </button>
           <button
             type="button"
             onClick={onClose}

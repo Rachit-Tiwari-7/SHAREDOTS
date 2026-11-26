@@ -60,7 +60,7 @@ export function GalaxyFindModal({
           category: "Node",
           id: p.name,
           name: p.name,
-          sub: `${p.count || 0} tasks · $${Math.round(p.bounty || 0).toLocaleString()} compute`,
+          sub: `${p.count || 0} tasks · ${Math.round(p.bounty || 0).toLocaleString()} GFLOPS compute`,
           raw: p,
         });
       });
