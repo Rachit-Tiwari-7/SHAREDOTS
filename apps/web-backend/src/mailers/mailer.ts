@@ -42,7 +42,7 @@ export const sendEmail = async ({
   if (html.includes(`cid:${SHAREDOTS_ICON_CID}`)) {
     inlineBrandAttachment.push({
       filename: "sharedots-icon.png",
-      content: Buffer.from(SHAREDOTS_ICON_PNG_BASE64, "base64"),
+      content: SHAREDOTS_ICON_PNG_BASE64,
       contentType: "image/png",
       inlineContentId: SHAREDOTS_ICON_CID,
     });
@@ -50,7 +50,7 @@ export const sendEmail = async ({
   if (html.includes(`cid:${SHAREDOTS_PREVIEW_CID}`)) {
     inlineBrandAttachment.push({
       filename: "sharedots-preview.jpg",
-      content: Buffer.from(SHAREDOTS_PREVIEW_JPG_BASE64, "base64"),
+      content: SHAREDOTS_PREVIEW_JPG_BASE64,
       contentType: "image/jpeg",
       inlineContentId: SHAREDOTS_PREVIEW_CID,
     });
