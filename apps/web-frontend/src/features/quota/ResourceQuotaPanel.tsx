@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Check, Cpu, HardDrive, Layers, Server, Zap } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { CircuitLogoSvg } from "@/components/logo";
 import { useState } from "react";
 import { formatBytes } from "@/lib/format";
@@ -13,6 +13,7 @@ interface Props {
   cliRoomId: string | null;
 }
 
+/** Full-bleed Resource Quota & Guardrails view aligned cleanly with horizontal dividers. */
 export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Props) {
   const [cpuLimitPct, setCpuLimitPct] = useState<number>(75);
   const [memoryLimitMb, setMemoryLimitMb] = useState<number>(4096);
@@ -29,6 +30,7 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
   const memPct = totalMem > 0 ? Math.min(100, Math.round((reservedMem / totalMem) * 100)) : 0;
 
   const totalGpus = overview?.totalGpus ?? 0;
+  const onlineCount = workers.filter((w) => w.status !== "offline").length;
 
   const workerCmd = `sharedots worker start --cpu-limit ${cpuLimitPct} --memory-limit ${memoryLimitMb} --cache-max-mb ${cacheMaxMb}`;
 
@@ -39,85 +41,88 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
   };
 
   return (
-    <div className="space-y-4">
-      {/* Summary KPI Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-            <span>Mesh CPU Capacity</span>
-            <Cpu className="h-4 w-4 text-[#153026]" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#101828]">{totalCpu}</span>
-            <span className="font-mono text-xs text-[#64748B]">cores ({reservedCpu} reserved)</span>
-          </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
-            <div className="h-full rounded-full bg-[#B9F046]" style={{ width: `${cpuPct}%` }} />
+    <div className="w-full px-8 py-7 bg-white divide-y divide-[#EAECF0]">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
+        <div className="flex items-center gap-3.5">
+          <CircuitLogoSvg size="36px" />
+          <div>
+            <h1 className="text-base font-extrabold text-[#101828] tracking-tight">
+              Mesh Resource Quotas &amp; Guardrails
+            </h1>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Cluster-wide compute capacity, worker daemon caps, and live per-node reservations.
+            </p>
           </div>
         </div>
-
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-            <span>Mesh Memory Pool</span>
-            <HardDrive className="h-4 w-4 text-[#153026]" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#101828]">{formatBytes(totalMem)}</span>
-            <span className="font-mono text-xs text-[#64748B]">{formatBytes(availMem)} free</span>
-          </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
-            <div className="h-full rounded-full bg-[#153026]" style={{ width: `${memPct}%` }} />
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-            <span>GPU Accelerators</span>
-            <Zap className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#101828]">{totalGpus}</span>
-            <span className="font-mono text-xs text-[#64748B]">CUDA / ROCm / Metal</span>
-          </div>
-          <p className="mt-3 text-[11px] text-[#64748B]">
-            Opt in on workers with <code className="font-mono text-[#101828]">--gpu</code>
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
-            <span>Active Rooms</span>
-            <Layers className="h-4 w-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-[#101828]">{rooms.length}</span>
-            <span className="font-mono text-xs text-[#64748B]">
-              {cliRoomId ? `active: ${cliRoomId.slice(0, 12)}` : "isolated"}
-            </span>
-          </div>
-          <p className="mt-3 text-[11px] text-[#64748B]">
-            {workers.filter((w) => w.status !== "offline").length} of {workers.length} workers online
-          </p>
-        </div>
+        <span className="font-mono text-xs text-[#64748B]">
+          {onlineCount} / {workers.length} nodes online
+        </span>
       </div>
 
-      {/* Worker Resource Guard Tuning Builder */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#F1F5F9]">
-          <div className="flex items-center gap-2.5">
-            <CircuitLogoSvg size="32px" />
-            <div>
-              <h2 className="text-xs font-extrabold text-[#101828]">
-                Local Worker Quota &amp; Guardrail Builder
-              </h2>
-              <p className="text-[11px] text-[#64748B]">
-                Configure safe CPU, RAM, and SHA-256 LRU disk cache limits before joining a node.
-              </p>
+      {/* Unified Capacity Metrics Strip (no separate shadow boxes) */}
+      <section className="py-6">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-[#64748B]">Mesh CPU Capacity</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-[#101828]">{totalCpu}</span>
+              <span className="font-mono text-xs text-[#64748B]">cores ({reservedCpu} reserved)</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+              <div className="h-full rounded-full bg-[#B9F046]" style={{ width: `${cpuPct}%` }} />
             </div>
           </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-[#64748B]">Mesh Memory Pool</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-[#101828]">{formatBytes(totalMem)}</span>
+              <span className="font-mono text-xs text-[#64748B]">{formatBytes(availMem)} free</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+              <div className="h-full rounded-full bg-[#153026]" style={{ width: `${memPct}%` }} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-[#64748B]">GPU Accelerators</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-[#101828]">{totalGpus}</span>
+              <span className="font-mono text-xs text-[#64748B]">CUDA / ROCm / Metal</span>
+            </div>
+            <p className="text-[11px] text-[#64748B]">
+              Opt in on workers with <code className="font-mono text-[#101828]">--gpu</code>
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-[#64748B]">Active Rooms</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-extrabold text-[#101828]">{rooms.length}</span>
+              <span className="font-mono text-xs text-[#64748B]">
+                {cliRoomId ? `active: ${cliRoomId.slice(0, 12)}` : "isolated"}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#64748B]">
+              {onlineCount} of {workers.length} workers online
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Local Worker Quota & Guardrail Builder */}
+      <section className="py-6 space-y-5">
+        <div>
+          <h2 className="text-sm font-extrabold text-[#101828]">
+            Local Worker Quota &amp; Guardrail Builder
+          </h2>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Configure safe CPU, RAM, and SHA-256 LRU disk cache limits before joining a node.
+          </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           <div>
             <div className="flex items-center justify-between text-xs font-bold text-[#101828]">
               <span>CPU Allocation Limit</span>
@@ -130,7 +135,7 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
               step={5}
               value={cpuLimitPct}
               onChange={(e) => setCpuLimitPct(Number(e.target.value))}
-              className="mt-2 w-full accent-[#153026] cursor-pointer"
+              className="mt-2.5 w-full accent-[#153026] cursor-pointer"
             />
             <p className="mt-1 text-[11px] text-[#64748B]">Flag: --cpu-limit {cpuLimitPct}</p>
           </div>
@@ -147,7 +152,7 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
               step={512}
               value={memoryLimitMb}
               onChange={(e) => setMemoryLimitMb(Number(e.target.value))}
-              className="mt-2 w-full accent-[#153026] cursor-pointer"
+              className="mt-2.5 w-full accent-[#153026] cursor-pointer"
             />
             <p className="mt-1 text-[11px] text-[#64748B]">Enforced via RLIMIT_AS watchdog</p>
           </div>
@@ -164,49 +169,51 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
               step={256}
               value={cacheMaxMb}
               onChange={(e) => setCacheMaxMb(Number(e.target.value))}
-              className="mt-2 w-full accent-[#153026] cursor-pointer"
+              className="mt-2.5 w-full accent-[#153026] cursor-pointer"
             />
             <p className="mt-1 text-[11px] text-[#64748B]">Content-addressed SHA-256 disk cache</p>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-[#111315] px-4 py-3 text-xs text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-[#111315] px-4 py-3 text-xs text-white">
           <code className="font-mono text-[11px] text-[#B9F046] break-all">{workerCmd}</code>
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white transition-colors cursor-pointer shrink-0"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-[#B9F046]" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy CLI"}
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Per-Worker Quota Allocation Table */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
-          <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-[#153026]" />
-            <h2 className="text-xs font-extrabold text-[#101828]">Per-Worker Reservation Ledger</h2>
+      {/* Per-Worker Reservation Ledger */}
+      <section className="py-6 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-extrabold text-[#101828]">Per-Worker Reservation Ledger</h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Live CPU, memory, and task allocation across registered worker daemons.
+            </p>
           </div>
-          <span className="font-mono text-[11px] text-[#64748B]">{workers.length} nodes</span>
+          <span className="font-mono text-xs text-[#64748B]">{workers.length} nodes</span>
         </div>
 
         {workers.length === 0 ? (
-          <p className="py-6 text-center text-xs text-[#64748B]">
+          <p className="py-6 text-xs text-[#94A3B8]">
             No active worker reservations yet. Start a daemon to see live quota usage.
           </p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E2E8F0] text-[11px] font-bold uppercase text-[#64748B]">
-                  <th className="py-2 pr-4">Node</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">CPU Reserved</th>
-                  <th className="py-2 pr-4">Memory Reserved</th>
-                  <th className="py-2">Tasks (Done / Failed)</th>
+                  <th className="py-2.5 pr-4">Node</th>
+                  <th className="py-2.5 pr-4">Status</th>
+                  <th className="py-2.5 pr-4">CPU Reserved</th>
+                  <th className="py-2.5 pr-4">Memory Reserved</th>
+                  <th className="py-2.5">Tasks (Done / Failed)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
@@ -250,7 +257,7 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

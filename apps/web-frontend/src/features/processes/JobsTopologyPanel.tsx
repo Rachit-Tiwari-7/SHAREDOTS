@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, Clock, Network, Play, RotateCcw, StopCircle,
 import { useEffect, useState } from "react";
 import { formatDuration } from "@/lib/format";
 import type { LiveJob, LiveJobLog, LiveWorker } from "@/lib/types";
+import { WorkerProcessInspector } from "@/features/overview";
 import { JobLogsViewer } from "./JobLogsViewer";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 export function JobsTopologyPanel({ workers, jobs }: Props) {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [logs, setLogs] = useState<LiveJobLog[]>([]);
   const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
 
@@ -361,6 +363,14 @@ export function JobsTopologyPanel({ workers, jobs }: Props) {
           </div>
         )}
       </div>
+
+      {/* 3. Connected Laptop Services, Diagnostics & Processes */}
+      <WorkerProcessInspector
+        worker={workers.find((w) => w.workerId === selectedNodeId) || workers[0]}
+        workers={workers}
+        jobs={jobs}
+        onSelectWorker={setSelectedNodeId}
+      />
     </div>
   );
 }

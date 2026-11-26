@@ -48,6 +48,9 @@ export const registerMutationFn = async (data: registerType) =>
 export const verifyEmailMutationFn = async (data: verifyEmailType) =>
   await API.post(`/auth/verify/email`, data);
 
+export const resendVerificationMutationFn = async (data: { email: string }) =>
+  await API.post(`/auth/verify/resend`, data);
+
 export const forgotPasswordMutationFn = async (data: forgotPasswordType) =>
   await API.post(`/auth/password/forgot`, data);
 
@@ -67,6 +70,9 @@ export const mfaSetupQueryFn = async () => {
 export const verifyMFAMutationFn = async (data: verifyMFAType) =>
   await API.post(`/mfa/verify`, data);
 
+export const regenerateBackupCodesMutationFn = async () =>
+  await API.post<{ message: string; backupCodes: string[] }>(`/mfa/backup-codes/regenerate`);
+
 export const revokeMFAMutationFn = async () => await API.put(`/mfa/revoke`, {});
 
 export const getUserSessionQueryFn = async () => await API.get(`/session`);
@@ -78,3 +84,23 @@ export const sessionsQueryFn = async () => {
 
 export const sessionDelMutationFn = async (id: string) =>
   await API.delete(`/session/${id}`);
+
+export const subscribeNewsletterMutationFn = async (data: { email: string; source?: string }) =>
+  await API.post(`/newsletter/subscribe`, data);
+
+export const userRoomsQueryFn = async () => {
+  const response = await API.get<{
+    rooms: Array<{ roomId: string; name: string; coordinatorUrl: string; token?: string; updatedAt?: string }>;
+  }>(`/rooms`);
+  return response.data;
+};
+
+export const saveUserRoomMutationFn = async (data: {
+  roomId: string;
+  name?: string;
+  coordinatorUrl?: string;
+  token?: string;
+}) => await API.post(`/rooms`, data);
+
+export const deleteUserRoomMutationFn = async (roomId: string) =>
+  await API.delete(`/rooms/${encodeURIComponent(roomId)}`);

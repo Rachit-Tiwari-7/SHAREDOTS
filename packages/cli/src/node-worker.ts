@@ -2,7 +2,7 @@
  * Embedded Pure Node.js Worker Daemon Fallback
  * Provides transparent worker execution when the native Rust binary is not installed or available.
  */
-import { spawn } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -12,7 +12,10 @@ import {
   createEnvelope,
   decodeEnvelope,
   encodeEnvelope,
+  type HostProcessInfo,
+  type HostServiceInfo,
   type MessageEnvelope,
+  type SystemTelemetry,
   type TaskManifest,
 } from "@sharedots/protocol";
 import { WebSocket } from "ws";
@@ -114,15 +117,105 @@ export class NodeWorkerDaemon {
     });
   }
 
+  private collectSystemTelemetry(): SystemTelemetry {
+    const processes: HostProcessInfo[] = [];
+    try {
+      if (process.platform === "win32") {
+        const out = execSync("tasklist /FO CSV /NH", {
+          encoding: "utf8",
+          timeout: 1500,
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+        for (const rawLine of out.split(/\r?\n/)) {
+          if (!rawLine.trim()) continue;
+          const cols = rawLine.split('","').map((c) => c.replace(/^"|"$/g, ""));
+          const name = cols[0];
+          const pid = Number(cols[1]);
+          const memStr = (cols[4] || "").replace(/[^\d]/g, "");
+          const memoryMb = memStr ? Math.round(Number(memStr) / 1024) : 0;
+          if (name && Number.isFinite(pid)) {
+            const lower = name.toLowerCase();
+            const role = lower.includes("python")
+              ? "python-runtime"
+              : lower.includes("node") || lower.includes("sharedots")
+                ? "mesh-daemon"
+                : lower.includes("docker") || lower.includes("wsl")
+                  ? "container"
+                  : "host-process";
+            processes.push({ pid, name, memoryMb, role });
+          }
+        }
+      } else {
+        const out = execSync("ps -eo pid=,comm=,pcpu=,rss=", {
+          encoding: "utf8",
+          timeout: 1500,
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+        for (const rawLine of out.split(/\r?\n/)) {
+          const m = rawLine.trim().match(/^(\d+)\s+(\S+)\s+([\d.]+)\s+(\d+)/);
+          if (!m) continue;
+          const pid = Number(m[1]);
+          const name = m[2]!;
+          const cpuPct = Number(m[3]);
+          const memoryMb = Math.round(Number(m[4]) / 1024);
+          const lower = name.toLowerCase();
+          const role = lower.includes("python")
+            ? "python-runtime"
+            : lower.includes("node") || lower.includes("sharedots")
+              ? "mesh-daemon"
+              : lower.includes("docker") || lower.includes("containerd")
+                ? "container"
+                : "host-process";
+          processes.push({ pid, name, cpuPct, memoryMb, role });
+        }
+      }
+    } catch {
+      // Host process inspection unavailable in restricted sandbox
+    }
+
+    processes.sort((a, b) => (b.memoryMb ?? 0) - (a.memoryMb ?? 0));
+
+    const services: HostServiceInfo[] = [
+      {
+        name: "sharedots-node-worker",
+        status: "running",
+        detail: `PID ${process.pid} · ${this.activeTasks.size} active task(s)`,
+      },
+      {
+        name: "coordinator-ws-channel",
+        status: this.ws?.readyState === WebSocket.OPEN ? "running" : "stopped",
+        detail: this.options.coordinator,
+      },
+      {
+        name: "python-executor",
+        status: "ready",
+        detail: process.platform === "win32" ? "python subprocess runner" : "python3 subprocess runner",
+      },
+      {
+        name: "artifact-cas-cache",
+        status: "ready",
+        detail: this.workDir,
+      },
+    ];
+
+    return {
+      uptimeSec: Math.round(os.uptime()),
+      loadAvg: os.loadavg().map((n) => Number(n.toFixed(2))),
+      processes: processes.slice(0, 12),
+      services,
+    };
+  }
+
   private register(): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     const cpus = os.cpus();
     const totalMem = os.totalmem();
     const freeMem = os.freemem();
+    const systemTelemetry = this.collectSystemTelemetry();
 
     const reg = createEnvelope("worker.register", this.workerId, {
       roomId: this.options.roomId,
-      daemonVersion: "0.1.2-node",
+      daemonVersion: "0.1.3-node",
       capabilities: {
         workerId: this.workerId,
         hostname: os.hostname(),
@@ -142,10 +235,13 @@ export class NodeWorkerDaemon {
         supportedRuntimes: ["python", "wasm"],
         status: "online",
         limits: {
+          cpuLimitPercent: this.options.cpuLimit,
+          memoryLimitBytes: this.options.memoryLimitMb
+            ? this.options.memoryLimitMb * 1024 * 1024
+            : undefined,
           gpuEnabled: false,
-          cpuLimit: this.options.cpuLimit,
-          memoryLimitMb: this.options.memoryLimitMb,
         },
+        systemTelemetry,
       },
     });
 
@@ -178,13 +274,22 @@ export class NodeWorkerDaemon {
       if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
       const totalMem = os.totalmem();
       const freeMem = os.freemem();
+      const memUtil = totalMem > 0 ? Math.min(100, Math.round(((totalMem - freeMem) / totalMem) * 100)) : 0;
+      const load1 = os.loadavg()[0] || 0;
+      const cores = os.cpus().length || 1;
+      const cpuUtil = Math.min(100, Math.max(5, Math.round((load1 / cores) * 100)));
+      const systemTelemetry = this.collectSystemTelemetry();
 
       const hb = createEnvelope("worker.heartbeat", this.workerId, {
+        workerId: this.workerId,
         roomId: this.options.roomId,
         status: this.activeTasks.size > 0 ? "busy" : "online",
-        cpuUtilization: 15,
-        memoryAvailableBytes: freeMem,
+        cpuUtilization: cpuUtil,
+        memoryAvailable: freeMem,
+        memoryUtilization: memUtil,
+        gpuUtilizations: [],
         activeTaskIds: Array.from(this.activeTasks),
+        systemTelemetry,
       });
 
       this.ws.send(encodeEnvelope(hb));

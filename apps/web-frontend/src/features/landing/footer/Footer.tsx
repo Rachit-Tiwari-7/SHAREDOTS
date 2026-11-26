@@ -1,18 +1,30 @@
 'use client';
 
 import React, { useState } from 'react';
+import { subscribeNewsletterMutationFn } from '@/lib/api';
 import styles from './footer.module.css';
 
 export default function Footer() {
   const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
+    const trimmed = email.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      await subscribeNewsletterMutationFn({ email: trimmed, source: 'landing-footer' });
       setSubscribed(true);
       setEmail('');
-      setTimeout(() => setSubscribed(false), 3000);
+      setTimeout(() => setSubscribed(false), 3500);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to subscribe right now.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -49,10 +61,13 @@ export default function Footer() {
                 required
                 aria-label="Email address for newsletter"
               />
-              <button type="submit" className={styles.subscribeBtn}>
-                {subscribed ? 'Subscribed' : 'Subscribe'}
+              <button type="submit" disabled={submitting} className={styles.subscribeBtn}>
+                {submitting ? 'Saving...' : subscribed ? 'Subscribed' : 'Subscribe'}
               </button>
             </form>
+            {errorMsg && (
+              <p style={{ fontSize: 12, color: '#f87171', marginTop: 6 }}>{errorMsg}</p>
+            )}
           </div>
 
           {/* Nav Columns */}

@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
@@ -9,6 +9,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { Input } from "@/components/ui/input";
 import {
   Form,
   FormControl,
@@ -29,14 +30,17 @@ const VerifyMfa = () => {
   const router = useRouter();
   const params = useSearchParams();
   const email = params.get("email");
+  const [useBackupCode, setUseBackupCode] = useState(false);
 
   const { mutate, isPending } = useMutation({
     mutationFn: verifyMFALoginMutationFn,
   });
 
   const FormSchema = z.object({
-    pin: z.string().min(6, {
-      message: "Your one-time password must be 6 characters.",
+    pin: z.string().trim().min(6, {
+      message: useBackupCode
+        ? "Enter your recovery backup code (e.g. ABCD-EF12)."
+        : "Your one-time password must be 6 characters.",
     }),
   });
 
@@ -58,7 +62,7 @@ const VerifyMfa = () => {
     };
     mutate(data, {
       onSuccess: (response) => {
-        router.replace("/home");
+        router.replace("/dashboard");
         toast({
           title: "Success",
           description: response?.data?.message,
@@ -95,48 +99,70 @@ const VerifyMfa = () => {
             name="pin"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel className="text-xs font-semibold text-gray-700">
-                  One-time code
-                </FormLabel>
-                <FormControl>
-                  <InputOTP
-                    className="!text-lg flex items-center"
-                    maxLength={6}
-                    pattern={REGEXP_ONLY_DIGITS}
-                    {...field}
-                    style={{ justifyContent: "center" }}
+                <div className="flex items-center justify-between">
+                  <FormLabel className="text-xs font-semibold text-gray-700">
+                    {useBackupCode ? "Recovery backup code" : "One-time code"}
+                  </FormLabel>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseBackupCode((v) => !v);
+                      form.setValue("pin", "");
+                      form.clearErrors("pin");
+                    }}
+                    className="text-xs font-medium text-gray-500 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
                   >
-                    <InputOTPGroup>
-                      <InputOTPSlot
-                        index={0}
-                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
-                      />
-                      <InputOTPSlot
-                        index={1}
-                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
-                      />
-                    </InputOTPGroup>
-                    <InputOTPGroup>
-                      <InputOTPSlot
-                        index={2}
-                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
-                      />
-                      <InputOTPSlot
-                        index={3}
-                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
-                      />
-                    </InputOTPGroup>
-                    <InputOTPGroup>
-                      <InputOTPSlot
-                        index={4}
-                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
-                      />
-                      <InputOTPSlot
-                        index={5}
-                        className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
-                      />
-                    </InputOTPGroup>
-                  </InputOTP>
+                    {useBackupCode ? "Use authenticator code" : "Use a recovery code"}
+                  </button>
+                </div>
+                <FormControl>
+                  {useBackupCode ? (
+                    <Input
+                      placeholder="ABCD-EF12"
+                      autoComplete="off"
+                      className="h-10 px-3.5 bg-gray-50 border-gray-300 font-mono text-sm uppercase tracking-wider"
+                      {...field}
+                    />
+                  ) : (
+                    <InputOTP
+                      className="!text-lg flex items-center"
+                      maxLength={6}
+                      pattern={REGEXP_ONLY_DIGITS}
+                      {...field}
+                      style={{ justifyContent: "center" }}
+                    >
+                      <InputOTPGroup>
+                        <InputOTPSlot
+                          index={0}
+                          className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                        />
+                        <InputOTPSlot
+                          index={1}
+                          className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                        />
+                      </InputOTPGroup>
+                      <InputOTPGroup>
+                        <InputOTPSlot
+                          index={2}
+                          className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                        />
+                        <InputOTPSlot
+                          index={3}
+                          className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                        />
+                      </InputOTPGroup>
+                      <InputOTPGroup>
+                        <InputOTPSlot
+                          index={4}
+                          className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                        />
+                        <InputOTPSlot
+                          index={5}
+                          className="!w-14 !h-12 !text-lg bg-gray-50 border-gray-300"
+                        />
+                      </InputOTPGroup>
+                    </InputOTP>
+                  )}
                 </FormControl>
                 <FormMessage className="text-xs text-red-600 font-normal" />
               </FormItem>

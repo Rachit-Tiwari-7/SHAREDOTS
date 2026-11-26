@@ -69,14 +69,73 @@ export class AuthService {
 
     // Sending verification email link
     const verificationUrl = `${config.APP_ORIGIN}/confirm-account?code=${verification.code}`;
-    await sendEmail({
+    if (config.NODE_ENV !== "production") {
+      logger.info(
+        `Email verification code for ${newUser.email}: ${verification.code} (${verificationUrl})`
+      );
+    }
+    const { error: emailError } = await sendEmail({
       to: newUser.email,
       ...verifyEmailTemplate(verificationUrl, verification.code),
     });
+    if (emailError) {
+      logger.warn(
+        `Verification email delivery warning for ${newUser.email}: ${emailError.message}`
+      );
+    }
 
     return {
       user: newUser,
     };
+  }
+
+  public async resendVerificationEmail(email: string) {
+    const user = await UserModel.findOne({ email });
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+    if (user.isEmailVerified) {
+      throw new BadRequestException(
+        "Email address is already verified",
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+
+    const recentCount = await VerificationCodeModel.countDocuments({
+      userId: user._id,
+      type: VerificationEnum.EMAIL_VERIFICATION,
+      createdAt: { $gt: threeMinutesAgo() },
+    });
+    if (recentCount >= 3) {
+      throw new HttpException(
+        "Too many verification requests, please wait a few minutes",
+        HTTPSTATUS.TOO_MANY_REQUESTS,
+        ErrorCode.AUTH_TOO_MANY_ATTEMPTS
+      );
+    }
+
+    const verification = await VerificationCodeModel.create({
+      userId: user._id,
+      type: VerificationEnum.EMAIL_VERIFICATION,
+      expiresAt: fortyFiveMinutesFromNow(),
+    });
+
+    const verificationUrl = `${config.APP_ORIGIN}/confirm-account?code=${verification.code}`;
+    if (config.NODE_ENV !== "production") {
+      logger.info(
+        `Resent email verification code for ${user.email}: ${verification.code} (${verificationUrl})`
+      );
+    }
+
+    const { error } = await sendEmail({
+      to: user.email,
+      ...verifyEmailTemplate(verificationUrl, verification.code),
+    });
+    if (error) {
+      logger.warn(`Resend verification warning for ${user.email}: ${error.message}`);
+    }
+
+    return { message: "Verification email sent" };
   }
 
   public async login(loginData: LoginDto) {
@@ -101,6 +160,14 @@ export class AuthService {
       throw new BadRequestException(
         "Invalid email or password provided",
         ErrorCode.AUTH_USER_NOT_FOUND
+      );
+    }
+
+    if (config.REQUIRE_EMAIL_VERIFICATION === "true" && !user.isEmailVerified) {
+      logger.warn(`Login blocked: unverified email ${email}`);
+      throw new BadRequestException(
+        "Please verify your email address before logging in",
+        ErrorCode.VERIFICATION_ERROR
       );
     }
 

@@ -47,6 +47,104 @@ export declare const WorkerLimitsSchema: z.ZodObject<{
     memoryLimitBytes?: number | undefined;
     gpuEnabled?: boolean | undefined;
 }>;
+export declare const HostProcessInfoSchema: z.ZodObject<{
+    pid: z.ZodNumber;
+    name: z.ZodString;
+    cpuPct: z.ZodOptional<z.ZodNumber>;
+    memoryMb: z.ZodOptional<z.ZodNumber>;
+    role: z.ZodOptional<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    pid: number;
+    name: string;
+    cpuPct?: number | undefined;
+    memoryMb?: number | undefined;
+    role?: string | undefined;
+}, {
+    pid: number;
+    name: string;
+    cpuPct?: number | undefined;
+    memoryMb?: number | undefined;
+    role?: string | undefined;
+}>;
+export declare const HostServiceInfoSchema: z.ZodObject<{
+    name: z.ZodString;
+    status: z.ZodEnum<["running", "ready", "stopped"]>;
+    detail: z.ZodOptional<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    status: "running" | "ready" | "stopped";
+    name: string;
+    detail?: string | undefined;
+}, {
+    status: "running" | "ready" | "stopped";
+    name: string;
+    detail?: string | undefined;
+}>;
+export declare const SystemTelemetrySchema: z.ZodObject<{
+    uptimeSec: z.ZodOptional<z.ZodNumber>;
+    loadAvg: z.ZodOptional<z.ZodArray<z.ZodNumber, "many">>;
+    processes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        pid: z.ZodNumber;
+        name: z.ZodString;
+        cpuPct: z.ZodOptional<z.ZodNumber>;
+        memoryMb: z.ZodOptional<z.ZodNumber>;
+        role: z.ZodOptional<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        pid: number;
+        name: string;
+        cpuPct?: number | undefined;
+        memoryMb?: number | undefined;
+        role?: string | undefined;
+    }, {
+        pid: number;
+        name: string;
+        cpuPct?: number | undefined;
+        memoryMb?: number | undefined;
+        role?: string | undefined;
+    }>, "many">>;
+    services: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        status: z.ZodEnum<["running", "ready", "stopped"]>;
+        detail: z.ZodOptional<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        status: "running" | "ready" | "stopped";
+        name: string;
+        detail?: string | undefined;
+    }, {
+        status: "running" | "ready" | "stopped";
+        name: string;
+        detail?: string | undefined;
+    }>, "many">>;
+}, "strip", z.ZodTypeAny, {
+    uptimeSec?: number | undefined;
+    loadAvg?: number[] | undefined;
+    processes?: {
+        pid: number;
+        name: string;
+        cpuPct?: number | undefined;
+        memoryMb?: number | undefined;
+        role?: string | undefined;
+    }[] | undefined;
+    services?: {
+        status: "running" | "ready" | "stopped";
+        name: string;
+        detail?: string | undefined;
+    }[] | undefined;
+}, {
+    uptimeSec?: number | undefined;
+    loadAvg?: number[] | undefined;
+    processes?: {
+        pid: number;
+        name: string;
+        cpuPct?: number | undefined;
+        memoryMb?: number | undefined;
+        role?: string | undefined;
+    }[] | undefined;
+    services?: {
+        status: "running" | "ready" | "stopped";
+        name: string;
+        detail?: string | undefined;
+    }[] | undefined;
+}>;
 export declare const WorkerCapabilitiesSchema: z.ZodObject<{
     workerId: z.ZodString;
     hostname: z.ZodString;
@@ -115,6 +213,72 @@ export declare const WorkerCapabilitiesSchema: z.ZodObject<{
         memoryLimitBytes?: number | undefined;
         gpuEnabled?: boolean | undefined;
     }>>;
+    systemTelemetry: z.ZodOptional<z.ZodObject<{
+        uptimeSec: z.ZodOptional<z.ZodNumber>;
+        loadAvg: z.ZodOptional<z.ZodArray<z.ZodNumber, "many">>;
+        processes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            pid: z.ZodNumber;
+            name: z.ZodString;
+            cpuPct: z.ZodOptional<z.ZodNumber>;
+            memoryMb: z.ZodOptional<z.ZodNumber>;
+            role: z.ZodOptional<z.ZodString>;
+        }, "strip", z.ZodTypeAny, {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }, {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }>, "many">>;
+        services: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            status: z.ZodEnum<["running", "ready", "stopped"]>;
+            detail: z.ZodOptional<z.ZodString>;
+        }, "strip", z.ZodTypeAny, {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }, {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }>, "many">>;
+    }, "strip", z.ZodTypeAny, {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    }, {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    }>>;
 }, "strip", z.ZodTypeAny, {
     status: "online" | "busy" | "offline";
     workerId: string;
@@ -145,6 +309,22 @@ export declare const WorkerCapabilitiesSchema: z.ZodObject<{
         cpuLimitPercent?: number | undefined;
         memoryLimitBytes?: number | undefined;
     } | undefined;
+    systemTelemetry?: {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    } | undefined;
 }, {
     status: "online" | "busy" | "offline";
     workerId: string;
@@ -174,6 +354,22 @@ export declare const WorkerCapabilitiesSchema: z.ZodObject<{
         cpuLimitPercent?: number | undefined;
         memoryLimitBytes?: number | undefined;
         gpuEnabled?: boolean | undefined;
+    } | undefined;
+    systemTelemetry?: {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
     } | undefined;
 }>;
 export declare const ResourceRequirementsSchema: z.ZodObject<{
@@ -255,14 +451,14 @@ export declare const TaskSpecSchema: z.ZodObject<{
         shared?: boolean | undefined;
     }[];
     outputFilename: string;
-    taskId?: string | undefined;
     name?: string | undefined;
+    taskId?: string | undefined;
     metadata?: Record<string, unknown> | undefined;
 }, {
     index: number;
     entrypoint: string;
-    taskId?: string | undefined;
     name?: string | undefined;
+    taskId?: string | undefined;
     args?: string[] | undefined;
     env?: Record<string, string> | undefined;
     inputs?: {
@@ -441,14 +637,14 @@ export declare const JobSpecSchema: z.ZodObject<{
             shared?: boolean | undefined;
         }[];
         outputFilename: string;
-        taskId?: string | undefined;
         name?: string | undefined;
+        taskId?: string | undefined;
         metadata?: Record<string, unknown> | undefined;
     }, {
         index: number;
         entrypoint: string;
-        taskId?: string | undefined;
         name?: string | undefined;
+        taskId?: string | undefined;
         args?: string[] | undefined;
         env?: Record<string, string> | undefined;
         inputs?: {
@@ -527,8 +723,8 @@ export declare const JobSpecSchema: z.ZodObject<{
             shared?: boolean | undefined;
         }[];
         outputFilename: string;
-        taskId?: string | undefined;
         name?: string | undefined;
+        taskId?: string | undefined;
         metadata?: Record<string, unknown> | undefined;
     }[] | undefined;
     aggregation?: {
@@ -579,8 +775,8 @@ export declare const JobSpecSchema: z.ZodObject<{
     tasks?: {
         index: number;
         entrypoint: string;
-        taskId?: string | undefined;
         name?: string | undefined;
+        taskId?: string | undefined;
         args?: string[] | undefined;
         env?: Record<string, string> | undefined;
         inputs?: {
@@ -693,6 +889,72 @@ export declare const WorkerRegisterPayloadSchema: z.ZodObject<{
             memoryLimitBytes?: number | undefined;
             gpuEnabled?: boolean | undefined;
         }>>;
+        systemTelemetry: z.ZodOptional<z.ZodObject<{
+            uptimeSec: z.ZodOptional<z.ZodNumber>;
+            loadAvg: z.ZodOptional<z.ZodArray<z.ZodNumber, "many">>;
+            processes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                pid: z.ZodNumber;
+                name: z.ZodString;
+                cpuPct: z.ZodOptional<z.ZodNumber>;
+                memoryMb: z.ZodOptional<z.ZodNumber>;
+                role: z.ZodOptional<z.ZodString>;
+            }, "strip", z.ZodTypeAny, {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }, {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }>, "many">>;
+            services: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodString;
+                status: z.ZodEnum<["running", "ready", "stopped"]>;
+                detail: z.ZodOptional<z.ZodString>;
+            }, "strip", z.ZodTypeAny, {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }, {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }>, "many">>;
+        }, "strip", z.ZodTypeAny, {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        }, {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        }>>;
     }, "strip", z.ZodTypeAny, {
         status: "online" | "busy" | "offline";
         workerId: string;
@@ -723,6 +985,22 @@ export declare const WorkerRegisterPayloadSchema: z.ZodObject<{
             cpuLimitPercent?: number | undefined;
             memoryLimitBytes?: number | undefined;
         } | undefined;
+        systemTelemetry?: {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        } | undefined;
     }, {
         status: "online" | "busy" | "offline";
         workerId: string;
@@ -752,6 +1030,22 @@ export declare const WorkerRegisterPayloadSchema: z.ZodObject<{
             cpuLimitPercent?: number | undefined;
             memoryLimitBytes?: number | undefined;
             gpuEnabled?: boolean | undefined;
+        } | undefined;
+        systemTelemetry?: {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
         } | undefined;
     }>;
     daemonVersion: z.ZodDefault<z.ZodString>;
@@ -787,6 +1081,22 @@ export declare const WorkerRegisterPayloadSchema: z.ZodObject<{
             cpuLimitPercent?: number | undefined;
             memoryLimitBytes?: number | undefined;
         } | undefined;
+        systemTelemetry?: {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        } | undefined;
     };
     daemonVersion: string;
 }, {
@@ -821,6 +1131,22 @@ export declare const WorkerRegisterPayloadSchema: z.ZodObject<{
             memoryLimitBytes?: number | undefined;
             gpuEnabled?: boolean | undefined;
         } | undefined;
+        systemTelemetry?: {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        } | undefined;
     };
     daemonVersion?: string | undefined;
 }>;
@@ -833,6 +1159,72 @@ export declare const WorkerHeartbeatPayloadSchema: z.ZodObject<{
     memoryUtilization: z.ZodNumber;
     gpuUtilizations: z.ZodDefault<z.ZodArray<z.ZodNumber, "many">>;
     activeTaskIds: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    systemTelemetry: z.ZodOptional<z.ZodObject<{
+        uptimeSec: z.ZodOptional<z.ZodNumber>;
+        loadAvg: z.ZodOptional<z.ZodArray<z.ZodNumber, "many">>;
+        processes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            pid: z.ZodNumber;
+            name: z.ZodString;
+            cpuPct: z.ZodOptional<z.ZodNumber>;
+            memoryMb: z.ZodOptional<z.ZodNumber>;
+            role: z.ZodOptional<z.ZodString>;
+        }, "strip", z.ZodTypeAny, {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }, {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }>, "many">>;
+        services: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            status: z.ZodEnum<["running", "ready", "stopped"]>;
+            detail: z.ZodOptional<z.ZodString>;
+        }, "strip", z.ZodTypeAny, {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }, {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }>, "many">>;
+    }, "strip", z.ZodTypeAny, {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    }, {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    }>>;
 }, "strip", z.ZodTypeAny, {
     status: "online" | "busy" | "offline";
     memoryAvailable: number;
@@ -842,6 +1234,22 @@ export declare const WorkerHeartbeatPayloadSchema: z.ZodObject<{
     memoryUtilization: number;
     gpuUtilizations: number[];
     activeTaskIds: string[];
+    systemTelemetry?: {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    } | undefined;
 }, {
     status: "online" | "busy" | "offline";
     memoryAvailable: number;
@@ -849,6 +1257,22 @@ export declare const WorkerHeartbeatPayloadSchema: z.ZodObject<{
     roomId: string;
     cpuUtilization: number;
     memoryUtilization: number;
+    systemTelemetry?: {
+        uptimeSec?: number | undefined;
+        loadAvg?: number[] | undefined;
+        processes?: {
+            pid: number;
+            name: string;
+            cpuPct?: number | undefined;
+            memoryMb?: number | undefined;
+            role?: string | undefined;
+        }[] | undefined;
+        services?: {
+            status: "running" | "ready" | "stopped";
+            name: string;
+            detail?: string | undefined;
+        }[] | undefined;
+    } | undefined;
     gpuUtilizations?: number[] | undefined;
     activeTaskIds?: string[] | undefined;
 }>;
@@ -1001,14 +1425,14 @@ export declare const JobSubmitPayloadSchema: z.ZodObject<{
                 shared?: boolean | undefined;
             }[];
             outputFilename: string;
-            taskId?: string | undefined;
             name?: string | undefined;
+            taskId?: string | undefined;
             metadata?: Record<string, unknown> | undefined;
         }, {
             index: number;
             entrypoint: string;
-            taskId?: string | undefined;
             name?: string | undefined;
+            taskId?: string | undefined;
             args?: string[] | undefined;
             env?: Record<string, string> | undefined;
             inputs?: {
@@ -1087,8 +1511,8 @@ export declare const JobSubmitPayloadSchema: z.ZodObject<{
                 shared?: boolean | undefined;
             }[];
             outputFilename: string;
-            taskId?: string | undefined;
             name?: string | undefined;
+            taskId?: string | undefined;
             metadata?: Record<string, unknown> | undefined;
         }[] | undefined;
         aggregation?: {
@@ -1139,8 +1563,8 @@ export declare const JobSubmitPayloadSchema: z.ZodObject<{
         tasks?: {
             index: number;
             entrypoint: string;
-            taskId?: string | undefined;
             name?: string | undefined;
+            taskId?: string | undefined;
             args?: string[] | undefined;
             env?: Record<string, string> | undefined;
             inputs?: {
@@ -1214,8 +1638,8 @@ export declare const JobSubmitPayloadSchema: z.ZodObject<{
                 shared?: boolean | undefined;
             }[];
             outputFilename: string;
-            taskId?: string | undefined;
             name?: string | undefined;
+            taskId?: string | undefined;
             metadata?: Record<string, unknown> | undefined;
         }[] | undefined;
         aggregation?: {
@@ -1269,8 +1693,8 @@ export declare const JobSubmitPayloadSchema: z.ZodObject<{
         tasks?: {
             index: number;
             entrypoint: string;
-            taskId?: string | undefined;
             name?: string | undefined;
+            taskId?: string | undefined;
             args?: string[] | undefined;
             env?: Record<string, string> | undefined;
             inputs?: {
@@ -1956,6 +2380,72 @@ export declare const PAYLOAD_SCHEMAS: {
                 memoryLimitBytes?: number | undefined;
                 gpuEnabled?: boolean | undefined;
             }>>;
+            systemTelemetry: z.ZodOptional<z.ZodObject<{
+                uptimeSec: z.ZodOptional<z.ZodNumber>;
+                loadAvg: z.ZodOptional<z.ZodArray<z.ZodNumber, "many">>;
+                processes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                    pid: z.ZodNumber;
+                    name: z.ZodString;
+                    cpuPct: z.ZodOptional<z.ZodNumber>;
+                    memoryMb: z.ZodOptional<z.ZodNumber>;
+                    role: z.ZodOptional<z.ZodString>;
+                }, "strip", z.ZodTypeAny, {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }, {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }>, "many">>;
+                services: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodString;
+                    status: z.ZodEnum<["running", "ready", "stopped"]>;
+                    detail: z.ZodOptional<z.ZodString>;
+                }, "strip", z.ZodTypeAny, {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }, {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }>, "many">>;
+            }, "strip", z.ZodTypeAny, {
+                uptimeSec?: number | undefined;
+                loadAvg?: number[] | undefined;
+                processes?: {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }[] | undefined;
+                services?: {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }[] | undefined;
+            }, {
+                uptimeSec?: number | undefined;
+                loadAvg?: number[] | undefined;
+                processes?: {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }[] | undefined;
+                services?: {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }[] | undefined;
+            }>>;
         }, "strip", z.ZodTypeAny, {
             status: "online" | "busy" | "offline";
             workerId: string;
@@ -1986,6 +2476,22 @@ export declare const PAYLOAD_SCHEMAS: {
                 cpuLimitPercent?: number | undefined;
                 memoryLimitBytes?: number | undefined;
             } | undefined;
+            systemTelemetry?: {
+                uptimeSec?: number | undefined;
+                loadAvg?: number[] | undefined;
+                processes?: {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }[] | undefined;
+                services?: {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }[] | undefined;
+            } | undefined;
         }, {
             status: "online" | "busy" | "offline";
             workerId: string;
@@ -2015,6 +2521,22 @@ export declare const PAYLOAD_SCHEMAS: {
                 cpuLimitPercent?: number | undefined;
                 memoryLimitBytes?: number | undefined;
                 gpuEnabled?: boolean | undefined;
+            } | undefined;
+            systemTelemetry?: {
+                uptimeSec?: number | undefined;
+                loadAvg?: number[] | undefined;
+                processes?: {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }[] | undefined;
+                services?: {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }[] | undefined;
             } | undefined;
         }>;
         daemonVersion: z.ZodDefault<z.ZodString>;
@@ -2050,6 +2572,22 @@ export declare const PAYLOAD_SCHEMAS: {
                 cpuLimitPercent?: number | undefined;
                 memoryLimitBytes?: number | undefined;
             } | undefined;
+            systemTelemetry?: {
+                uptimeSec?: number | undefined;
+                loadAvg?: number[] | undefined;
+                processes?: {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }[] | undefined;
+                services?: {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }[] | undefined;
+            } | undefined;
         };
         daemonVersion: string;
     }, {
@@ -2084,6 +2622,22 @@ export declare const PAYLOAD_SCHEMAS: {
                 memoryLimitBytes?: number | undefined;
                 gpuEnabled?: boolean | undefined;
             } | undefined;
+            systemTelemetry?: {
+                uptimeSec?: number | undefined;
+                loadAvg?: number[] | undefined;
+                processes?: {
+                    pid: number;
+                    name: string;
+                    cpuPct?: number | undefined;
+                    memoryMb?: number | undefined;
+                    role?: string | undefined;
+                }[] | undefined;
+                services?: {
+                    status: "running" | "ready" | "stopped";
+                    name: string;
+                    detail?: string | undefined;
+                }[] | undefined;
+            } | undefined;
         };
         daemonVersion?: string | undefined;
     }>;
@@ -2096,6 +2650,72 @@ export declare const PAYLOAD_SCHEMAS: {
         memoryUtilization: z.ZodNumber;
         gpuUtilizations: z.ZodDefault<z.ZodArray<z.ZodNumber, "many">>;
         activeTaskIds: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        systemTelemetry: z.ZodOptional<z.ZodObject<{
+            uptimeSec: z.ZodOptional<z.ZodNumber>;
+            loadAvg: z.ZodOptional<z.ZodArray<z.ZodNumber, "many">>;
+            processes: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                pid: z.ZodNumber;
+                name: z.ZodString;
+                cpuPct: z.ZodOptional<z.ZodNumber>;
+                memoryMb: z.ZodOptional<z.ZodNumber>;
+                role: z.ZodOptional<z.ZodString>;
+            }, "strip", z.ZodTypeAny, {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }, {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }>, "many">>;
+            services: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodString;
+                status: z.ZodEnum<["running", "ready", "stopped"]>;
+                detail: z.ZodOptional<z.ZodString>;
+            }, "strip", z.ZodTypeAny, {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }, {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }>, "many">>;
+        }, "strip", z.ZodTypeAny, {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        }, {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        }>>;
     }, "strip", z.ZodTypeAny, {
         status: "online" | "busy" | "offline";
         memoryAvailable: number;
@@ -2105,6 +2725,22 @@ export declare const PAYLOAD_SCHEMAS: {
         memoryUtilization: number;
         gpuUtilizations: number[];
         activeTaskIds: string[];
+        systemTelemetry?: {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        } | undefined;
     }, {
         status: "online" | "busy" | "offline";
         memoryAvailable: number;
@@ -2112,6 +2748,22 @@ export declare const PAYLOAD_SCHEMAS: {
         roomId: string;
         cpuUtilization: number;
         memoryUtilization: number;
+        systemTelemetry?: {
+            uptimeSec?: number | undefined;
+            loadAvg?: number[] | undefined;
+            processes?: {
+                pid: number;
+                name: string;
+                cpuPct?: number | undefined;
+                memoryMb?: number | undefined;
+                role?: string | undefined;
+            }[] | undefined;
+            services?: {
+                status: "running" | "ready" | "stopped";
+                name: string;
+                detail?: string | undefined;
+            }[] | undefined;
+        } | undefined;
         gpuUtilizations?: number[] | undefined;
         activeTaskIds?: string[] | undefined;
     }>;
@@ -2264,14 +2916,14 @@ export declare const PAYLOAD_SCHEMAS: {
                     shared?: boolean | undefined;
                 }[];
                 outputFilename: string;
-                taskId?: string | undefined;
                 name?: string | undefined;
+                taskId?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             }, {
                 index: number;
                 entrypoint: string;
-                taskId?: string | undefined;
                 name?: string | undefined;
+                taskId?: string | undefined;
                 args?: string[] | undefined;
                 env?: Record<string, string> | undefined;
                 inputs?: {
@@ -2350,8 +3002,8 @@ export declare const PAYLOAD_SCHEMAS: {
                     shared?: boolean | undefined;
                 }[];
                 outputFilename: string;
-                taskId?: string | undefined;
                 name?: string | undefined;
+                taskId?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             }[] | undefined;
             aggregation?: {
@@ -2402,8 +3054,8 @@ export declare const PAYLOAD_SCHEMAS: {
             tasks?: {
                 index: number;
                 entrypoint: string;
-                taskId?: string | undefined;
                 name?: string | undefined;
+                taskId?: string | undefined;
                 args?: string[] | undefined;
                 env?: Record<string, string> | undefined;
                 inputs?: {
@@ -2477,8 +3129,8 @@ export declare const PAYLOAD_SCHEMAS: {
                     shared?: boolean | undefined;
                 }[];
                 outputFilename: string;
-                taskId?: string | undefined;
                 name?: string | undefined;
+                taskId?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             }[] | undefined;
             aggregation?: {
@@ -2532,8 +3184,8 @@ export declare const PAYLOAD_SCHEMAS: {
             tasks?: {
                 index: number;
                 entrypoint: string;
-                taskId?: string | undefined;
                 name?: string | undefined;
+                taskId?: string | undefined;
                 args?: string[] | undefined;
                 env?: Record<string, string> | undefined;
                 inputs?: {

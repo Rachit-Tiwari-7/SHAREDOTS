@@ -5,6 +5,7 @@ import {
   Box,
   Calculator,
   Cpu,
+  Download,
   Flame,
   Globe,
   Grid,
@@ -770,6 +771,23 @@ export function JobStudioPanel({
                 Progress:{" "}
                 <strong className="text-[#101828] font-bold">{jobDetail?.progress?.percent ?? 0}%</strong>
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const payload = JSON.stringify({ job: jobDetail, logs: jobLogs }, null, 2);
+                  const blob = new Blob([payload], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `sharedots-job-${activeJobId}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F9FAFB] hover:bg-[#F1F5F9] px-2.5 py-1 font-sans text-[11px] font-bold text-[#101828] cursor-pointer"
+              >
+                <Download className="h-3 w-3" />
+                Export JSON
+              </button>
             </div>
           </div>
 

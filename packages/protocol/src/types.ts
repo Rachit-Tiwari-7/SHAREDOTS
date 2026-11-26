@@ -10,6 +10,8 @@ import type {
   ExecutionStrategySchema,
   GpuInfoSchema,
   GpuRequirementSchema,
+  HostProcessInfoSchema,
+  HostServiceInfoSchema,
   JobAcceptedPayloadSchema,
   JobCancelPayloadSchema,
   JobCompletedPayloadSchema,
@@ -22,6 +24,7 @@ import type {
   ResourceRequirementsSchema,
   RuntimeSchema,
   SchedulingPolicySchema,
+  SystemTelemetrySchema,
   TaskAssignPayloadSchema,
   TaskCancelPayloadSchema,
   TaskCompletedPayloadSchema,
@@ -45,6 +48,9 @@ export type ExecutionStrategy = z.infer<typeof ExecutionStrategySchema>;
 export type GpuRequirement = z.infer<typeof GpuRequirementSchema>;
 export type WorkerStatus = z.infer<typeof WorkerStatusEnumSchema>;
 export type GpuInfo = z.infer<typeof GpuInfoSchema>;
+export type HostProcessInfo = z.infer<typeof HostProcessInfoSchema>;
+export type HostServiceInfo = z.infer<typeof HostServiceInfoSchema>;
+export type SystemTelemetry = z.infer<typeof SystemTelemetrySchema>;
 export type WorkerLimits = z.infer<typeof WorkerLimitsSchema>;
 export type WorkerCapabilities = z.infer<typeof WorkerCapabilitiesSchema>;
 export type ResourceRequirements = z.infer<typeof ResourceRequirementsSchema>;

@@ -12,6 +12,7 @@ import passport from "./middlewares/passport";
 import sessionRoutes from "./modules/session/session.routes";
 import { authenticateJWT } from "./common/strategies/jwt.strategy";
 import mfaRoutes from "./modules/mfa/mfa.routes";
+import { newsletterRouter, roomsRouter } from "./modules/workspace/workspace.routes";
 
 const app = express();
 const BASE_PATH = config.BASE_PATH;
@@ -42,6 +43,10 @@ app.use(`${BASE_PATH}/auth`, authRoutes);
 app.use(`${BASE_PATH}/mfa`, mfaRoutes);
 
 app.use(`${BASE_PATH}/session`, authenticateJWT, sessionRoutes);
+
+app.use(`${BASE_PATH}/newsletter`, newsletterRouter);
+
+app.use(`${BASE_PATH}/rooms`, roomsRouter);
 
 app.use(errorHandler);
 

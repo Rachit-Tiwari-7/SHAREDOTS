@@ -56,6 +56,11 @@ const SettingsPanel = dynamic(
   { loading: () => <PanelLoadingFallback label="settings" /> },
 );
 
+const AccountPanel = dynamic(
+  () => import("@/features/settings/AccountPanel").then((m) => m.AccountPanel),
+  { loading: () => <PanelLoadingFallback label="account & security" /> },
+);
+
 const HelpPanel = dynamic(
   () => import("@/features/help/HelpPanel").then((m) => m.HelpPanel),
   { loading: () => <PanelLoadingFallback label="help & reference" /> },
@@ -72,9 +77,9 @@ const MeshTopologyGalaxy = dynamic(
 );
 
 /** Root 3-column dashboard frame orchestrating navigation and code-split feature modules. */
-export function DashboardShell() {
+export function DashboardShell({ initialNav = "servers" }: { initialNav?: SidebarNav } = {}) {
   const [viewMode, setViewMode] = useState<"standard" | "galaxy">("standard");
-  const [sidebarNav, setSidebarNav] = useState<SidebarNav>("servers");
+  const [sidebarNav, setSidebarNav] = useState<SidebarNav>(initialNav);
   const [topTab, setTopTab] = useState<TopSubTab>("overview");
   const [showOnboardModal, setShowOnboardModal] = useState<boolean>(false);
 
@@ -136,6 +141,8 @@ export function DashboardShell() {
         <main className="flex flex-1 min-w-0 flex-col overflow-y-auto bg-[#F2F4F7]">
           <DashboardTopNav
             topTab={
+              sidebarNav === "account" ||
+              sidebarNav === "sessions" ||
               sidebarNav === "notifications" ||
               sidebarNav === "finances" ||
               sidebarNav === "settings" ||
@@ -155,7 +162,17 @@ export function DashboardShell() {
             cliRoomId={cliRoomId}
           />
 
-          <div className={sidebarNav === "help" ? "flex-1 bg-white" : "flex-1 p-6"}>
+          <div
+            className={
+              sidebarNav === "help" ||
+              sidebarNav === "account" ||
+              sidebarNav === "sessions" ||
+              sidebarNav === "settings" ||
+              sidebarNav === "finances"
+                ? "flex-1 bg-white"
+                : "flex-1 p-6"
+            }
+          >
             {sidebarNav === "notifications" ? (
               <NotificationsPanel
                 jobs={jobs}
@@ -173,6 +190,10 @@ export function DashboardShell() {
                 rooms={rooms}
                 cliRoomId={cliRoomId}
               />
+            ) : sidebarNav === "account" ? (
+              <AccountPanel section="security" />
+            ) : sidebarNav === "sessions" ? (
+              <AccountPanel section="sessions" />
             ) : sidebarNav === "settings" ? (
               <SettingsPanel
                 online={online}
@@ -180,6 +201,7 @@ export function DashboardShell() {
                 cliToken={cliToken}
                 cliCoordinator={cliCoordinator}
                 onChangeCoordinator={setCoordinatorUrl}
+                onOpenAccount={() => setSidebarNav("account")}
                 onEnterGalaxy={() => setViewMode("galaxy")}
               />
             ) : sidebarNav === "help" ? (
