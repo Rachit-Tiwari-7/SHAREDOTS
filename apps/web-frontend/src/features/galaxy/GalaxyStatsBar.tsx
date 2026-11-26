@@ -44,7 +44,7 @@ export function GalaxyStatsBar({
             onClick={() => onOpenPanelList?.("programs")}
           >
             <b className="group-hover:text-[#B9F046] transition">{fmtNum(totalMachines)}</b>
-            <span>connected services</span>
+            <span>connected machines</span>
           </button>
           <div className="xDyCiW_stat">
             <b>{fmtNum(totalTasks)}</b>
@@ -94,7 +94,7 @@ export function GalaxyStatsBar({
             onClick={() => onOpenPanelList?.("weaknesses")}
           >
             <b className="group-hover:text-[#B9F046] transition">{fmtNum(weaknessCount)}</b>
-            <span>engines</span>
+            <span>kernels</span>
           </button>
           <button
             type="button"
@@ -102,11 +102,11 @@ export function GalaxyStatsBar({
             onClick={() => onOpenPanelList?.("programs")}
           >
             <b className="group-hover:text-[#B9F046] transition">{fmtNum(totalMachines)}</b>
-            <span>programs</span>
+            <span>nodes</span>
           </button>
           <div className="xDyCiW_stat">
             <b className="text-[#B9F046]">
-              {totalThroughputGflops ? `${fmtBounty(totalThroughputGflops)} TFLOPS` : "4,734 TFLOPS"}
+              {totalThroughputGflops ? `${fmtBounty(totalThroughputGflops)} GFLOPS` : "506,574 GFLOPS"}
             </b>
             <span>throughput</span>
           </div>
@@ -115,10 +115,10 @@ export function GalaxyStatsBar({
 
       <p>
         {isCvesLens
-          ? "Each key is a year and each strip a chronological batch of compute partitions, red at the root where leases are active. Click a dot or a year."
+          ? "Each key is an epoch and each strip a chronological batch of task partitions, highlighted at the root where burst leases are active. Click a dot or an epoch."
           : isProgramsLens
-          ? "Each hub is a letter and each strip a compute service node. Every logo inside is an active compute node too: click a letter or a logo to open its own dial."
-          : "Each strip is a compute engine and each particle in it a partitioned task chunk. Lines through the middle join clusters that execute together in the mesh."}
+          ? "Each hub is an alphanumeric group and each strip a connected machine. Every badge inside is an active compute node too: click a letter or badge to open its lane dial."
+          : "Each strip is a partition kernel and each dot a distributed task chunk. Arcs through the core join clusters that co-execute across mesh peers."}
       </p>
     </div>
   );

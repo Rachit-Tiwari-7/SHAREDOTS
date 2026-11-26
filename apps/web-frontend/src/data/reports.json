@@ -1,125 +1,1951 @@
 [
   {
-    "id": "H1-1829041",
-    "title": "Account Takeover via OAuth state parameter omission in mobile login flow",
-    "program": "Shopify",
-    "reporter": "albinowax",
-    "bounty": "$15,000",
-    "severity": "Critical",
-    "disclosedDate": "2024-10-18",
-    "weakness": "Authentication",
-    "cve": "CVE-2024-41901",
-    "summary": "The OAuth flow on mobile clients failed to strictly validate the CSRF state parameter when exchanging authorization codes. An attacker could pre-generate a code and trick the victim into linking accounts.",
-    "timeline": [
+    "id": "MESH-2026-40217",
+    "title": "Llama-3-70B LoRA Ring AllReduce — 128 Peer Gradient Sync",
+    "node": "fra-gpu-pool-044",
+    "cluster": "MLGR",
+    "kernel": "Ring AllReduce Gradient Sync",
+    "computeYield": "148.2 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "12.0 ms",
+    "sha256": "sha256:11467bb0e51a4f84b9ee23588dc2f72c5b7895b2cfec092643607d9ab7d4f10e",
+    "peerHops": [
       {
-        "date": "2024-10-01",
-        "event": "Report submitted by researcher"
+        "host": "atlas-blade-iad-001",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
       },
       {
-        "date": "2024-10-02",
-        "event": "Triaged as Critical by security team"
+        "host": "titan-h100-nrt-019",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
       },
       {
-        "date": "2024-10-08",
-        "event": "Fix deployed to production"
+        "host": "fra-gpu-pool-044",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "12.2 ms"
       },
       {
-        "date": "2024-10-10",
-        "event": "$15,000 bounty awarded"
+        "host": "quorum-node-lhr-088",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-40217 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Ring AllReduce Gradient Sync), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "atlas-blade-iad-001",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-40217 (Ring AllReduce Gradient Sync) -> HMAC signature verified"
       },
       {
-        "date": "2024-10-18",
-        "event": "Public disclosure approved"
+        "host": "titan-h100-nrt-019",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "fra-gpu-pool-044",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (148.2 TFLOPS allocated)"
+      },
+      {
+        "host": "fra-gpu-pool-044",
+        "level": "EXEC",
+        "time": "00:00.032",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "quorum-node-lhr-088",
+        "level": "VERIFY",
+        "time": "00:00.043",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:11467bb0e51a4f84... committed"
       }
     ]
   },
   {
-    "id": "H1-1934812",
-    "title": "SSRF via Webhook URL parsing using IPv6 representation bypass",
-    "program": "GitLab",
-    "reporter": "orange_tsai",
-    "bounty": "$12,500",
-    "severity": "High",
-    "disclosedDate": "2024-09-22",
-    "weakness": "Server-Side Request Forgery",
-    "cve": "CVE-2024-38290",
-    "summary": "By specifying IPv6-mapped IPv4 addresses (::ffff:169.254.169.254), the webhook URL blacklist filter was bypassed, permitting full access to internal AWS metadata service.",
-    "timeline": [
+    "id": "MESH-2026-90817",
+    "title": "16384x16384 Blocked GEMM FP32 Factorization — 64 Workers",
+    "node": "darwin-m3max-iad-017",
+    "cluster": "BLAS",
+    "kernel": "Blocked GEMM FP32 Tile Multiply",
+    "computeYield": "92.4 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "19.3 ms",
+    "sha256": "sha256:366ba0d50a3f74a9de13487db2e71c5184a1bedbf815324f6c89a6c3e0fd1a37",
+    "peerHops": [
       {
-        "date": "2024-09-05",
-        "event": "Report submitted"
+        "host": "sigma-blas-sfo-002",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
       },
       {
-        "date": "2024-09-06",
-        "event": "Triaged as High severity"
+        "host": "epyc-rack-fra-011",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
       },
       {
-        "date": "2024-09-15",
-        "event": "Patch released in security update"
+        "host": "darwin-m3max-iad-017",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "19.2 ms"
       },
       {
-        "date": "2024-09-22",
-        "event": "Disclosed publicly"
+        "host": "zurich-quant-arn-031",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-90817 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Blocked GEMM FP32 Tile Multiply), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "sigma-blas-sfo-002",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-90817 (Blocked GEMM FP32 Tile Multiply) -> HMAC signature verified"
+      },
+      {
+        "host": "epyc-rack-fra-011",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "darwin-m3max-iad-017",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (92.4 TFLOPS allocated)"
+      },
+      {
+        "host": "darwin-m3max-iad-017",
+        "level": "EXEC",
+        "time": "00:00.039",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "zurich-quant-arn-031",
+        "level": "VERIFY",
+        "time": "00:00.050",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:366ba0d50a3f74a9... committed"
       }
     ]
   },
   {
-    "id": "H1-1772910",
-    "title": "SQL Injection in GraphQL search filter parameter",
-    "program": "Uber",
-    "reporter": "nahamsec",
-    "bounty": "$10,000",
-    "severity": "Critical",
-    "disclosedDate": "2024-08-14",
-    "weakness": "SQL Injection",
-    "cve": "CVE-2024-29182",
-    "summary": "A subfield inside GraphQL query search filters was concatenated directly into an internal PostgreSQL query without prepared statement bindings.",
-    "timeline": [
+    "id": "MESH-2026-11660",
+    "title": "Monte Carlo Portfolio VaR Stress Sweep (10M Paths / 42 Nodes)",
+    "node": "london-rack-lhr-015",
+    "cluster": "FIN",
+    "kernel": "Historical VaR Tail Loss Replay",
+    "computeYield": "64.8 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "26.6 ms",
+    "sha256": "sha256:5b90c5fa2f6499ce03386da2d70c4176adcae704213e5b7895b2cfec09264360",
+    "peerHops": [
       {
-        "date": "2024-08-01",
-        "event": "Report received"
+        "host": "zurich-quant-arn-004",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
       },
       {
-        "date": "2024-08-02",
-        "event": "Hotfix applied within 4 hours"
+        "host": "boston-sim-iad-023",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
       },
       {
-        "date": "2024-08-05",
-        "event": "$10,000 bounty awarded"
+        "host": "london-rack-lhr-015",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "26.2 ms"
       },
       {
-        "date": "2024-08-14",
-        "event": "Report disclosed"
+        "host": "vault-cas-fra-072",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-11660 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Historical VaR Tail Loss Replay), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "zurich-quant-arn-004",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-11660 (Historical VaR Tail Loss Replay) -> HMAC signature verified"
+      },
+      {
+        "host": "boston-sim-iad-023",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "london-rack-lhr-015",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (64.8 TFLOPS allocated)"
+      },
+      {
+        "host": "london-rack-lhr-015",
+        "level": "EXEC",
+        "time": "00:00.046",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "vault-cas-fra-072",
+        "level": "VERIFY",
+        "time": "00:00.057",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:5b90c5fa2f6499ce... committed"
       }
     ]
   },
   {
-    "id": "H1-1640192",
-    "title": "Stored XSS via SVG profile picture upload with embedded JavaScript XML tags",
-    "program": "Nextcloud",
-    "reporter": "fransrosen",
-    "bounty": "$4,500",
-    "severity": "Medium",
-    "disclosedDate": "2024-07-30",
-    "weakness": "Cross-site Scripting",
-    "cve": "CVE-2024-21908",
-    "summary": "SVG sanitation allowed `<foreignObject>` tags containing HTML that bypassed the Content Security Policy under specific legacy browser configurations.",
-    "timeline": [
+    "id": "MESH-2026-12315",
+    "title": "WebAssembly WASI SIMD-128 Edge Image Pipeline — 96 Isolates",
+    "node": "wasm-edge-sin-094",
+    "cluster": "WASM",
+    "kernel": "SIMD-128 Vector Dot-Product Kernel",
+    "computeYield": "31.6 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "33.9 ms",
+    "sha256": "sha256:80b5ea1f5489bef3285d92c7fc31669bd6f3102d4a6784a1bedbf815324f6c89",
+    "peerHops": [
       {
-        "date": "2024-07-12",
-        "event": "Report submitted"
+        "host": "breeze-wasm-lhr-006",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
       },
       {
-        "date": "2024-07-14",
-        "event": "Confirmed and triaged"
+        "host": "edge-pi5-nrt-051",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
       },
       {
-        "date": "2024-07-25",
-        "event": "Fix merged into stable branch"
+        "host": "wasm-edge-sin-094",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "33.2 ms"
       },
       {
-        "date": "2024-07-30",
-        "event": "Disclosed"
+        "host": "ion-sandbox-sfo-018",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-12315 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (SIMD-128 Vector Dot-Product Kernel), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "breeze-wasm-lhr-006",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-12315 (SIMD-128 Vector Dot-Product Kernel) -> HMAC signature verified"
+      },
+      {
+        "host": "edge-pi5-nrt-051",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "wasm-edge-sin-094",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (31.6 TFLOPS allocated)"
+      },
+      {
+        "host": "wasm-edge-sin-094",
+        "level": "EXEC",
+        "time": "00:00.053",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "ion-sandbox-sfo-018",
+        "level": "VERIFY",
+        "time": "00:00.064",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:80b5ea1f5489bef3... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-97229",
+    "title": "Blender Cycles 4K Raytraced Frame Sequence — 84 Tile Nodes",
+    "node": "umbra-render-sfo-066",
+    "cluster": "REND",
+    "kernel": "Cycles Tile Path-Tracing Bucket",
+    "computeYield": "118.5 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "40.2 ms",
+    "sha256": "sha256:a5da0f4479aee3184d82b7ec21568bc0ff1c39567390adcae704213e5b7895b2",
+    "peerHops": [
+      {
+        "host": "lumen-render-fra-009",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "paris-render-lhr-027",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "umbra-render-sfo-066",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "40.2 ms"
+      },
+      {
+        "host": "rtx4090-iad-081",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-97229 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Cycles Tile Path-Tracing Bucket), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "lumen-render-fra-009",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-97229 (Cycles Tile Path-Tracing Bucket) -> HMAC signature verified"
+      },
+      {
+        "host": "paris-render-lhr-027",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "umbra-render-sfo-066",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (118.5 TFLOPS allocated)"
+      },
+      {
+        "host": "umbra-render-sfo-066",
+        "level": "EXEC",
+        "time": "00:00.060",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "rtx4090-iad-081",
+        "level": "VERIFY",
+        "time": "00:00.071",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:a5da0f4479aee318... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-11149",
+    "title": "Python @remote SciPy RK45 Fluid Solver — Cloudpickle DAG",
+    "node": "geneva-lab-fra-058",
+    "cluster": "PYRT",
+    "kernel": "SciPy ODE Adaptive RK45 Solver",
+    "computeYield": "41.2 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "47.5 ms",
+    "sha256": "sha256:caff34699ed3083d72a7dc11467bb0e52845627f9cb9d6f3102d4a6784a1bedb",
+    "peerHops": [
+      {
+        "host": "boston-sim-iad-008",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "darwin-m3max-sfo-033",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "geneva-lab-fra-058",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "47.2 ms"
+      },
+      {
+        "host": "apollo-edge-bom-102",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-11149 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (SciPy ODE Adaptive RK45 Solver), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "boston-sim-iad-008",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-11149 (SciPy ODE Adaptive RK45 Solver) -> HMAC signature verified"
+      },
+      {
+        "host": "darwin-m3max-sfo-033",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "geneva-lab-fra-058",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (41.2 TFLOPS allocated)"
+      },
+      {
+        "host": "geneva-lab-fra-058",
+        "level": "EXEC",
+        "time": "00:00.067",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "apollo-edge-bom-102",
+        "level": "VERIFY",
+        "time": "00:00.078",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:caff34699ed3083d... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10961",
+    "title": "Smith-Waterman Metagenomic Alignment — 2.4B K-Mers across Mesh",
+    "node": "epyc-rack-arn-077",
+    "cluster": "BIO",
+    "kernel": "Smith-Waterman Genomic K-Mer Aligner",
+    "computeYield": "76.0 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "54.8 ms",
+    "sha256": "sha256:ef24598ec3f82d6297cc01366ba0d50a516e8ba8c5e2ff1c39567390adcae704",
+    "peerHops": [
+      {
+        "host": "geneva-lab-fra-012",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "novartis-shard-lhr-049",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "epyc-rack-arn-077",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "54.2 ms"
+      },
+      {
+        "host": "quorum-node-iad-121",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10961 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Smith-Waterman Genomic K-Mer Aligner), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "geneva-lab-fra-012",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10961 (Smith-Waterman Genomic K-Mer Aligner) -> HMAC signature verified"
+      },
+      {
+        "host": "novartis-shard-lhr-049",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "epyc-rack-arn-077",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (76.0 TFLOPS allocated)"
+      },
+      {
+        "host": "epyc-rack-arn-077",
+        "level": "EXEC",
+        "time": "00:00.074",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "quorum-node-iad-121",
+        "level": "VERIFY",
+        "time": "00:00.085",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:ef24598ec3f82d62... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10962",
+    "title": "FFmpeg AV1 Two-Pass 8K Transcode GOP Split — 52 Peer Nodes",
+    "node": "fiber-mesh-iad-064",
+    "cluster": "REND",
+    "kernel": "AV1 Two-Pass Bitrate Shard",
+    "computeYield": "54.9 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "61.1 ms",
+    "sha256": "sha256:14497eb3e81d5287bcf1265b90c5fa2f7a97b4d1ee0b2845627f9cb9d6f3102d",
+    "peerHops": [
+      {
+        "host": "helsinki-node-arn-014",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "render-farm-sfo-039",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "fiber-mesh-iad-064",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "61.2 ms"
+      },
+      {
+        "host": "nyc-core-iad-105",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10962 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (AV1 Two-Pass Bitrate Shard), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "helsinki-node-arn-014",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10962 (AV1 Two-Pass Bitrate Shard) -> HMAC signature verified"
+      },
+      {
+        "host": "render-farm-sfo-039",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "fiber-mesh-iad-064",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (54.9 TFLOPS allocated)"
+      },
+      {
+        "host": "fiber-mesh-iad-064",
+        "level": "EXEC",
+        "time": "00:00.081",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "nyc-core-iad-105",
+        "level": "VERIFY",
+        "time": "00:00.092",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:14497eb3e81d5287... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-11044",
+    "title": "Rust ThinLTO & Cargo Workspace Action-Cache Build Wave",
+    "node": "graviton-c7g-iad-071",
+    "cluster": "BUILD",
+    "kernel": "Rust & LLVM ThinLTO Action Cache",
+    "computeYield": "28.4 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "68.4 ms",
+    "sha256": "sha256:396ea3d80d4277ace1164b80b5ea1f54a3c0ddfa1734516e8ba8c5e2ff1c3956",
+    "peerHops": [
+      {
+        "host": "forge-build-fra-016",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "chronos-ci-sfo-042",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "graviton-c7g-iad-071",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "68.2 ms"
+      },
+      {
+        "host": "harbor-cache-lhr-098",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-11044 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Rust & LLVM ThinLTO Action Cache), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "forge-build-fra-016",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-11044 (Rust & LLVM ThinLTO Action Cache) -> HMAC signature verified"
+      },
+      {
+        "host": "chronos-ci-sfo-042",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "graviton-c7g-iad-071",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (28.4 TFLOPS allocated)"
+      },
+      {
+        "host": "graviton-c7g-iad-071",
+        "level": "EXEC",
+        "time": "00:00.088",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "harbor-cache-lhr-098",
+        "level": "VERIFY",
+        "time": "00:00.099",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:396ea3d80d4277ac... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-96656",
+    "title": "Arrow IPC Zero-Copy Parquet 1.8TB Telemetry Compaction",
+    "node": "vault-cas-fra-083",
+    "cluster": "DATA",
+    "kernel": "Arrow IPC Zero-Copy Parquet Merge",
+    "computeYield": "47.3 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "12.7 ms",
+    "sha256": "sha256:5e93c8fd32679cd1063b70a5da0f4479cce90623405d7a97b4d1ee0b2845627f",
+    "peerHops": [
+      {
+        "host": "denver-nvme-sfo-021",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "yotta-store-iad-045",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "vault-cas-fra-083",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "12.2 ms"
+      },
+      {
+        "host": "data-pool-nrt-112",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-96656 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Arrow IPC Zero-Copy Parquet Merge), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "denver-nvme-sfo-021",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-96656 (Arrow IPC Zero-Copy Parquet Merge) -> HMAC signature verified"
+      },
+      {
+        "host": "yotta-store-iad-045",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "vault-cas-fra-083",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (47.3 TFLOPS allocated)"
+      },
+      {
+        "host": "vault-cas-fra-083",
+        "level": "EXEC",
+        "time": "00:00.032",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "data-pool-nrt-112",
+        "level": "VERIFY",
+        "time": "00:00.043",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:5e93c8fd32679cd1... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-96652",
+    "title": "Chase-Lev Lock-Free Work-Stealing Queue Rebalance Drill",
+    "node": "queue-steal-iad-079",
+    "cluster": "P2P",
+    "kernel": "Chase-Lev Lock-Free Deque Steal",
+    "computeYield": "19.8 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "19.0 ms",
+    "sha256": "sha256:83b8ed22578cc1f62b6095caff34699ef5122f4c6986a3c0ddfa1734516e8ba8",
+    "peerHops": [
+      {
+        "host": "hermes-p2p-lhr-024",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "wg0-relay-fra-053",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "queue-steal-iad-079",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "19.2 ms"
+      },
+      {
+        "host": "orbit-peer-sin-116",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-96652 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Chase-Lev Lock-Free Deque Steal), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "hermes-p2p-lhr-024",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-96652 (Chase-Lev Lock-Free Deque Steal) -> HMAC signature verified"
+      },
+      {
+        "host": "wg0-relay-fra-053",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "queue-steal-iad-079",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (19.8 TFLOPS allocated)"
+      },
+      {
+        "host": "queue-steal-iad-079",
+        "level": "EXEC",
+        "time": "00:00.039",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "orbit-peer-sin-116",
+        "level": "VERIFY",
+        "time": "00:00.050",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:83b8ed22578cc1f6... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-96654",
+    "title": "Whisper-Large-v3 Distributed Speech Diarization — 3,200 Chunks",
+    "node": "ml-shard-fra-091",
+    "cluster": "AUDIO",
+    "kernel": "Whisper ASR Audio Segment Shard",
+    "computeYield": "83.7 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "26.3 ms",
+    "sha256": "sha256:a8dd12477cb1e61b5085baef24598ec31e3b587592afcce90623405d7a97b4d1",
+    "peerHops": [
+      {
+        "host": "wavelet-dsp-nrt-026",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "echo-relay-sfo-055",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "ml-shard-fra-091",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "26.2 ms"
+      },
+      {
+        "host": "tokyo-gpu-nrt-128",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-96654 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Whisper ASR Audio Segment Shard), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "wavelet-dsp-nrt-026",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-96654 (Whisper ASR Audio Segment Shard) -> HMAC signature verified"
+      },
+      {
+        "host": "echo-relay-sfo-055",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "ml-shard-fra-091",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (83.7 TFLOPS allocated)"
+      },
+      {
+        "host": "ml-shard-fra-091",
+        "level": "EXEC",
+        "time": "00:00.046",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "tokyo-gpu-nrt-128",
+        "level": "VERIFY",
+        "time": "00:00.057",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:a8dd12477cb1e61b... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-96655",
+    "title": "Lattice Boltzmann 3D Aerodynamics Mesh — 1.2B Voxel Cells",
+    "node": "lattice-sim-lhr-089",
+    "cluster": "SIM",
+    "kernel": "Lattice Boltzmann 2D Fluid Step",
+    "computeYield": "105.4 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "33.6 ms",
+    "sha256": "sha256:cd02376ca1d60b4075aadf14497eb3e84764819ebbd8f5122f4c6986a3c0ddfa",
+    "peerHops": [
+      {
+        "host": "equinox-sim-fra-029",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "boston-sim-iad-061",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "lattice-sim-lhr-089",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "33.2 ms"
+      },
+      {
+        "host": "ceres-arm64-arn-134",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-96655 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Lattice Boltzmann 2D Fluid Step), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "equinox-sim-fra-029",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-96655 (Lattice Boltzmann 2D Fluid Step) -> HMAC signature verified"
+      },
+      {
+        "host": "boston-sim-iad-061",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "lattice-sim-lhr-089",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (105.4 TFLOPS allocated)"
+      },
+      {
+        "host": "lattice-sim-lhr-089",
+        "level": "EXEC",
+        "time": "00:00.053",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "ceres-arm64-arn-134",
+        "level": "VERIFY",
+        "time": "00:00.064",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:cd02376ca1d60b40... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10276",
+    "title": "Rootless OCI Warm Container Snapshot Sync across 300 Nodes",
+    "node": "nimbus-cloud-sfo-093",
+    "cluster": "OCI",
+    "kernel": "Warm Container Pool Lease Handoff",
+    "computeYield": "22.1 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "40.9 ms",
+    "sha256": "sha256:f2275c91c6fb30659acf04396ea3d80d708daac7e4011e3b587592afcce90623",
+    "peerHops": [
+      {
+        "host": "k8s-worker-iad-031",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "harbor-cache-fra-062",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "nimbus-cloud-sfo-093",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "40.2 ms"
+      },
+      {
+        "host": "graviton-c7g-lhr-141",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10276 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Warm Container Pool Lease Handoff), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "k8s-worker-iad-031",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10276 (Warm Container Pool Lease Handoff) -> HMAC signature verified"
+      },
+      {
+        "host": "harbor-cache-fra-062",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "nimbus-cloud-sfo-093",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (22.1 TFLOPS allocated)"
+      },
+      {
+        "host": "nimbus-cloud-sfo-093",
+        "level": "EXEC",
+        "time": "00:00.060",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "graviton-c7g-lhr-141",
+        "level": "VERIFY",
+        "time": "00:00.071",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:f2275c91c6fb3065... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-21589",
+    "title": "Quorum 2-of-3 Merkle-DAG Artifact Seal Verification Batch",
+    "node": "vault-cas-lhr-099",
+    "cluster": "HASH",
+    "kernel": "Quorum 2-of-3 Output Reconciler",
+    "computeYield": "35.0 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "47.2 ms",
+    "sha256": "sha256:174c81b6eb20558abff4295e93c8fd3299b6d3f00d2a4764819ebbd8f5122f4c",
+    "peerHops": [
+      {
+        "host": "krypton-hash-fra-034",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "quorum-node-iad-065",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "vault-cas-lhr-099",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "47.2 ms"
+      },
+      {
+        "host": "zero-trust-arn-144",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-21589 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Quorum 2-of-3 Output Reconciler), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "krypton-hash-fra-034",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-21589 (Quorum 2-of-3 Output Reconciler) -> HMAC signature verified"
+      },
+      {
+        "host": "quorum-node-iad-065",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "vault-cas-lhr-099",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (35.0 TFLOPS allocated)"
+      },
+      {
+        "host": "vault-cas-lhr-099",
+        "level": "EXEC",
+        "time": "00:00.067",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "zero-trust-arn-144",
+        "level": "VERIFY",
+        "time": "00:00.078",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:174c81b6eb20558a... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10513",
+    "title": "MILP Global Logistics Routing Optimization — Branch & Bound",
+    "node": "berlin-rack-fra-101",
+    "cluster": "OPT",
+    "kernel": "Branch-and-Bound MILP Tree Split",
+    "computeYield": "58.6 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "54.5 ms",
+    "sha256": "sha256:3c71a6db10457aafe4194e83b8ed2257c2dffc193653708daac7e4011e3b5875",
+    "peerHops": [
+      {
+        "host": "euclid-math-lhr-037",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "quantum-sim-fra-068",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "berlin-rack-fra-101",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "54.2 ms"
+      },
+      {
+        "host": "matrix-node-iad-149",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10513 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Branch-and-Bound MILP Tree Split), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "euclid-math-lhr-037",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10513 (Branch-and-Bound MILP Tree Split) -> HMAC signature verified"
+      },
+      {
+        "host": "quantum-sim-fra-068",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "berlin-rack-fra-101",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (58.6 TFLOPS allocated)"
+      },
+      {
+        "host": "berlin-rack-fra-101",
+        "level": "EXEC",
+        "time": "00:00.074",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "matrix-node-iad-149",
+        "level": "VERIFY",
+        "time": "00:00.085",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:3c71a6db10457aaf... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10514",
+    "title": "Bulk-Synchronous PageRank & SSSP — 480M Edge Social Graph",
+    "node": "graph-engine-nrt-108",
+    "cluster": "GRAPH",
+    "kernel": "Bulk-Synchronous PageRank & SSSP",
+    "computeYield": "67.2 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "61.8 ms",
+    "sha256": "sha256:6196cb00356a9fd4093e73a8dd12477ceb0825425f7c99b6d3f00d2a4764819e",
+    "peerHops": [
+      {
+        "host": "nexus-relay-sfo-040",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "cluster-ny-iad-074",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "graph-engine-nrt-108",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "61.2 ms"
+      },
+      {
+        "host": "epyc-rack-lhr-152",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10514 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Bulk-Synchronous PageRank & SSSP), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "nexus-relay-sfo-040",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10514 (Bulk-Synchronous PageRank & SSSP) -> HMAC signature verified"
+      },
+      {
+        "host": "cluster-ny-iad-074",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "graph-engine-nrt-108",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (67.2 TFLOPS allocated)"
+      },
+      {
+        "host": "graph-engine-nrt-108",
+        "level": "EXEC",
+        "time": "00:00.081",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "epyc-rack-lhr-152",
+        "level": "VERIFY",
+        "time": "00:00.092",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:6196cb00356a9fd4... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10493",
+    "title": "H3 Hexagonal Geo-Telemetry Rollup & Kalman Filter Fusion",
+    "node": "drift-edge-sfo-110",
+    "cluster": "EDGE",
+    "kernel": "H3 Hexagonal Geo-Index Rollup",
+    "computeYield": "24.5 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "68.1 ms",
+    "sha256": "sha256:86bbf0255a8fc4f92e6398cd02376ca114314e6b88a5c2dffc193653708daac7",
+    "peerHops": [
+      {
+        "host": "edge-pi5-sin-043",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "zephyr-iot-nrt-076",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "drift-edge-sfo-110",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "68.2 ms"
+      },
+      {
+        "host": "apollo-edge-bom-156",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10493 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (H3 Hexagonal Geo-Index Rollup), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "edge-pi5-sin-043",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10493 (H3 Hexagonal Geo-Index Rollup) -> HMAC signature verified"
+      },
+      {
+        "host": "zephyr-iot-nrt-076",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "drift-edge-sfo-110",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (24.5 TFLOPS allocated)"
+      },
+      {
+        "host": "drift-edge-sfo-110",
+        "level": "EXEC",
+        "time": "00:00.088",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "apollo-edge-bom-156",
+        "level": "VERIFY",
+        "time": "00:00.099",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:86bbf0255a8fc4f9... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-15330",
+    "title": "Sparse CSR Conjugate Gradient Structural Finite-Element Solve",
+    "node": "sigma-blas-lhr-114",
+    "cluster": "BLAS",
+    "kernel": "Sparse CSR Conjugate Gradient",
+    "computeYield": "89.1 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "12.4 ms",
+    "sha256": "sha256:abe0154a7fb4e91e5388bdf2275c91c63d5a7794b1ceeb0825425f7c99b6d3f0",
+    "peerHops": [
+      {
+        "host": "cascade-blas-fra-046",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "linpack-box-iad-080",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "sigma-blas-lhr-114",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "12.2 ms"
+      },
+      {
+        "host": "munich-blade-fra-160",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-15330 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Sparse CSR Conjugate Gradient), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "cascade-blas-fra-046",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-15330 (Sparse CSR Conjugate Gradient) -> HMAC signature verified"
+      },
+      {
+        "host": "linpack-box-iad-080",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "sigma-blas-lhr-114",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (89.1 TFLOPS allocated)"
+      },
+      {
+        "host": "sigma-blas-lhr-114",
+        "level": "EXEC",
+        "time": "00:00.032",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "munich-blade-fra-160",
+        "level": "VERIFY",
+        "time": "00:00.043",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:abe0154a7fb4e91e... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-16308",
+    "title": "FlashAttention-2 Context Window 128k KV-Cache Distributed Eval",
+    "node": "polaris-ml-nrt-119",
+    "cluster": "MLGR",
+    "kernel": "FlashAttention Tile Softmax Pass",
+    "computeYield": "162.8 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "19.7 ms",
+    "sha256": "sha256:d0053a6fa4d90e4378ade2174c81b6eb6683a0bddaf714314e6b88a5c2dffc19",
+    "peerHops": [
+      {
+        "host": "titan-h100-sfo-048",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "hyperion-gpu-iad-084",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "polaris-ml-nrt-119",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "19.2 ms"
+      },
+      {
+        "host": "vertex-ml-lhr-165",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-16308 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (FlashAttention Tile Softmax Pass), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "titan-h100-sfo-048",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-16308 (FlashAttention Tile Softmax Pass) -> HMAC signature verified"
+      },
+      {
+        "host": "hyperion-gpu-iad-084",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "polaris-ml-nrt-119",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (162.8 TFLOPS allocated)"
+      },
+      {
+        "host": "polaris-ml-nrt-119",
+        "level": "EXEC",
+        "time": "00:00.039",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "vertex-ml-lhr-165",
+        "level": "VERIFY",
+        "time": "00:00.050",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:d0053a6fa4d90e43... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-10248",
+    "title": "Spot Preemption Drain & Checkpoint Handoff Stress Simulation",
+    "node": "spot-drain-sfo-122",
+    "cluster": "OTHER",
+    "kernel": "Preemption Checkpoint Drain",
+    "computeYield": "15.4 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "26.0 ms",
+    "sha256": "sha256:f52a5f94c9fe33689dd2073c71a6db108facc9e603203d5a7794b1ceeb082542",
+    "peerHops": [
+      {
+        "host": "raft-coord-iad-050",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "hydra-orch-fra-086",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "spot-drain-sfo-122",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "26.2 ms"
+      },
+      {
+        "host": "beacon-peer-lhr-170",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-10248 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Preemption Checkpoint Drain), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "raft-coord-iad-050",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-10248 (Preemption Checkpoint Drain) -> HMAC signature verified"
+      },
+      {
+        "host": "hydra-orch-fra-086",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "spot-drain-sfo-122",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (15.4 TFLOPS allocated)"
+      },
+      {
+        "host": "spot-drain-sfo-122",
+        "level": "EXEC",
+        "time": "00:00.046",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "beacon-peer-lhr-170",
+        "level": "VERIFY",
+        "time": "00:00.057",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:f52a5f94c9fe3368... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-87902",
+    "title": "Molecular Dynamics Amber Protein Folding — 50ns Trajectory Shard",
+    "node": "geneva-lab-arn-124",
+    "cluster": "SIM",
+    "kernel": "Molecular Dynamics Verlet Integrator",
+    "computeYield": "112.0 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "33.3 ms",
+    "sha256": "sha256:1a4f84b9ee23588dc2f72c6196cb0035b8d5f20f2c496683a0bddaf714314e6b",
+    "peerHops": [
+      {
+        "host": "molecular-fra-052",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "ceres-arm64-lhr-088",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "geneva-lab-arn-124",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "33.2 ms"
+      },
+      {
+        "host": "darwin-m3max-iad-174",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-87902 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Molecular Dynamics Verlet Integrator), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "molecular-fra-052",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-87902 (Molecular Dynamics Verlet Integrator) -> HMAC signature verified"
+      },
+      {
+        "host": "ceres-arm64-lhr-088",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "geneva-lab-arn-124",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (112.0 TFLOPS allocated)"
+      },
+      {
+        "host": "geneva-lab-arn-124",
+        "level": "EXEC",
+        "time": "00:00.053",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "darwin-m3max-iad-174",
+        "level": "VERIFY",
+        "time": "00:00.064",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:1a4f84b9ee23588d... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-71362",
+    "title": "OpenEXR 128-Layer Film VFX Denoise & Lightmap UV Atlas Wave",
+    "node": "vfx-blade-iad-126",
+    "cluster": "REND",
+    "kernel": "OIDN AI Denoiser Frame Tile",
+    "computeYield": "94.7 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "40.6 ms",
+    "sha256": "sha256:3f74a9de13487db2e71c5186bbf0255ae1fe1b3855728facc9e603203d5a7794",
+    "peerHops": [
+      {
+        "host": "paris-render-lhr-054",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "lumen-render-sfo-090",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "vfx-blade-iad-126",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "40.2 ms"
+      },
+      {
+        "host": "rtx4090-nrt-179",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-71362 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (OIDN AI Denoiser Frame Tile), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "paris-render-lhr-054",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-71362 (OIDN AI Denoiser Frame Tile) -> HMAC signature verified"
+      },
+      {
+        "host": "lumen-render-sfo-090",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "vfx-blade-iad-126",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (94.7 TFLOPS allocated)"
+      },
+      {
+        "host": "vfx-blade-iad-126",
+        "level": "EXEC",
+        "time": "00:00.060",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "rtx4090-nrt-179",
+        "level": "VERIFY",
+        "time": "00:00.071",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:3f74a9de13487db2... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-93616",
+    "title": "Gaussian Copula Credit Risk Monte Carlo — 4.8M Scenarios",
+    "node": "nyc-core-iad-130",
+    "cluster": "FIN",
+    "kernel": "Gaussian Copula Default Correlation",
+    "computeYield": "71.3 TFLOPS",
+    "priority": "Balanced Pool",
+    "disclosedDate": "2026-11-26",
+    "latency": "47.9 ms",
+    "sha256": "sha256:6499ce03386da2d70c4176abe0154a7f0a2744617e9bb8d5f20f2c496683a0bd",
+    "peerHops": [
+      {
+        "host": "zurich-quant-arn-057",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "london-rack-lhr-092",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "nyc-core-iad-130",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "47.2 ms"
+      },
+      {
+        "host": "omega-tensor-fra-182",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-93616 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Gaussian Copula Default Correlation), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "zurich-quant-arn-057",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-93616 (Gaussian Copula Default Correlation) -> HMAC signature verified"
+      },
+      {
+        "host": "london-rack-lhr-092",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "nyc-core-iad-130",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (71.3 TFLOPS allocated)"
+      },
+      {
+        "host": "nyc-core-iad-130",
+        "level": "EXEC",
+        "time": "00:00.067",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "omega-tensor-fra-182",
+        "level": "VERIFY",
+        "time": "00:00.078",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:6499ce03386da2d7... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-76460",
+    "title": "PyArrow & Polars Streaming Window Aggregation — 64 Shards",
+    "node": "denver-nvme-fra-132",
+    "cluster": "PYRT",
+    "kernel": "Polars LazyFrame Shuffle Batch",
+    "computeYield": "38.9 TFLOPS",
+    "priority": "GPU Burst",
+    "disclosedDate": "2026-11-26",
+    "latency": "54.2 ms",
+    "sha256": "sha256:89bef3285d92c7fc31669bd0053a6fa433506d8aa7c4e1fe1b3855728facc9e6",
+    "peerHops": [
+      {
+        "host": "polars-sfo-059",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "python-pool-iad-095",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "denver-nvme-fra-132",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "54.2 ms"
+      },
+      {
+        "host": "atlas-blade-nrt-186",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-76460 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Polars LazyFrame Shuffle Batch), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "polars-sfo-059",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-76460 (Polars LazyFrame Shuffle Batch) -> HMAC signature verified"
+      },
+      {
+        "host": "python-pool-iad-095",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "denver-nvme-fra-132",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (38.9 TFLOPS allocated)"
+      },
+      {
+        "host": "denver-nvme-fra-132",
+        "level": "EXEC",
+        "time": "00:00.074",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "atlas-blade-nrt-186",
+        "level": "VERIFY",
+        "time": "00:00.085",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:89bef3285d92c7fc... committed"
+      }
+    ]
+  },
+  {
+    "id": "MESH-2026-85706",
+    "title": "WireGuard Zero-Trust P2P Latency Mesh Benchmark & Route Fold",
+    "node": "sin-relay-sin-135",
+    "cluster": "P2P",
+    "kernel": "Latency-Weighted Task Router",
+    "computeYield": "18.2 TFLOPS",
+    "priority": "High-Compute",
+    "disclosedDate": "2026-11-26",
+    "latency": "61.5 ms",
+    "sha256": "sha256:aee3184d82b7ec21568bc0f52a5f94c95c7996b3d0ed0a2744617e9bb8d5f20f",
+    "peerHops": [
+      {
+        "host": "warp-tunnel-fra-061",
+        "role": "Coordinator Dispatch",
+        "region": "control-plane",
+        "hardware": "16 vCPU · 64 GB RAM",
+        "rtt": "1.4 ms"
+      },
+      {
+        "host": "hermes-p2p-iad-097",
+        "role": "P2P Work-Steal Relay",
+        "region": "wg0-overlay",
+        "hardware": "WireGuard Mesh Router",
+        "rtt": "4.8 ms"
+      },
+      {
+        "host": "sin-relay-sin-135",
+        "role": "Primary Compute Worker",
+        "region": "worker-pool",
+        "hardware": "32 Cores / CUDA / WASI",
+        "rtt": "61.2 ms"
+      },
+      {
+        "host": "beacon-peer-bom-190",
+        "role": "Quorum Digest Auditor",
+        "region": "consensus-ring",
+        "hardware": "HMAC-SHA256 Verifier",
+        "rtt": "6.1 ms"
+      }
+    ],
+    "summary": "Distributed job wave MESH-2026-85706 partitioned across interconnected Sharedots computers using lock-free work-stealing queues. Each computer pulled content-addressed chunks over WireGuard P2P channels, executed inside isolated resource sandboxes (Latency-Weighted Task Router), and sealed deterministic output tensors with quorum SHA-256 checksums.",
+    "logs": [
+      {
+        "host": "warp-tunnel-fra-061",
+        "level": "DISPATCH",
+        "time": "00:00.002",
+        "msg": "Broadcast manifest MESH-2026-85706 (Latency-Weighted Task Router) -> HMAC signature verified"
+      },
+      {
+        "host": "hermes-p2p-iad-097",
+        "level": "P2P",
+        "time": "00:00.008",
+        "msg": "Routed lease offer via Chase-Lev work-stealing deque to 4 interconnected peers"
+      },
+      {
+        "host": "sin-relay-sin-135",
+        "level": "PULL",
+        "time": "00:00.015",
+        "msg": "Fetched input chunk delta from CAS mirror (18.2 TFLOPS allocated)"
+      },
+      {
+        "host": "sin-relay-sin-135",
+        "level": "EXEC",
+        "time": "00:00.081",
+        "msg": "Completed partitioned kernel execution across all local worker threads (0 retries)"
+      },
+      {
+        "host": "beacon-peer-bom-190",
+        "level": "VERIFY",
+        "time": "00:00.092",
+        "msg": "Quorum consensus 3/3 acks matched -> sha256:aee3184d82b7ec21... committed"
       }
     ]
   }
