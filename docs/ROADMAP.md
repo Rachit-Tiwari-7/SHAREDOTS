@@ -15,5 +15,6 @@
 ## Upcoming / Recommended Hardening
 
 1. **Repo & Proxy Security Cleanup (from [audit-1.md](./audit-1.md)):** Untrack `atlas-credentials.env` & rotate Atlas credentials; enforce an allowlist on the `/api/coordinator` proxy target header.
-2. **Remote Hardware Telemetry Parity:** Port full iGPU/dGPU/Wi-Fi/Task Manager collection into `packages/cli/src/node-worker.ts` and `crates/sharedots-daemon` so all remote laptops stream extended hardware graphs over WebSocket.
-3. **Distributed GPU & ML Runtimes (`M9+`):** Direct CUDA/ROCm/Metal kernel dispatch, PyTorch DDP / JAX rendezvous adapters, and multi-region Coordinator federation.
+2. **In-Browser Output Previews & Workload Templates (from [future.md](./future.md)):** Visual artifact preview drawer (`.png`, `.csv`, `.json`, `.npy`) + everyday plug-and-play templates (Batch Media, PDF/OCR, ONNX/ML Sweep).
+3. **Remote Hardware Telemetry Parity:** Port full iGPU/dGPU/Wi-Fi/Task Manager collection into `packages/cli/src/node-worker.ts` and `crates/sharedots-daemon` so all remote laptops stream extended hardware graphs over WebSocket.
+4. **Distributed GPU & ML Runtimes (`M11+`):** Direct CUDA/ROCm/Metal kernel dispatch, PyTorch DDP / JAX rendezvous adapters, and multi-region Coordinator federation.
