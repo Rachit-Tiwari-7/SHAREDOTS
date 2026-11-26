@@ -1,48 +1,66 @@
 # Getting Started
 
-## Prerequisites
-- Node.js 20+ and `pnpm`
-- Rust toolchain (`rustc` + `cargo`)
-- Python 3 with `numpy` installed (`pip install numpy`)
+Simple step-by-step guide to run Sharedots locally (Coordinator + Worker/TUI + Dashboard + Auth Backend).
 
-## Build Everything
-```bash
-pnpm install
-pnpm -r build
-cargo build --release --manifest-path Cargo.toml
+## 1. Prerequisites
+
+- **Node.js 20+** and **pnpm**
+- **Python 3.9+** with `numpy` (`pip install numpy`) for Python workloads
+- **Rust stable (`cargo`)** *(optional — only needed to rebuild `crates/sharedots-daemon` from source; `@sharedots/cli` includes a Node worker fallback and prebuilt binary)*
+- **MongoDB URI** *(optional — only needed for account login/2FA/saved rooms via `apps/web-backend`; development judge bypass works without external DB)*
+
+---
+
+## 2. Quick Setup Flow
+
+```mermaid
+flowchart LR
+    A["1. pnpm install"] --> B["2. Start Coordinator (:4000)"]
+    B --> C["3. Start Auth Backend (:8000)"]
+    C --> D["4. Start Dashboard (:3000)"]
+    D --> E["5. Launch TUI / Worker Node"]
 ```
 
-## Run Locally (Coordinator + Workers + Dashboard)
-1. **Start the Coordinator**:
-   ```bash
-   pnpm coordinator:start
-   ```
-   The Coordinator listens on `http://localhost:4000` (REST + `/ws` WebSocket) by default.
+### Install & Build Packages
+```powershell
+pnpm install
+pnpm --filter @sharedots/protocol build
+```
 
-2. **Create a Room**:
-   ```bash
-   pnpm --filter @sharedots/cli exec sharedots room create --coordinator http://localhost:4000
-   ```
-   Save the printed `ROOM_ID` and `ROOM_SECRET`.
+### Start Services (3 Terminals)
 
-3. **Join & Start Workers**:
-   ```bash
-   sharedots worker join <ROOM_ID> --coordinator http://localhost:4000 --token <ROOM_SECRET>
-   sharedots worker start --cpu-limit 50 --memory-limit 4096
+1. **Coordinator (`:4000`)** — mesh scheduling, rooms, and WebSocket hub:
+   ```powershell
+   pnpm coordinator:dev
    ```
-
-4. **Submit a Job** (CLI or SDK):
-   ```bash
-   sharedots job submit examples/hello-compute/job.json
+2. **Auth & Account Backend (`:8000`)** — login, 2FA, sessions, saved rooms *(configure `apps/web-backend/.env` first)*:
+   ```powershell
+   pnpm --dir apps/web-backend dev
    ```
-
-5. **Open the Real-Time Dashboard**:
-   ```bash
-   pnpm dashboard:dev
+3. **Web Control Plane (`:3000`)** — dashboard, GPU/Wi-Fi graphs, live logs, 3D mesh:
+   ```powershell
+   pnpm --filter @sharedots/web-frontend dev
    ```
-   Visit `http://localhost:3000`.
+   Open `http://localhost:3000` (or `http://localhost:3000/dashboard`).
 
-## Run End-to-End Acceptance Suite
-```bash
-./scripts/e2e.sh
+---
+
+## 3. Connect Your Machine & Run a Job
+
+Launch the interactive **TUI**:
+```powershell
+$env:SHAREDOTS_COORDINATOR="http://127.0.0.1:4000"
+pnpm --filter @sharedots/tui dev
+```
+Inside the TUI:
+- Press **`1`–`5`** (or **`F1`–`F5`**) to switch views (`Onboarding`, `Daemon`, `Fleet`, `Jobs`, `Logs`).
+- Press **`w`** at any time to open the Web Dashboard pre-connected to your active room & secret.
+- Press **`q`** to cleanly detach the worker into the background (**`d`**) or stop it (**`s`**).
+
+Or via CLI directly:
+```powershell
+sharedots room create --name my-mesh --coordinator http://127.0.0.1:4000
+sharedots worker join <ROOM_ID> --coordinator http://127.0.0.1:4000 --token <ROOM_SECRET>
+sharedots worker start --cpu-limit 75 --memory-limit 4096
+sharedots run examples/hello-compute/main.py --partitions 4
 ```
