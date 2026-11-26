@@ -83,11 +83,51 @@ export const HostServiceInfoSchema = z.object({
     status: z.enum(["running", "ready", "stopped"]),
     detail: z.string().optional(),
 });
+export const GpuAdapterTelemetrySchema = z.object({
+    name: z.string().min(1),
+    kind: z.enum(["integrated", "dedicated", "virtual"]),
+    utilizationPct: z.number().min(0).max(100).optional(),
+    vramUsedMb: z.number().nonnegative().optional(),
+    vramTotalMb: z.number().nonnegative().optional(),
+    sharedUsedMb: z.number().nonnegative().optional(),
+    temperatureC: z.number().optional(),
+    driverVersion: z.string().optional(),
+});
+export const NetworkTelemetrySchema = z.object({
+    adapterName: z.string().optional(),
+    connectionType: z.enum(["wifi", "ethernet", "other"]).optional(),
+    ssid: z.string().optional(),
+    radioType: z.string().optional(),
+    signalPct: z.number().min(0).max(100).optional(),
+    linkSpeedMbps: z.number().nonnegative().optional(),
+    rxKbps: z.number().nonnegative().optional(),
+    txKbps: z.number().nonnegative().optional(),
+    totalRxBytes: z.number().nonnegative().optional(),
+    totalTxBytes: z.number().nonnegative().optional(),
+});
+export const DiskTelemetrySchema = z.object({
+    activePct: z.number().min(0).max(100).optional(),
+    readKbps: z.number().nonnegative().optional(),
+    writeKbps: z.number().nonnegative().optional(),
+});
+export const TaskManagerDetailsSchema = z.object({
+    cpuClockMhz: z.number().nonnegative().optional(),
+    cpuMaxClockMhz: z.number().nonnegative().optional(),
+    processCount: z.number().int().nonnegative().optional(),
+    threadCount: z.number().int().nonnegative().optional(),
+    handleCount: z.number().int().nonnegative().optional(),
+    committedBytes: z.number().nonnegative().optional(),
+    commitLimitBytes: z.number().nonnegative().optional(),
+});
 export const SystemTelemetrySchema = z.object({
     uptimeSec: z.number().nonnegative().optional(),
     loadAvg: z.array(z.number()).optional(),
     processes: z.array(HostProcessInfoSchema).optional(),
     services: z.array(HostServiceInfoSchema).optional(),
+    gpuAdapters: z.array(GpuAdapterTelemetrySchema).optional(),
+    network: NetworkTelemetrySchema.optional(),
+    disk: DiskTelemetrySchema.optional(),
+    taskManager: TaskManagerDetailsSchema.optional(),
 });
 export const WorkerCapabilitiesSchema = z.object({
     workerId: z.string().min(1),

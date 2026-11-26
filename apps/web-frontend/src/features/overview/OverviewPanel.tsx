@@ -15,6 +15,8 @@ import {
 } from "recharts";
 import { formatBytes, formatHeartbeatAge } from "@/lib/format";
 import type { LiveJob, LiveWorker, OverviewData } from "@/lib/types";
+import type { SystemTelemetry } from "@sharedots/protocol";
+import { HardwareTaskManagerStrip } from "./HardwareTaskManagerStrip";
 import { TrafficUsageGauge } from "./TrafficUsageGauge";
 import { WorkerProcessInspector } from "./WorkerProcessInspector";
 
@@ -45,6 +47,40 @@ export function OverviewPanel({
   const worker = selectedWorker || workers[0];
   const [history, setHistory] = useState<TelemetryPoint[]>([]);
   const [jobFilter, setJobFilter] = useState<"all" | "active" | "completed">("all");
+  const [localHostTelemetry, setLocalHostTelemetry] = useState<{
+    hostname: string;
+    systemTelemetry: SystemTelemetry;
+  } | null>(null);
+
+  // Poll Task Manager / GPU / Wi-Fi metrics for matching local host when daemon lacks extended fields
+  useEffect(() => {
+    let active = true;
+    const pollHost = async () => {
+      try {
+        const res = await fetch("/api/host-telemetry", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          hostname?: string;
+          systemTelemetry?: SystemTelemetry;
+        };
+        if (active && data.hostname && data.systemTelemetry) {
+          setLocalHostTelemetry({
+            hostname: data.hostname,
+            systemTelemetry: data.systemTelemetry,
+          });
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
+
+    void pollHost();
+    const timer = setInterval(() => void pollHost(), 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   // Reset rolling chart history when switching to a different worker node
   useEffect(() => {
@@ -163,6 +199,42 @@ export function OverviewPanel({
 
   const runtimes = worker?.capabilities.supportedRuntimes ?? [];
 
+  // Prefer worker's reported systemTelemetry; fall back to local host telemetry only if hostnames match
+  const workerHostname = worker?.capabilities.hostname || "";
+  const isLocalHostWorker =
+    Boolean(localHostTelemetry?.hostname) &&
+    Boolean(workerHostname) &&
+    localHostTelemetry!.hostname.toLowerCase() === workerHostname.toLowerCase();
+
+  const resolvedTelemetry: SystemTelemetry | undefined = worker?.capabilities.systemTelemetry
+    ? {
+        ...(isLocalHostWorker ? localHostTelemetry!.systemTelemetry : {}),
+        ...worker.capabilities.systemTelemetry,
+      }
+    : isLocalHostWorker || !worker
+      ? localHostTelemetry?.systemTelemetry
+      : undefined;
+
+  const enrichedWorker =
+    worker && resolvedTelemetry
+      ? {
+          ...worker,
+          capabilities: {
+            ...worker.capabilities,
+            systemTelemetry: resolvedTelemetry,
+          },
+        }
+      : worker;
+
+  const enrichedWorkers = workers.map((w) =>
+    enrichedWorker && w.workerId === enrichedWorker.workerId ? enrichedWorker : w,
+  );
+
+  const detectedGpuCount =
+    resolvedTelemetry?.gpuAdapters && resolvedTelemetry.gpuAdapters.length > 0
+      ? resolvedTelemetry.gpuAdapters.filter((g) => g.kind !== "virtual").length
+      : gpuCount;
+
   return (
     <div className="space-y-4">
       {/* ======================================================== */}
@@ -214,7 +286,7 @@ export function OverviewPanel({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#64748B] font-medium">GPUs</span>
                 <span className="font-semibold text-[#101828]">
-                  {gpuCount} {gpuCount === 1 ? "device" : "devices"}
+                  {detectedGpuCount} {detectedGpuCount === 1 ? "device" : "devices"}
                 </span>
               </div>
 
@@ -346,6 +418,14 @@ export function OverviewPanel({
           </div>
         </div>
       </div>
+
+      {/* ======================================================== */}
+      {/* ROW 1.5: Task Manager GPUs (iGPU / dGPU), Wi-Fi & Counters */}
+      {/* ======================================================== */}
+      <HardwareTaskManagerStrip
+        telemetry={resolvedTelemetry}
+        hostname={worker?.capabilities.hostname || localHostTelemetry?.hostname}
+      />
 
       {/* ======================================================== */}
       {/* ROW 2: Live Cluster Job Activity + Real Capacity Gauge   */}
@@ -519,8 +599,8 @@ export function OverviewPanel({
       {/* ROW 4: Selected Laptop Services & Process Inspector      */}
       {/* ======================================================== */}
       <WorkerProcessInspector
-        worker={worker}
-        workers={workers}
+        worker={enrichedWorker}
+        workers={enrichedWorkers}
         jobs={jobs}
       />
     </div>
