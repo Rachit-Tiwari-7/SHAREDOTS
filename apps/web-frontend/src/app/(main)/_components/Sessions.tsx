@@ -62,7 +62,7 @@ const Sessions = () => {
           Sessions
         </h3>
         <p className="mb-6 max-w-xl text-sm text-[#0007149f] font-normal">
-          Sessions are the devices you are using or that have used your SLAB
+          Sessions are the devices you are using or that have used your Sharedots
           account. These are the sessions where your account is currently
           logged in. You can log out of each session.
         </p>
@@ -75,7 +75,7 @@ const Sessions = () => {
                 Current active session
               </h5>
               <p className="mb-6 text-sm text-[#0007149f]">
-                You&apos;re logged into this SLAB account on this device and are
+                You&apos;re logged into this Sharedots account on this device and are
                 currently using it.
               </p>
             </div>

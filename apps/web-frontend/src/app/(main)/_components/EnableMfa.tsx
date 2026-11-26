@@ -185,7 +185,7 @@ const EnableMfa = () => {
                       <span>Copy setup key</span>
                       <button
                         disabled={copied}
-                        onClick={() => onCopy(mfaData?.qrImageUrl)}
+                        onClick={() => onCopy(mfaData?.secret || "")}
                       >
                         {copied ? (
                           <Check className="w-4 h-4" />

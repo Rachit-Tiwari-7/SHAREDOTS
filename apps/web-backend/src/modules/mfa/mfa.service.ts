@@ -26,7 +26,7 @@ export class MfaService {
 
     let secretKey = user.userPreferences.twoFactorSecret;
     if (!secretKey) {
-      const secret = speakeasy.generateSecret({ name: "SLAB" });
+      const secret = speakeasy.generateSecret({ name: "Sharedots" });
       secretKey = secret.base32;
       user.userPreferences.twoFactorSecret = secretKey;
       await user.save();
@@ -35,7 +35,7 @@ export class MfaService {
     const url = speakeasy.otpauthURL({
       secret: secretKey,
       label: `${user.name}`,
-      issuer: "slab.ai",
+      issuer: "Sharedots",
       encoding: "base32",
     });
 

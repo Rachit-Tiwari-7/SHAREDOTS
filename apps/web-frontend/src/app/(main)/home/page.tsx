@@ -13,7 +13,7 @@ const Home = () => {
             Setup security and sessions
           </h1>
           <p className="text-sm text-[#0007149f] font-normal">
-            Follow the steps to secure your SLAB account or launch your control plane.
+            Follow the steps to secure your Sharedots account or launch your control plane.
           </p>
         </div>
 
