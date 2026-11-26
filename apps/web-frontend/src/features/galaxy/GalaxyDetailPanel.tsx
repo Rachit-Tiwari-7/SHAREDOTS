@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { X, ExternalLink, Cpu, FileText, CheckCircle2, Award } from "lucide-react";
+import { X, Cpu, FileText, CheckCircle2, Network } from "lucide-react";
 import { fmtNum, fmtCount, fmtBounty } from "./engine";
 
-const SEVERITY_NAMES = ["none", "low", "medium", "high", "critical"];
+const SEVERITY_NAMES = ["background", "standard", "elevated", "high-compute", "gpu-burst"];
 
 interface GalaxyDetailPanelProps {
   focus: any;
@@ -176,7 +176,7 @@ export function GalaxyDetailPanel({
           </h2>
           <p className="xDyCiW_figure text-xs text-neutral-300 font-mono">
             {fmtCount(focusProg.count, "task partition")}
-            {focusProg.bounty ? ` · ${fmtBounty(focusProg.bounty)} TFLOPS compute` : ""}
+            {focusProg.bounty ? ` · ${fmtBounty(focusProg.bounty)} GFLOPS compute` : ""}
           </p>
 
           <div className="pt-2">
@@ -205,7 +205,7 @@ export function GalaxyDetailPanel({
           <h2 className="text-lg font-bold text-white">{focusCls.name}</h2>
           <p className="xDyCiW_figure text-xs text-neutral-300 font-mono">
             {fmtCount(focusCls.count, "task partition")}
-            {focusCls.bounty ? ` · ${fmtBounty(focusCls.bounty)} aggregate power` : ""}
+            {focusCls.bounty ? ` · ${fmtBounty(focusCls.bounty)} GFLOPS cluster pool` : ""}
           </p>
 
           <div className="pt-2">
@@ -266,7 +266,7 @@ export function GalaxyDetailPanel({
           <h2 className="text-lg font-bold text-white">{focusWeak.name}</h2>
           <p className="xDyCiW_figure text-xs text-[#B9F046] font-mono">
             {fmtCount(focusWeak.count, "task partition")}
-            {focusWeak.bounty ? ` · ${fmtBounty(focusWeak.bounty)} bounty` : ""}
+            {focusWeak.bounty ? ` · ${fmtBounty(focusWeak.bounty)} GFLOPS` : ""}
           </p>
 
           <p className="text-xs text-neutral-400 leading-relaxed bg-[#121316] border border-[#27272A] p-3 rounded-lg">
@@ -318,16 +318,16 @@ export function GalaxyDetailPanel({
 
           <p className="xDyCiW_figure text-xs font-mono text-neutral-400">
             {[
-              focusLeaf.d?.[2] ? `${SEVERITY_NAMES[focusLeaf.d[2]]} priority` : null,
-              focusLeaf.d?.[3] ? fmtBounty(focusLeaf.d[3]) + " compute credit" : null,
-              focusLeaf.d?.[4] ? `${focusLeaf.d[4]} verification votes` : null,
+              focusLeaf.d?.[2] !== undefined ? `${SEVERITY_NAMES[focusLeaf.d[2]] || "standard"} tier` : null,
+              focusLeaf.d?.[3] ? `${fmtBounty(focusLeaf.d[3])} CU compute` : null,
+              focusLeaf.d?.[4] ? `${focusLeaf.d[4]} peer acks` : null,
             ]
               .filter(Boolean)
               .join(" · ") || "Verified execution state"}
           </p>
 
           <p className="text-xs text-neutral-300 leading-relaxed bg-[#121316] border border-[#27272A] p-3 rounded-lg">
-            Executed on worker host <strong className="text-white">{focusLeaf.d?.[5] || "mesh-worker"}</strong>. Verified via consensus proof and recorded with cryptographic lease signatures.
+            Executed on mesh computer <strong className="text-white">{focusLeaf.d?.[5] || "mesh-worker"}</strong> inside kernel <strong className="text-[#B9F046]">{focusLeaf.w?.name || focusWeak?.name || "Parallel Kernel"}</strong>. Verified via quorum digest across interconnected peers.
           </p>
 
           <div className="flex flex-col gap-2 pt-2">
@@ -337,17 +337,18 @@ export function GalaxyDetailPanel({
               className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-[#B9F046] text-black text-xs font-bold hover:bg-[#a6db3b] transition shadow-sm"
             >
               <FileText className="h-3.5 w-3.5" />
-              <span>Read Full Execution Report</span>
+              <span>Inspect Multi-Node Execution Logs</span>
             </button>
-            <a
-              href={`https://hackerone.com/reports/${focusLeaf.d?.[0]}`}
-              target="_blank"
-              rel="noreferrer"
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-[#18191E] border border-[#2E333D] text-xs font-semibold text-neutral-300 hover:text-white hover:bg-neutral-800 transition"
-            >
-              <span>Inspect Raw Web Disclosure</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            {focusLeaf.w && (
+              <button
+                type="button"
+                onClick={() => onSelectNode(focusLeaf.w)}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-[#18191E] border border-[#2E333D] text-xs font-semibold text-neutral-300 hover:text-white hover:bg-neutral-800 transition"
+              >
+                <Network className="h-3.5 w-3.5 text-[#B9F046]" />
+                <span>Back to Kernel Partitions</span>
+              </button>
+            )}
           </div>
         </div>
       )}

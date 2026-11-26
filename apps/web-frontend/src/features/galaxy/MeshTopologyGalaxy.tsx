@@ -42,10 +42,10 @@ export function MeshTopologyGalaxy({
     const liveMachines = workers.map((w, idx) => ({
       name: w.capabilities?.hostname || w.workerId,
       count: Math.max(w.completedTasks || 0, 10 + (idx + 1) * 15),
-      bounty: 50000 + (idx + 1) * 25000,
+      bounty: 2400 + (idx + 1) * 850,
       logo: null,
-      classes: [["C-01", 12], ["C-02", 8], ["C-03", 5]],
-      byClass: [["C-01", "12"], ["C-02", "8"], ["C-03", "5"]]
+      classes: [["BLAS", 12], ["WASM", 8], ["PYRT", 5]],
+      byClass: [["BLAS", "433432343234"], ["WASM", "33223432"], ["PYRT", "43322"]]
     }));
     const existingNames = new Set(liveMachines.map(m => m.name.toLowerCase()));
     const rest = (rawGraphData.topPrograms || []).filter(p => !existingNames.has(p.name.toLowerCase()));
@@ -178,6 +178,7 @@ export function MeshTopologyGalaxy({
         footprintRef={footprintRef}
         onSelectNode={handleSelectNode}
         onStepOut={handleStepOut}
+        onOpenReport={(id) => setActiveReportId(id)}
       />
 
       {/* 2. Reticle Corner Tick Accents */}
@@ -248,9 +249,10 @@ export function MeshTopologyGalaxy({
         }}
       />
 
-      {/* 8. Web Execution Report Modal */}
+      {/* 8. Multi-Node Distributed Execution Log & Trace Modal */}
       <GalaxyReportModal
         reportId={activeReportId}
+        leafNode={focus?.leaf}
         onClose={() => setActiveReportId(null)}
       />
 
