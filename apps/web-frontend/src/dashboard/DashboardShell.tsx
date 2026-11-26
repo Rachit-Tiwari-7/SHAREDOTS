@@ -132,15 +132,23 @@ export function DashboardShell() {
           onOpenOnboardModal={() => setShowOnboardModal(true)}
         />
 
-        <main className="flex flex-1 flex-col overflow-y-auto bg-[#F2F4F7]">
+        <main className="flex flex-1 min-w-0 flex-col overflow-y-auto bg-[#F2F4F7]">
           <DashboardTopNav
-            topTab={topTab}
+            topTab={
+              sidebarNav === "notifications" ||
+              sidebarNav === "finances" ||
+              sidebarNav === "settings" ||
+              sidebarNav === "help"
+                ? null
+                : topTab
+            }
             onSelectTab={(tab) => {
               setTopTab(tab);
               if (tab === "benchmarks") setSidebarNav("reports");
               else if (tab === "jobs") setSidebarNav("backups");
               else setSidebarNav("servers");
             }}
+            onOpenSettings={() => setSidebarNav("settings")}
             onEnterGalaxy={() => setViewMode("galaxy")}
             runningJobsCount={jobs.filter((j) => j.status === "running").length}
             cliRoomId={cliRoomId}
@@ -173,7 +181,11 @@ export function DashboardShell() {
                 onEnterGalaxy={() => setViewMode("galaxy")}
               />
             ) : sidebarNav === "help" ? (
-              <HelpPanel />
+              <HelpPanel
+                cliRoomId={cliRoomId}
+                cliToken={cliToken}
+                cliCoordinator={cliCoordinator}
+              />
             ) : (
               <>
                 {topTab === "overview" && (
