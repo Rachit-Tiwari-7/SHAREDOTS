@@ -1,84 +1,3 @@
-const emailStyles = (brandColor: string) => `
-  body, html { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #fafbfc; color: #333333; }
-  .container { max-width: 560px; margin: 0 auto; padding: 24px; background-color: #ffffff; border-radius: 12px; border: 1px solid #eef0f2; }
-  .header { background-color: ${brandColor}; padding: 24px 32px; text-align: center; border-top-left-radius: 10px; border-top-right-radius: 10px; }
-  .brand { font-size: 24px; font-weight: 800; letter-spacing: 0.08em; color: #ffffff; }
-  .brand-tagline { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); margin-top: 4px; }
-  .content { padding: 32px 32px 8px; text-align: center; }
-  .content h1 { font-size: 22px; color: #0a0a0b; margin: 0 0 12px; }
-  .content p { font-size: 15px; line-height: 1.6; color: #55585c; margin: 0 0 20px; }
-  .content .accent { color: #6f5ff0; font-weight: 600; }
-  .button { display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 700; background-color: ${brandColor}; color: #ffffff !important; border-radius: 8px; text-decoration: none; margin: 8px 0 24px; }
-  .note { font-size: 13px; color: #8a8d91; margin: 0 0 16px; }
-  .divider { height: 1px; background-color: #eef0f2; margin: 24px 32px; }
-  .footer { font-size: 13px; color: #8a8d91; text-align: center; padding: 0 32px 28px; }
-  .footer a { color: #0a0a0b; text-decoration: none; }
-`;
-
-export const verifyEmailTemplate = (
-  url: string,
-  code?: string,
-  brandColor: string = "#0A0A0B"
-) => {
-  const resolvedCode =
-    code || (url.includes("code=") ? url.split("code=").pop()?.split("&")[0] : "");
-  return {
-    subject: "Confirm your Sharedots account",
-    text: `Welcome to Sharedots — the distributed peer-to-peer compute mesh and shared workspace infrastructure. Confirm your email address by opening ${url}${resolvedCode ? ` or entering verification code: ${resolvedCode}` : ""}`,
-    html: `
-    <html><head><style>${emailStyles(brandColor)}</style></head><body>
-      <div class="container">
-        <div class="header">
-          <div class="brand">SHAREDOTS</div>
-          <div class="brand-tagline">Distributed Compute Mesh</div>
-        </div>
-        <div class="content">
-          <h1>Confirm Your Email Address</h1>
-          <p><span class="accent">Welcome to Sharedots.</span> Connect idle machines, share compute, and orchestrate distributed tasks across your mesh.</p>
-          <a href="${url}" class="button">Confirm account</a>
-          ${resolvedCode ? `<p class="note">Or paste this verification code on the confirmation screen:</p><p style="font-family:monospace;font-size:15px;font-weight:700;letter-spacing:0.06em;color:#0a0a0b;background:#f4f5f7;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;display:inline-block;margin:0 0 18px;">${resolvedCode}</p>` : ""}
-          <p class="note">If you did not create this account, you can safely ignore this email.</p>
-        </div>
-        <div class="divider"></div>
-        <div class="footer">
-          <p>Questions? Reach out via Sharedots Support.</p>
-          <p>&copy; 2026 Sharedots. All rights reserved.</p>
-        </div>
-      </div>
-    </body></html>
-  `,
-  };
-};
-
-export const passwordResetTemplate = (
-  url: string,
-  brandColor: string = "#0A0A0B"
-) => ({
-  subject: "Reset your Sharedots password",
-  text: `We received a request to reset your Sharedots account password. Click the following link to reset your password: ${url}`,
-  html: `
-    <html><head><style>${emailStyles(brandColor)}</style></head><body>
-      <div class="container">
-        <div class="header">
-          <div class="brand">SHAREDOTS</div>
-          <div class="brand-tagline">Distributed Compute Mesh</div>
-        </div>
-        <div class="content">
-          <h1>Reset Your Password</h1>
-          <p>We received a request to reset the password for your <span class="accent">Sharedots</span> account. Click below to choose a new one.</p>
-          <a href="${url}" class="button">Reset Password</a>
-          <p class="note">If you did not request this, you can safely ignore this email — your password won't change.</p>
-        </div>
-        <div class="divider"></div>
-        <div class="footer">
-          <p>Questions? Reach out via Sharedots Support.</p>
-          <p>&copy; 2026 Sharedots. All rights reserved.</p>
-        </div>
-      </div>
-    </body></html>
-  `,
-});
-
 const escapeHtml = (value: string): string =>
   value
     .replace(/&/g, "&amp;")
@@ -86,6 +5,11 @@ const escapeHtml = (value: string): string =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+
+const renderStyledEmailLink = (email: string): string => {
+  const safeEmail = escapeHtml(email);
+  return `<a href="mailto:${safeEmail}" style="color:#09090b;font-weight:600;text-decoration:none;">${safeEmail}</a>`;
+};
 
 interface SharedotsEmailLayoutParams {
   title: string;
@@ -96,8 +20,9 @@ interface SharedotsEmailLayoutParams {
   ctaUrl: string;
   secondaryLabel?: string;
   secondaryUrl?: string;
-  highlightsTitle: string;
-  highlights: Array<{ title: string; body: string }>;
+  extraBodyHtml?: string;
+  highlightsTitle?: string;
+  highlights?: Array<{ title: string; body: string }>;
   footerHtml: string;
 }
 
@@ -110,6 +35,7 @@ const renderSharedotsEmail = ({
   ctaUrl,
   secondaryLabel,
   secondaryUrl,
+  extraBodyHtml,
   highlightsTitle,
   highlights,
   footerHtml,
@@ -120,17 +46,30 @@ const renderSharedotsEmail = ({
   const safeCtaLabel = escapeHtml(ctaLabel);
   const safeCtaUrl = escapeHtml(ctaUrl);
 
-  const highlightRows = highlights
-    .map(
-      (item, index) => `
+  const highlightRows =
+    highlights && highlights.length > 0
+      ? highlights
+          .map(
+            (item, index) => `
       <tr>
         <td style="padding:${index === 0 ? "0" : "10px"} 0 ${index === highlights.length - 1 ? "0" : "10px"};${index < highlights.length - 1 ? "border-bottom:1px solid #f4f4f5;" : ""}">
           <div style="font-size:13.5px;line-height:1.45;color:#18181b;font-weight:600;margin:0 0 2px;">${escapeHtml(item.title)}</div>
           <div style="font-size:13px;line-height:1.5;color:#52525b;margin:0;">${item.body}</div>
         </td>
       </tr>`
-    )
-    .join("");
+          )
+          .join("")
+      : "";
+
+  const highlightsSection =
+    highlights && highlights.length > 0
+      ? `
+              <div style="height:1px;background-color:#f0f0f2;margin:0 0 18px;"></div>
+              ${highlightsTitle ? `<p style="margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">${escapeHtml(highlightsTitle)}</p>` : ""}
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                ${highlightRows}
+              </table>`
+      : "";
 
   const secondaryHtml =
     secondaryLabel && secondaryUrl
@@ -164,8 +103,8 @@ const renderSharedotsEmail = ({
                   <td align="left" style="vertical-align:middle;">
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
-                        <td style="width:20px;height:20px;background-color:#09090b;border-radius:5px;text-align:center;vertical-align:middle;font-size:10px;line-height:20px;color:#ffffff;font-weight:700;letter-spacing:1px;">::</td>
-                        <td style="padding-left:9px;font-size:15px;font-weight:700;color:#09090b;letter-spacing:-0.02em;">Sharedots</td>
+                        <td style="vertical-align:middle;"><img src="cid:sharedots-icon" width="24" height="24" alt="Sharedots" style="display:block;width:24px;height:24px;border-radius:6px;border:0;" /></td>
+                        <td style="padding-left:9px;font-size:15px;font-weight:700;color:#09090b;letter-spacing:-0.02em;vertical-align:middle;">Sharedots</td>
                       </tr>
                     </table>
                   </td>
@@ -186,20 +125,14 @@ const renderSharedotsEmail = ({
               </div>
 
               <!-- CTA -->
-              <div style="margin:0 0 26px;">
+              <div style="margin:0 0 22px;">
                 <a href="${safeCtaUrl}" style="display:inline-block;padding:10px 18px;border-radius:7px;background-color:#09090b;color:#ffffff;font-size:13.5px;font-weight:600;text-decoration:none;vertical-align:middle;">
                   ${safeCtaLabel}
                 </a>${secondaryHtml}
               </div>
 
-              <!-- Clean Typographic List -->
-              <div style="height:1px;background-color:#f0f0f2;margin:0 0 18px;"></div>
-              <p style="margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
-                ${escapeHtml(highlightsTitle)}
-              </p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                ${highlightRows}
-              </table>
+              ${extraBodyHtml || ""}
+              ${highlightsSection}
 
               <!-- Footer -->
               <div style="height:1px;background-color:#f0f0f2;margin:24px 0 16px;"></div>
@@ -216,10 +149,45 @@ const renderSharedotsEmail = ({
 </html>`;
 };
 
-const renderStyledEmailLink = (email: string): string => {
-  const safeEmail = escapeHtml(email);
-  return `<a href="mailto:${safeEmail}" style="color:#09090b;font-weight:600;text-decoration:none;">${safeEmail}</a>`;
+export const verifyEmailTemplate = (
+  url: string,
+  code?: string
+) => {
+  const resolvedCode =
+    code || (url.includes("code=") ? url.split("code=").pop()?.split("&")[0] : "");
+  const safeCode = resolvedCode ? escapeHtml(resolvedCode) : "";
+
+  return {
+    subject: "Confirm your Sharedots account",
+    text: `Welcome to Sharedots — confirm your email address by opening ${url}${resolvedCode ? ` or entering verification code: ${resolvedCode}` : ""}`,
+    html: renderSharedotsEmail({
+      title: "Confirm your Sharedots account",
+      sectionTag: "Verification",
+      heading: "Confirm your email address.",
+      introHtml: `<p style="margin:0;">Confirm your email to finish verifying your Sharedots compute mesh account.</p>`,
+      ctaLabel: "Confirm account",
+      ctaUrl: url,
+      extraBodyHtml: safeCode
+        ? `<p style="margin:0 0 8px;font-size:12.5px;color:#52525b;">Or paste this verification code on the confirmation screen:</p><div style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:700;letter-spacing:0.06em;color:#09090b;background-color:#f4f4f5;border:1px solid #e4e4e7;border-radius:7px;padding:9px 14px;margin:0 0 4px;">${safeCode}</div>`
+        : undefined,
+      footerHtml: `<p style="margin:0 0 4px;">If you did not create a Sharedots account, you can safely ignore this email.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
+    }),
+  };
 };
+
+export const passwordResetTemplate = (url: string) => ({
+  subject: "Reset your Sharedots password",
+  text: `We received a request to reset your Sharedots account password. Click the following link to reset your password: ${url}`,
+  html: renderSharedotsEmail({
+    title: "Reset your Sharedots password",
+    sectionTag: "Security",
+    heading: "Reset your password.",
+    introHtml: `<p style="margin:0;">We received a request to reset the password for your Sharedots account. Use the button below to choose a new password.</p>`,
+    ctaLabel: "Reset password",
+    ctaUrl: url,
+    footerHtml: `<p style="margin:0 0 4px;">If you did not request a password reset, you can safely ignore this email — your password won&apos;t change.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
+  }),
+});
 
 export interface NewsletterWelcomeParams {
   email: string;
@@ -300,7 +268,12 @@ export const newsletterUnsubscribedTemplate = ({
 </head>
 <body style="margin:0;padding:48px 16px;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#18181b;">
   <div style="max-width:460px;margin:0 auto;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:30px 28px;text-align:left;">
-    <div style="font-size:14px;font-weight:700;color:#09090b;margin-bottom:14px;">Sharedots</div>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:14px;">
+      <tr>
+        <td style="vertical-align:middle;"><img src="${safeAppUrl}/sharedots-icon.png" width="22" height="22" alt="Sharedots" style="display:block;width:22px;height:22px;border-radius:5px;border:0;" onerror="this.style.display='none'" /></td>
+        <td style="padding-left:8px;font-size:14px;font-weight:700;color:#09090b;vertical-align:middle;">Sharedots</td>
+      </tr>
+    </table>
     <h1 style="margin:0 0 10px;font-size:19px;color:#09090b;letter-spacing:-0.02em;">You&apos;re unsubscribed</h1>
     <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#52525b;">
       <strong>${safeEmail}</strong> has been removed from Sharedots newsletter updates. You can re-subscribe anytime from the footer on Sharedots.

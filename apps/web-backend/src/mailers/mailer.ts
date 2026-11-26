@@ -1,5 +1,16 @@
 import { config } from "../config/app.config";
+import {
+  SHAREDOTS_ICON_CID,
+  SHAREDOTS_ICON_PNG_BASE64,
+} from "./assets/brandIcon";
 import { resend } from "./resendClient";
+
+type MailAttachment = {
+  filename?: string;
+  content?: string | Buffer;
+  contentType?: string;
+  inlineContentId?: string;
+};
 
 type Params = {
   to: string | string[];
@@ -7,6 +18,7 @@ type Params = {
   text: string;
   html: string;
   from?: string;
+  attachments?: MailAttachment[];
 };
 
 const mailer_sender =
@@ -20,11 +32,31 @@ export const sendEmail = async ({
   subject,
   text,
   html,
-}: Params) =>
-  await resend.emails.send({
+  attachments,
+}: Params) => {
+  const inlineBrandAttachment: MailAttachment[] =
+    html.includes(`cid:${SHAREDOTS_ICON_CID}`)
+      ? [
+          {
+            filename: "sharedots-icon.png",
+            content: Buffer.from(SHAREDOTS_ICON_PNG_BASE64, "base64"),
+            contentType: "image/png",
+            inlineContentId: SHAREDOTS_ICON_CID,
+          },
+        ]
+      : [];
+
+  const mergedAttachments = [
+    ...inlineBrandAttachment,
+    ...(attachments ?? []),
+  ];
+
+  return await resend.emails.send({
     from,
     to: Array.isArray(to) ? to : [to],
     text,
     subject,
     html,
+    ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
   });
+};
