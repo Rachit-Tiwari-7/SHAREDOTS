@@ -12,11 +12,15 @@ const renderStyledEmailLink = (email: string): string => {
 };
 
 const renderPreviewCard = (href: string): string => `
-<div style="margin:0 0 22px;border-radius:10px;overflow:hidden;border:1px solid #e9e5ff;background-color:#09090b;">
-  <a href="${escapeHtml(href)}" style="display:block;text-decoration:none;">
-    <img src="cid:sharedots-preview" width="532" alt="Sharedots Mesh Control Plane Preview" style="display:block;width:100%;height:auto;border:0;" />
-  </a>
-</div>`;
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;border-radius:10px;overflow:hidden;border:1px solid #e4e4e7;background-color:#09090b;">
+  <tr>
+    <td style="padding:0;line-height:0;">
+      <a href="${escapeHtml(href)}" style="display:block;text-decoration:none;">
+        <img src="cid:sharedots-preview" width="532" height="299" alt="Sharedots Mesh Control Plane" style="display:block;width:100%;max-width:532px;height:auto;border:0;color:#ffffff;font-family:sans-serif;font-size:13px;" />
+      </a>
+    </td>
+  </tr>
+</table>`;
 
 interface SharedotsEmailLayoutParams {
   title: string;
@@ -66,7 +70,7 @@ const renderSharedotsEmail = ({
             (item, index) => `
       <tr>
         <td style="padding:${index === 0 ? "0" : "10px"} 0 ${index === highlights.length - 1 ? "0" : "10px"};${index < highlights.length - 1 ? "border-bottom:1px solid #f4f4f5;" : ""}">
-          <div style="font-size:13.5px;line-height:1.45;color:#4c1d95;font-weight:700;margin:0 0 2px;">${escapeHtml(item.title)}</div>
+          <div style="font-size:13.5px;line-height:1.45;color:#09090b;font-weight:700;margin:0 0 2px;">${escapeHtml(item.title)}</div>
           <div style="font-size:13px;line-height:1.5;color:#52525b;margin:0;">${item.body}</div>
         </td>
       </tr>`
@@ -86,7 +90,7 @@ const renderSharedotsEmail = ({
 
   const secondaryHtml =
     secondaryLabel && secondaryUrl
-      ? `<a href="${escapeHtml(secondaryUrl)}" style="display:inline-block;margin-left:16px;font-size:13.5px;font-weight:500;color:#6d28d9;text-decoration:none;vertical-align:middle;">${escapeHtml(secondaryLabel)} &rarr;</a>`
+      ? `<a href="${escapeHtml(secondaryUrl)}" style="display:inline-block;margin-left:16px;font-size:13.5px;font-weight:500;color:#3f3f46;text-decoration:none;vertical-align:middle;">${escapeHtml(secondaryLabel)} &rarr;</a>`
       : "";
 
   return `<!DOCTYPE html>
@@ -122,7 +126,7 @@ const renderSharedotsEmail = ({
                       </tr>
                     </table>
                   </td>
-                  <td align="right" style="vertical-align:middle;font-size:12px;font-weight:600;color:#6d28d9;">
+                  <td align="right" style="vertical-align:middle;font-size:12px;font-weight:500;color:#71717a;">
                     ${safeTag}
                   </td>
                 </tr>
@@ -131,7 +135,7 @@ const renderSharedotsEmail = ({
               <div style="height:1px;background-color:#f0f0f2;margin:18px 0 24px;"></div>
 
               <!-- Body -->
-              <h1 class="sd-h1" style="margin:0 0 12px;font-size:21px;line-height:1.3;font-weight:700;color:#4c1d95;letter-spacing:-0.025em;">
+              <h1 class="sd-h1" style="margin:0 0 12px;font-size:21px;line-height:1.3;font-weight:700;color:#09090b;letter-spacing:-0.025em;">
                 ${safeHeading}
               </h1>
               <div style="margin:0 0 22px;font-size:14.5px;line-height:1.62;color:#3f3f46;">
@@ -193,7 +197,7 @@ export const verifyEmailTemplate = (
       previewHref: originHref,
       previewAfterExtra: true,
       extraBodyHtml: safeCode
-        ? `<p style="margin:0 0 8px;font-size:12.5px;color:#52525b;">Or paste this verification code on the confirmation screen:</p><div style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:700;letter-spacing:0.06em;color:#4c1d95;background-color:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;padding:9px 14px;margin:0 0 20px;">${safeCode}</div>`
+        ? `<p style="margin:0 0 8px;font-size:12.5px;color:#52525b;">Or paste this verification code on the confirmation screen:</p><div style="display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:700;letter-spacing:0.06em;color:#09090b;background-color:#f4f4f5;border:1px solid #e4e4e7;border-radius:7px;padding:9px 14px;margin:0 0 20px;">${safeCode}</div>`
         : undefined,
       footerHtml: `<p style="margin:0 0 4px;">If you did not create a Sharedots account, you can safely ignore this email.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
     }),
@@ -339,14 +343,14 @@ const renderTileGrid = (
     const right = items[i + 1];
     const renderTile = (item: typeof left, padSide: string) => `
       <td width="50%" valign="top" class="sd-col" style="${padSide}padding-bottom:10px;">
-        <div style="background-color:#faf9ff;border:1px solid #e9e5ff;border-radius:10px;padding:13px 14px;min-height:84px;">
-          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#6d28d9;margin:0 0 4px;">
+        <div style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:13px 14px;min-height:84px;">
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#71717a;margin:0 0 4px;">
             ${escapeHtml(item.badge)}
           </div>
-          <div style="font-size:13.5px;font-weight:700;color:#4c1d95;margin:0 0 4px;line-height:1.3;">
+          <div style="font-size:13.5px;font-weight:700;color:#09090b;margin:0 0 4px;line-height:1.3;">
             ${escapeHtml(item.title)}
           </div>
-          <div style="font-size:12px;line-height:1.5;color:#475569;margin:0;">
+          <div style="font-size:12px;line-height:1.5;color:#52525b;margin:0;">
             ${escapeHtml(item.body)}
           </div>
         </div>
@@ -362,32 +366,21 @@ const renderTileGrid = (
 };
 
 const renderTerminalCard = ({
-  filename,
-  tag,
+  title,
   codeHtml,
 }: {
-  filename: string;
-  tag: string;
+  title: string;
   codeHtml: string;
 }): string => `
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0f172a;border:1px solid #1e293b;border-radius:9px;overflow:hidden;margin:0 0 10px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;border:1px solid #1f1f23;border-radius:9px;overflow:hidden;margin:0 0 10px;">
   <tr>
-    <td style="background-color:#1e293b;padding:7px 12px;border-bottom:1px solid #334155;">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-        <tr>
-          <td align="left" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#e2e8f0;font-weight:600;">
-            <span style="color:#a78bfa;">&#9679;</span>&nbsp;&nbsp;${escapeHtml(filename)}
-          </td>
-          <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:#c4b5fd;">
-            ${escapeHtml(tag)}
-          </td>
-        </tr>
-      </table>
+    <td style="background-color:#09090b;padding:7px 12px;border-bottom:1px solid #1f1f23;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#a1a1aa;font-weight:600;">
+      ${escapeHtml(title)}
     </td>
   </tr>
   <tr>
-    <td style="padding:11px 14px;">
-      <div style="overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.65;color:#e2e8f0;white-space:pre;">${codeHtml}</div>
+    <td style="background-color:#000000;padding:11px 14px;">
+      <div style="overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.65;color:#f4f4f5;white-space:pre;">${codeHtml}</div>
     </td>
   </tr>
 </table>`;
@@ -445,29 +438,29 @@ export const accountCreatedTemplate = ({
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;">
       <tr>
         <td width="50%" valign="top" class="sd-col" style="padding-right:5px;">
-          <div style="background-color:#ffffff;border:1px solid #e9e5ff;border-radius:10px;padding:14px;">
-            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:#f5f3ff;color:#6d28d9;font-size:10.5px;font-weight:700;margin-bottom:8px;">
+          <div style="background-color:#ffffff;border:1px solid #e4e4e7;border-radius:10px;padding:14px;">
+            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:#f4f4f5;border:1px solid #e4e4e7;color:#3f3f46;font-size:10.5px;font-weight:600;margin-bottom:8px;">
               Windows 10/11 · .exe
             </span>
-            <div style="font-size:13.5px;font-weight:700;color:#4c1d95;margin-bottom:4px;">Remote-Dots Desktop</div>
-            <div style="font-size:12px;line-height:1.5;color:#475569;margin-bottom:10px;">
+            <div style="font-size:13.5px;font-weight:700;color:#09090b;margin-bottom:4px;">Remote-Dots Desktop</div>
+            <div style="font-size:12px;line-height:1.5;color:#52525b;margin-bottom:10px;">
               NVENC / AMF / QSV hardware streaming with unattended background service for lock-screen &amp; UAC access.
             </div>
-            <a href="${escapeHtml(winDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:#6d28d9;text-decoration:underline;">
+            <a href="${escapeHtml(winDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:600;color:#09090b;text-decoration:underline;">
               Download Windows (.zip) &rarr;
             </a>
           </div>
         </td>
         <td width="50%" valign="top" class="sd-col" style="padding-left:5px;">
-          <div style="background-color:#ffffff;border:1px solid #e9e5ff;border-radius:10px;padding:14px;">
-            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:#f5f3ff;color:#6d28d9;font-size:10.5px;font-weight:700;margin-bottom:8px;">
+          <div style="background-color:#ffffff;border:1px solid #e4e4e7;border-radius:10px;padding:14px;">
+            <span style="display:inline-block;padding:2px 8px;border-radius:999px;background-color:#f4f4f5;border:1px solid #e4e4e7;color:#3f3f46;font-size:10.5px;font-weight:600;margin-bottom:8px;">
               Android 8.0+ · .apk
             </span>
-            <div style="font-size:13.5px;font-weight:700;color:#4c1d95;margin-bottom:4px;">Remote-Dots Mobile</div>
-            <div style="font-size:12px;line-height:1.5;color:#475569;margin-bottom:10px;">
+            <div style="font-size:13.5px;font-weight:700;color:#09090b;margin-bottom:4px;">Remote-Dots Mobile</div>
+            <div style="font-size:12px;line-height:1.5;color:#52525b;margin-bottom:10px;">
               60fps MediaCodec decoding, virtual Trackpad &amp; Touch gestures (pinch zoom, tap click), and MPIN/biometric lock.
             </div>
-            <a href="${escapeHtml(androidDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:#6d28d9;text-decoration:underline;">
+            <a href="${escapeHtml(androidDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:600;color:#09090b;text-decoration:underline;">
               Download Android (.apk) &rarr;
             </a>
           </div>
@@ -475,26 +468,23 @@ export const accountCreatedTemplate = ({
       </tr>
     </table>
 
-    <!-- Quickstart Separate Compact Terminals -->
+    <!-- Quickstart Terminals -->
     <p style="margin:0 0 10px;font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6d28d9;">
-      Quickstart — Separate Step-by-Step Commands
+      Quickstart
     </p>
     ${renderTerminalCard({
-      filename: "01 · tui-launch.sh",
-      tag: "Ink TUI (press w for Web)",
+      title: "TUI",
       codeHtml: `<span style="color:#38bdf8;">pnpm</span> <span style="color:#fbbf24;">--filter</span> <span style="color:#4ade80;">@sharedots/tui</span> <span style="color:#c084fc;">dev</span>`,
     })}
     ${renderTerminalCard({
-      filename: "02 · mesh-cli.sh",
-      tag: "Rooms · Workers · Jobs",
+      title: "CLI",
       codeHtml: `<span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">room create</span> <span style="color:#fbbf24;">--name</span> <span style="color:#4ade80;">my-mesh</span>
 <span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">worker join</span> <span style="color:#4ade80;">&lt;ROOM_ID&gt;</span> <span style="color:#fbbf24;">--token</span> <span style="color:#4ade80;">&lt;SECRET&gt;</span>
 <span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">worker start</span> <span style="color:#fbbf24;">--cpu-limit</span> <span style="color:#f472b6;">75</span> <span style="color:#fbbf24;">--memory-limit</span> <span style="color:#f472b6;">4096</span>
 <span style="color:#38bdf8;">sharedots</span> <span style="color:#c084fc;">run</span> <span style="color:#4ade80;">examples/hello-compute/main.py</span> <span style="color:#fbbf24;">--partitions</span> <span style="color:#f472b6;">4</span>`,
     })}
     ${renderTerminalCard({
-      filename: "03 · compute_task.py",
-      tag: "Python @client.remote SDK",
+      title: "Python SDK",
       codeHtml: `<span style="color:#fbbf24;">@client.remote</span>
 <span style="color:#c084fc;">def</span> <span style="color:#38bdf8;">compute_chunk</span>(block):
     <span style="color:#c084fc;">return</span> block.<span style="color:#38bdf8;">mean</span>()`,
@@ -503,8 +493,8 @@ export const accountCreatedTemplate = ({
     <!-- Clean 3-line Getting Started Summary -->
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #f0f0f2;margin-top:10px;padding-top:14px;">
       <tr>
-        <td style="font-size:12.5px;line-height:1.65;color:#475569;">
-          <strong style="color:#6d28d9;">Next steps:</strong> Verify your email from the confirmation message sent alongside this email, enable TOTP 2FA in Account Settings, and visit <a href="${escapeHtml(downloadSectionUrl)}" style="color:#6d28d9;font-weight:600;text-decoration:underline;">Remote-Dots Downloads</a> to pair Windows &amp; Android devices.
+        <td style="font-size:12.5px;line-height:1.65;color:#52525b;">
+          <strong style="color:#09090b;">Next steps:</strong> Verify your email from the confirmation message sent alongside this email, enable TOTP 2FA in Account Settings, and visit <a href="${escapeHtml(downloadSectionUrl)}" style="color:#09090b;font-weight:600;text-decoration:underline;">Remote-Dots Downloads</a> to pair Windows &amp; Android devices.
         </td>
       </tr>
     </table>
