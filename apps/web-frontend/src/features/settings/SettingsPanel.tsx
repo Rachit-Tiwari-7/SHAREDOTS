@@ -8,10 +8,10 @@ import {
   Globe,
   KeyRound,
   Lock,
-  Settings,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { CircuitLogoSvg } from "@/components/logo";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -54,9 +54,7 @@ export function SettingsPanel({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#153026] text-[#B9F046]">
-            <Settings className="h-5 w-5" />
-          </div>
+          <CircuitLogoSvg size="36px" />
           <div>
             <h1 className="text-sm font-extrabold text-[#101828]">Mesh &amp; Control Plane Settings</h1>
             <p className="text-xs text-[#64748B]">

@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { CircuitLogoSvg } from "@/components/logo";
 import type { LiveJob, LiveJobLog, LiveWorker, RoomSummary } from "@/lib/types";
 import { JobLogsViewer } from "@/features/processes";
 import { MacPythonEditor } from "./MacPythonEditor";
@@ -468,9 +469,7 @@ export function JobStudioPanel({
         {/* Top Title + Compact Room / Secret Pill */}
         <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111315] text-[#B9F046]">
-              <Cpu className="h-4 w-4" />
-            </div>
+            <CircuitLogoSvg size="36px" />
             <div>
               <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
                 Distributed Job Studio
