@@ -23,6 +23,7 @@ import {
   Layers,
   BarChart2,
   CheckCircle2,
+  Download,
   Info,
 } from "lucide-react";
 
@@ -75,6 +76,52 @@ export function BenchmarksPanel({ benchmarks }: Props) {
 
   const latest = benchmarks[0]!;
   const maxSpeedup = Math.max(...benchmarks.map((b) => b.speedup));
+
+  const downloadFile = (filename: string, content: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportJson = () => {
+    downloadFile(
+      `sharedots-benchmarks-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(benchmarks, null, 2),
+      "application/json",
+    );
+  };
+
+  const handleExportCsv = () => {
+    const headers = [
+      "matrixSize",
+      "workerCount",
+      "singleMachineMs",
+      "distributedWallClockMs",
+      "transferOverheadMs",
+      "speedup",
+      "parallelEfficiency",
+    ];
+    const rows = benchmarks.map((b) =>
+      [
+        b.matrixSize,
+        b.workerCount,
+        b.singleMachineMs,
+        b.distributedWallClockMs,
+        b.transferOverheadMs,
+        b.speedup.toFixed(4),
+        b.parallelEfficiency.toFixed(4),
+      ].join(","),
+    );
+    downloadFile(
+      `sharedots-benchmarks-${new Date().toISOString().slice(0, 10)}.csv`,
+      [headers.join(","), ...rows].join("\n"),
+      "text/csv",
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -139,8 +186,26 @@ export function BenchmarksPanel({ benchmarks }: Props) {
           </div>
 
           {/* Interactive View Mode Controls (Blackish & Greenish theme) */}
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="text-[11px] font-medium text-[#94A3B8] mr-1 hidden md:inline">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#334155] transition cursor-pointer"
+              title="Export benchmarks as CSV"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#334155] transition cursor-pointer"
+              title="Export benchmarks as JSON"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>JSON</span>
+            </button>
+            <span className="text-[11px] font-medium text-[#94A3B8] mr-1 hidden md:inline ml-1">
               Layout:
             </span>
             <div className="inline-flex rounded-xl bg-[#F1F5F9] p-1 border border-[#E2E8F0]">

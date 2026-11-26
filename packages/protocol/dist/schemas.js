@@ -71,6 +71,24 @@ export const WorkerLimitsSchema = z.object({
     memoryLimitBytes: z.number().int().positive().optional(),
     gpuEnabled: z.boolean().default(false),
 });
+export const HostProcessInfoSchema = z.object({
+    pid: z.number().int().nonnegative(),
+    name: z.string().min(1),
+    cpuPct: z.number().min(0).optional(),
+    memoryMb: z.number().nonnegative().optional(),
+    role: z.string().optional(),
+});
+export const HostServiceInfoSchema = z.object({
+    name: z.string().min(1),
+    status: z.enum(["running", "ready", "stopped"]),
+    detail: z.string().optional(),
+});
+export const SystemTelemetrySchema = z.object({
+    uptimeSec: z.number().nonnegative().optional(),
+    loadAvg: z.array(z.number()).optional(),
+    processes: z.array(HostProcessInfoSchema).optional(),
+    services: z.array(HostServiceInfoSchema).optional(),
+});
 export const WorkerCapabilitiesSchema = z.object({
     workerId: z.string().min(1),
     hostname: z.string().min(1),
@@ -90,6 +108,7 @@ export const WorkerCapabilitiesSchema = z.object({
     supportedRuntimes: z.array(z.string()),
     status: WorkerStatusEnumSchema,
     limits: WorkerLimitsSchema.optional(),
+    systemTelemetry: SystemTelemetrySchema.optional(),
 });
 export const ResourceRequirementsSchema = z.object({
     cpu: z.number().positive().default(1),
@@ -221,6 +240,7 @@ export const WorkerHeartbeatPayloadSchema = z.object({
     memoryUtilization: z.number().min(0).max(100),
     gpuUtilizations: z.array(z.number().min(0).max(100)).default([]),
     activeTaskIds: z.array(z.string()).default([]),
+    systemTelemetry: SystemTelemetrySchema.optional(),
 });
 export const WorkerStatusPayloadSchema = z.object({
     workerId: z.string().min(1),

@@ -36,25 +36,47 @@ export function MeshTopologyGalaxy({
   roomToken = "sec_default",
   coordinatorUrl = "https://sharedots.onrender.com",
 }: MeshTopologyGalaxyProps) {
-  // Generate compute layout once from authentic graph dataset (enriched with live workers if connected)
+  // Generate compute layout once from graph dataset enriched with live workers & active jobs
   const rawData = useMemo(() => {
-    if (!workers || workers.length === 0) return rawGraphData;
-    const liveMachines = workers.map((w, idx) => ({
-      name: w.capabilities?.hostname || w.workerId,
-      count: Math.max(w.completedTasks || 0, 10 + (idx + 1) * 15),
-      bounty: 2400 + (idx + 1) * 850,
-      logo: null,
-      classes: [["BLAS", 12], ["WASM", 8], ["PYRT", 5]],
-      byClass: [["BLAS", "433432343234"], ["WASM", "33223432"], ["PYRT", "43322"]]
+    const hasWorkers = workers && workers.length > 0;
+    const hasJobs = jobs && jobs.length > 0;
+    if (!hasWorkers && !hasJobs) return rawGraphData;
+
+    const liveMachines = (workers || []).map((w, idx) => {
+      const cores = w.capabilities?.cpu?.cores || 4;
+      const tasksCount = Math.max(w.completedTasks || 0, 10 + (idx + 1) * 15);
+      const estGflops = Math.max(1200, cores * 420 + (w.completedTasks || 0) * 85);
+      return {
+        name: w.capabilities?.hostname || w.workerId,
+        count: tasksCount,
+        bounty: estGflops,
+        logo: null,
+        classes: [["BLAS", 12], ["WASM", 8], ["PYRT", 5]],
+        byClass: [["BLAS", "433432343234"], ["WASM", "33223432"], ["PYRT", "43322"]],
+      };
+    });
+
+    const existingNames = new Set(liveMachines.map((m) => m.name.toLowerCase()));
+    const rest = (rawGraphData.topPrograms || []).filter(
+      (p) => !existingNames.has(p.name.toLowerCase())
+    );
+
+    const liveWaveEntries = (jobs || []).slice(0, 6).map((j) => ({
+      id: j.jobId,
+      name: `${j.name} (${j.status} · ${j.progress?.completedTasks ?? 0}/${j.progress?.totalTasks ?? 1} tasks)`,
     }));
-    const existingNames = new Set(liveMachines.map(m => m.name.toLowerCase()));
-    const rest = (rawGraphData.topPrograms || []).filter(p => !existingNames.has(p.name.toLowerCase()));
+    const mergedRing = [
+      ...liveWaveEntries,
+      ...(rawGraphData.cveRing || []).slice(0, Math.max(0, 26 - liveWaveEntries.length)),
+    ];
+
     return {
       ...rawGraphData,
       programs: (rawGraphData.programs || 428) + liveMachines.length,
-      topPrograms: [...liveMachines, ...rest]
+      topPrograms: [...liveMachines, ...rest],
+      cveRing: mergedRing,
     };
-  }, [workers]);
+  }, [workers, jobs]);
   const layoutData = useMemo(() => computeLayout(rawData), [rawData]);
 
   // View state
@@ -253,6 +275,8 @@ export function MeshTopologyGalaxy({
       <GalaxyReportModal
         reportId={activeReportId}
         leafNode={focus?.leaf}
+        liveJobs={jobs}
+        coordinatorUrl={coordinatorUrl}
         onClose={() => setActiveReportId(null)}
       />
 

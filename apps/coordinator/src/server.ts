@@ -41,6 +41,16 @@ export class CoordinatorServer {
   readonly isTls: boolean;
   private readonly benchResultsDir: string;
   private readonly apiKey?: string;
+  private readonly daemonLogs: Array<{
+    id: number;
+    ts: number;
+    roomId: string;
+    workerId: string;
+    source: "coordinator" | "daemon" | "task" | "system";
+    level: string;
+    line: string;
+  }> = [];
+  private nextDaemonLogId = 1;
   private artifactSweepTimer: NodeJS.Timeout | null = null;
   private leaseWatchdogTimer: NodeJS.Timeout | null = null;
 
@@ -373,6 +383,37 @@ export class CoordinatorServer {
         return sendJson(res, 200, detail);
       }
 
+      if (method === "POST" && pathname === "/api/daemon-logs") {
+        const auth = this.requireRoomAuth(req, method, pathname);
+        if (!auth.ok) return sendJson(res, 401, { code: "AUTH_FAILED", error: auth.reason });
+        const body = await readJsonBody(req);
+        const entries = Array.isArray(body.logs) ? body.logs : [];
+        for (const item of entries.slice(0, 100)) {
+          if (!item || typeof item !== "object") continue;
+          const rec = item as Record<string, unknown>;
+          const line = typeof rec.line === "string" ? rec.line.trim() : "";
+          if (!line) continue;
+          const rawSource = typeof rec.source === "string" ? rec.source : "daemon";
+          const source =
+            rawSource === "coordinator" || rawSource === "task" || rawSource === "system"
+              ? rawSource
+              : "daemon";
+          this.daemonLogs.push({
+            id: this.nextDaemonLogId++,
+            ts: typeof rec.ts === "number" && Number.isFinite(rec.ts) ? rec.ts : Date.now(),
+            roomId: auth.room.roomId,
+            workerId: typeof rec.workerId === "string" && rec.workerId ? rec.workerId : "daemon",
+            source,
+            level: typeof rec.level === "string" ? rec.level : "INFO",
+            line: line.slice(0, 2000),
+          });
+        }
+        if (this.daemonLogs.length > 500) {
+          this.daemonLogs.splice(0, this.daemonLogs.length - 500);
+        }
+        return sendJson(res, 200, { ok: true, count: entries.length });
+      }
+
       if (method === "GET" && pathname === "/api/logs") {
         const rawLimit = Number(url.searchParams.get("limit") ?? 500);
         const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 2000) : 500;
@@ -380,7 +421,8 @@ export class CoordinatorServer {
         const logs = jobIdFilter
           ? this.jobs.getJobLogs(jobIdFilter, limit)
           : this.jobs.getRecentLogs(limit);
-        return sendJson(res, 200, { logs });
+        const daemonLogs = jobIdFilter ? [] : this.daemonLogs.slice(-limit);
+        return sendJson(res, 200, { logs, daemonLogs });
       }
 
       const jobLogsMatch = /^\/api\/jobs\/([^/]+)\/logs$/.exec(pathname);

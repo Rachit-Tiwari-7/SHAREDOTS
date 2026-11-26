@@ -31,15 +31,21 @@ export class MfaController {
     const { code, secretKey } = verifyMfaSchema.parse({
       ...req.body,
     });
-    const { userPreferences, message } = await this.mfaService.verifyMFASetup(
+    const { userPreferences, message, backupCodes } = await this.mfaService.verifyMFASetup(
       req,
       code,
       secretKey
     );
     return res.status(HTTPSTATUS.OK).json({
       message: message,
+      backupCodes,
       userPreferences: userPreferences,
     });
+  });
+
+  public regenerateBackupCodes = asyncHandler(async (req: Request, res: Response) => {
+    const result = await this.mfaService.regenerateBackupCodes(req);
+    return res.status(HTTPSTATUS.OK).json(result);
   });
 
   public revokeMFA = asyncHandler(async (req: Request, res: Response) => {

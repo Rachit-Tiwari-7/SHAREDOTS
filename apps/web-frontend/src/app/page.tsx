@@ -1,5 +1,5 @@
-import { SlabLandingPage } from "@/features/landing/SlabLandingPage";
+import { SharedotsLandingPage } from "@/features/landing/SharedotsLandingPage";
 
-export default function LandingPage() {
-  return <SlabLandingPage />;
+export default function HomePage() {
+  return <SharedotsLandingPage />;
 }

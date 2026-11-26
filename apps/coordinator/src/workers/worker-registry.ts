@@ -130,6 +130,7 @@ export class WorkerRegistry {
         ...g,
         utilization: payload.gpuUtilizations[idx] ?? g.utilization,
       })),
+      ...(payload.systemTelemetry ? { systemTelemetry: payload.systemTelemetry } : {}),
     };
 
     this.db.updateWorkerHeartbeat(

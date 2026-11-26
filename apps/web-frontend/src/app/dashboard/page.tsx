@@ -1,6 +1,11 @@
 import "../galaxy.css";
 import { DashboardShell } from "@/dashboard";
+import { AuthProvider } from "@/context/auth-provider";
 
 export default function DashboardPage() {
-  return <DashboardShell />;
+  return (
+    <AuthProvider>
+      <DashboardShell />
+    </AuthProvider>
+  );
 }

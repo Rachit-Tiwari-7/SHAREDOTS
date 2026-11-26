@@ -16,6 +16,7 @@ import {
 import { formatBytes, formatHeartbeatAge } from "@/lib/format";
 import type { LiveJob, LiveWorker, OverviewData } from "@/lib/types";
 import { TrafficUsageGauge } from "./TrafficUsageGauge";
+import { WorkerProcessInspector } from "./WorkerProcessInspector";
 
 interface Props {
   overview: OverviewData | null;
@@ -513,6 +514,15 @@ export function OverviewPanel({
           </div>
         )}
       </div>
+
+      {/* ======================================================== */}
+      {/* ROW 4: Selected Laptop Services & Process Inspector      */}
+      {/* ======================================================== */}
+      <WorkerProcessInspector
+        worker={worker}
+        workers={workers}
+        jobs={jobs}
+      />
     </div>
   );
 }

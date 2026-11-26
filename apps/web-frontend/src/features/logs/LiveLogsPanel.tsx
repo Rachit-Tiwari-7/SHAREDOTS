@@ -23,19 +23,30 @@ interface Props {
   coordinatorUrl?: string;
 }
 
+interface LocalStreamLog {
+  id: string;
+  ts: number;
+  source: "coordinator" | "daemon" | "task" | "system";
+  level: string;
+  workerId: string;
+  line: string;
+}
+
 interface UnifiedLogEntry {
   key: string;
   ts: number;
   processId: string;
   processLabel: string;
   workerId: string;
+  source: "coordinator" | "daemon" | "task" | "system";
+  level: string;
   stream: "stdout" | "stderr" | "system";
   line: string;
 }
 
-function normalizeStream(stream: string): "stdout" | "stderr" | "system" {
-  if (stream === "stderr") return "stderr";
-  if (stream === "system") return "system";
+function normalizeStream(stream: string, level?: string): "stdout" | "stderr" | "system" {
+  if (stream === "stderr" || level === "ERROR") return "stderr";
+  if (stream === "system" || level === "WARN") return "system";
   return "stdout";
 }
 
@@ -50,8 +61,11 @@ function formatLogTime(ts: number): string {
 
 export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl }: Props) {
   const [backendLogs, setBackendLogs] = useState<LiveJobLog[]>([]);
+  const [coordinatorDaemonLogs, setCoordinatorDaemonLogs] = useState<LocalStreamLog[]>([]);
+  const [localTuiLogs, setLocalTuiLogs] = useState<LocalStreamLog[]>([]);
   const [telemetryLogs, setTelemetryLogs] = useState<UnifiedLogEntry[]>([]);
   const [selectedProcess, setSelectedProcess] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "daemon" | "coordinator" | "task" | "system">("all");
   const [streamFilter, setStreamFilter] = useState<"all" | "stdout" | "stderr" | "system">("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState<boolean>(true);
@@ -76,13 +90,30 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
         selectedProcess !== "all" && selectedProcess !== "system"
           ? `&jobId=${encodeURIComponent(selectedProcess)}`
           : "";
-      const directRes = await fetch(`/api/coordinator/logs?limit=500${jobParam}`, {
-        headers,
-        cache: "no-store",
-      });
 
-      if (directRes.ok) {
-        const data = (await directRes.json()) as { logs?: LiveJobLog[] };
+      const [directRes, localRes] = await Promise.all([
+        fetch(`/api/coordinator/logs?limit=500${jobParam}`, {
+          headers,
+          cache: "no-store",
+        }).catch(() => null),
+        fetch(`/api/local-logs?limit=300`, { cache: "no-store" }).catch(() => null),
+      ]);
+
+      if (localRes?.ok) {
+        const localData = (await localRes.json()) as { logs?: LocalStreamLog[] };
+        if (Array.isArray(localData.logs)) {
+          setLocalTuiLogs(localData.logs);
+        }
+      }
+
+      if (directRes?.ok) {
+        const data = (await directRes.json()) as {
+          logs?: LiveJobLog[];
+          daemonLogs?: LocalStreamLog[];
+        };
+        if (Array.isArray(data.daemonLogs)) {
+          setCoordinatorDaemonLogs(data.daemonLogs);
+        }
         if (Array.isArray(data.logs)) {
           setBackendLogs(data.logs);
           return;
@@ -156,8 +187,10 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
       key: `coord-${now}-${additions.length}`,
       ts: now,
       processId: "system",
-      processLabel: "coordinator",
+      processLabel: "COORD",
       workerId: "ctrl-plane",
+      source: "coordinator",
+      level: online ? "INFO" : "ERROR",
       stream: online ? "system" : "stderr",
       line: online
         ? `Heartbeat snapshot: ${onlineWorkersCount}/${workers.length} workers online, ${activeJobsCount} running / ${jobs.length} total processes`
@@ -174,6 +207,8 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
           processId: j.jobId,
           processLabel: j.name || j.jobId.slice(0, 12),
           workerId: j.runtime,
+          source: "task",
+          level: j.status === "failed" ? "ERROR" : "INFO",
           stream: j.status === "failed" ? "stderr" : "system",
           line:
             j.status === "failed"
@@ -201,19 +236,56 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
       processId: l.jobId,
       processLabel: jobNameMap.get(l.jobId) ?? l.jobId.slice(0, 12),
       workerId: l.workerId || "worker",
+      source: "task",
+      level: l.stream === "stderr" ? "ERROR" : "INFO",
       stream: normalizeStream(l.stream),
       line: l.line,
     }));
 
-    return [...telemetryLogs, ...dbEntries]
+    const daemonEntries: UnifiedLogEntry[] = [...coordinatorDaemonLogs, ...localTuiLogs].map((l) => {
+      const sourceLabel =
+        l.source === "coordinator"
+          ? "COORD"
+          : l.source === "task"
+            ? "TASKS"
+            : l.source === "system"
+              ? "SYS"
+              : "DAEMON";
+      return {
+        key: `${l.id}-${l.ts}`,
+        ts: l.ts,
+        processId: "system",
+        processLabel: sourceLabel,
+        workerId: l.workerId || sourceLabel.toLowerCase(),
+        source: l.source,
+        level: l.level || "INFO",
+        stream: normalizeStream(l.level === "ERROR" ? "stderr" : l.level === "WARN" ? "system" : "stdout", l.level),
+        line: l.line,
+      };
+    });
+
+    // Deduplicate lines with identical ts bucket (within 100ms) + line text across local & remote feeds
+    const seen = new Set<string>();
+    const dedupedDaemon: UnifiedLogEntry[] = [];
+    for (const item of daemonEntries) {
+      const sig = `${Math.floor(item.ts / 100)}|${item.line}`;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      dedupedDaemon.push(item);
+    }
+
+    return [...telemetryLogs, ...dedupedDaemon, ...dbEntries]
       .filter((entry) => entry.ts > clearedBeforeTs)
       .sort((a, b) => a.ts - b.ts);
-  }, [backendLogs, telemetryLogs, jobNameMap, clearedBeforeTs]);
+  }, [backendLogs, coordinatorDaemonLogs, localTuiLogs, telemetryLogs, jobNameMap, clearedBeforeTs]);
 
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return combinedLogs.filter((entry) => {
       if (selectedProcess !== "all" && entry.processId !== selectedProcess) {
+        return false;
+      }
+      if (sourceFilter !== "all" && entry.source !== sourceFilter) {
         return false;
       }
       if (streamFilter !== "all" && entry.stream !== streamFilter) {
@@ -225,10 +297,11 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
         entry.processId.toLowerCase().includes(q) ||
         entry.processLabel.toLowerCase().includes(q) ||
         entry.workerId.toLowerCase().includes(q) ||
-        entry.stream.toLowerCase().includes(q)
+        entry.stream.toLowerCase().includes(q) ||
+        entry.level.toLowerCase().includes(q)
       );
     });
-  }, [combinedLogs, selectedProcess, streamFilter, searchQuery]);
+  }, [combinedLogs, selectedProcess, sourceFilter, streamFilter, searchQuery]);
 
   // Auto-scroll to latest log frame
   useEffect(() => {
@@ -307,6 +380,31 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Source Filter Segmented Pills (matching TUI Multi-Stream Console) */}
+            <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+              {(
+                [
+                  { id: "all", label: "ALL" },
+                  { id: "daemon", label: "DAEMON" },
+                  { id: "coordinator", label: "COORD" },
+                  { id: "task", label: "TASKS" },
+                ] as const
+              ).map((src) => (
+                <button
+                  key={src.id}
+                  type="button"
+                  onClick={() => setSourceFilter(src.id)}
+                  className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer ${
+                    sourceFilter === src.id
+                      ? "bg-[#111315] text-[#B9F046]"
+                      : "text-[#64748B] hover:text-[#101828]"
+                  }`}
+                >
+                  {src.label}
+                </button>
+              ))}
             </div>
 
             {/* Stream Filter Segmented Pills */}
