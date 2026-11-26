@@ -120,3 +120,19 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Auto-stage Release builds into <repo>/compiled_apps and apps/web-frontend/public/downloads
+set(STAGE_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/stage_compiled_apps.ps1")
+if(WIN32 AND EXISTS "${STAGE_SCRIPT}")
+  install(CODE "
+    execute_process(
+      COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File \"${STAGE_SCRIPT}\" -Target windows
+      RESULT_VARIABLE _stage_rc
+    )
+    if(NOT _stage_rc EQUAL 0)
+      message(WARNING \"stage_compiled_apps.ps1 exited with code \${_stage_rc}\")
+    endif()
+  "
+  CONFIGURATIONS Release
+  COMPONENT Runtime)
+endif()
