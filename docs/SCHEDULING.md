@@ -25,3 +25,7 @@ Eligible workers are scored using:
 - **Reserve**: Immediately upon `task.assign`, the scheduler records `{ taskId, workerId, cpu, memoryBytes, gpus }` in the reservation ledger. Declared capacity is never overcommitted.
 - **Release**: Reservations are released atomically upon `task.completed`, `task.failed`, `job.cancel`, or worker heartbeat timeout / WebSocket disconnect.
 - **Reassignment**: On worker loss, active tasks assigned to that worker are returned to the pending queue (if `attempts < maxAttempts`) and immediately re-scheduled on surviving workers.
+
+## Dynamic Work-Stealing & Lease Watchdog
+- **Work-Stealing & Guided Micro-Chunking (`apps/coordinator/src/scheduler/work-stealing.ts`)**: Splits workloads cleanly using guided/factor sizing so faster heterogeneous workers (e.g., high-core or GPU nodes) continuously pull (`task.pull`) remaining micro-chunks without stalling behind slower nodes.
+- **Anti-Hoarding & Lease Expiration (`maxExpiresAt`)**: Tasks hold bounded leases tracked by the Lease Watchdog; continuous worker heartbeats without task progress cannot renew leases indefinitely past `maxExpiresAt`, allowing responsive workers to reclaim stalled shards.

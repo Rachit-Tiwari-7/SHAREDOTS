@@ -26,12 +26,13 @@
 ## Protocol Version Negotiation
 Every connection sends `v: 1`. If a peer receives an unsupported major protocol version, it responds with an `error` message (`code: "UNSUPPORTED_PROTOCOL_VERSION"`) specifying supported versions and closes the socket cleanly.
 
-## Message Types
-- Worker lifecycle: `worker.register`, `worker.heartbeat`, `worker.status`
+## Message Types & Telemetry Schemas
+- Worker lifecycle: `worker.register`, `worker.heartbeat` (supports optional `systemTelemetry`: processes, services, `gpuAdapters`, `network`, `disk`, `taskManager`), `worker.status`
 - Job lifecycle: `job.submit`, `job.accepted`, `job.cancel`, `job.completed`, `job.failed`, `job.log`
-- Task lifecycle: `task.assign`, `task.started`, `task.progress`, `task.completed`, `task.failed`
+- Task & Work-Stealing lifecycle: `task.assign`, `task.pull`, `task.yield`, `task.started`, `task.progress`, `task.completed`, `task.failed`
 - Artifacts: `artifact.request`, `artifact.response`
 - Control: `ack`, `error`
+- HTTP Daemon Log Relay: `POST /api/daemon-logs` & `GET /api/logs` (HMAC room-signed TUI/daemon log streaming)
 
 ## Authentication & Manifest Signing
 - **Transport Auth**: `HMAC-SHA256(roomSecret, "${method}\n${path}\n${timestamp}\n${roomId}")` passed via `x-sharedots-room`, `x-sharedots-ts`, `x-sharedots-sig` headers (or WebSocket query/headers on upgrade).

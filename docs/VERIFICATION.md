@@ -8,7 +8,7 @@ Verified on `2026-11-18` on host `Rachit_ka_Lappy` (Windows `x86_64`, 12th Gen I
 |---|---|---|
 | `pnpm --filter @sharedots/protocol generate:schema` | **PASS** | Generated 22 JSON Schema files in `packages/protocol/schema/` |
 | `pnpm --filter @sharedots/protocol generate:fixtures` | **PASS** | Generated 6 MessagePack golden fixtures + `crypto-vectors.json` |
-| `pnpm install && pnpm -r build` | **PASS** | Built all 10 workspaces including Next.js production dashboard (`apps/dashboard`) |
+| `pnpm install && pnpm -r build` | **PASS** | Built all 10 workspaces including Next.js production dashboard *(earlier `apps/dashboard`, later expanded into `apps/web-frontend` + `apps/web-backend`)* |
 | `pnpm -r test` | **PASS** | All TypeScript Vitest suites passed across 10 workspaces (27/27 tests: protocol 8, coordinator 10 incl. `SHAREDOTS_API_KEY` & TTL eviction, sdk 2, cli 1, dashboard 1, engines 5) |
 | `cargo test --manifest-path Cargo.toml` | **PASS (0 warnings)** | 6/6 Rust tests passed (6 golden MessagePack fixtures from TS, HMAC crypto vectors, 256 KB frame cap, stable worker ID, `sysinfo` hardware discovery, live Wasmtime 36 WASI sandbox + fuel-limit trap) |
 | `cargo build --release --manifest-path Cargo.toml` | **PASS (0 warnings)** | Built optimized standalone daemon binary `target/release/sharedots-daemon.exe` |
