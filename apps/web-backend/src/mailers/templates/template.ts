@@ -87,6 +87,140 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
+interface SharedotsEmailLayoutParams {
+  title: string;
+  sectionTag: string;
+  heading: string;
+  introHtml: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  secondaryLabel?: string;
+  secondaryUrl?: string;
+  highlightsTitle: string;
+  highlights: Array<{ title: string; body: string }>;
+  footerHtml: string;
+}
+
+const renderSharedotsEmail = ({
+  title,
+  sectionTag,
+  heading,
+  introHtml,
+  ctaLabel,
+  ctaUrl,
+  secondaryLabel,
+  secondaryUrl,
+  highlightsTitle,
+  highlights,
+  footerHtml,
+}: SharedotsEmailLayoutParams): string => {
+  const safeTitle = escapeHtml(title);
+  const safeTag = escapeHtml(sectionTag);
+  const safeHeading = escapeHtml(heading);
+  const safeCtaLabel = escapeHtml(ctaLabel);
+  const safeCtaUrl = escapeHtml(ctaUrl);
+
+  const highlightRows = highlights
+    .map(
+      (item, index) => `
+      <tr>
+        <td style="padding:${index === 0 ? "0" : "10px"} 0 ${index === highlights.length - 1 ? "0" : "10px"};${index < highlights.length - 1 ? "border-bottom:1px solid #f4f4f5;" : ""}">
+          <div style="font-size:13.5px;line-height:1.45;color:#18181b;font-weight:600;margin:0 0 2px;">${escapeHtml(item.title)}</div>
+          <div style="font-size:13px;line-height:1.5;color:#52525b;margin:0;">${item.body}</div>
+        </td>
+      </tr>`
+    )
+    .join("");
+
+  const secondaryHtml =
+    secondaryLabel && secondaryUrl
+      ? `<a href="${escapeHtml(secondaryUrl)}" style="display:inline-block;margin-left:16px;font-size:13.5px;font-weight:500;color:#52525b;text-decoration:none;vertical-align:middle;">${escapeHtml(secondaryLabel)} &rarr;</a>`
+      : "";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeTitle}</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .sd-outer { padding: 14px 8px !important; }
+      .sd-card { padding: 22px 18px !important; border-radius: 10px !important; }
+      .sd-h1 { font-size: 19px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#18181b;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f5;">
+    <tr>
+      <td align="center" class="sd-outer" style="padding:32px 16px;">
+        <table role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;width:100%;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:12px;">
+          <tr>
+            <td class="sd-card" style="padding:32px 34px 28px;text-align:left;">
+              <!-- Header -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" style="vertical-align:middle;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="width:20px;height:20px;background-color:#09090b;border-radius:5px;text-align:center;vertical-align:middle;font-size:10px;line-height:20px;color:#ffffff;font-weight:700;letter-spacing:1px;">::</td>
+                        <td style="padding-left:9px;font-size:15px;font-weight:700;color:#09090b;letter-spacing:-0.02em;">Sharedots</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="vertical-align:middle;font-size:12px;font-weight:500;color:#71717a;">
+                    ${safeTag}
+                  </td>
+                </tr>
+              </table>
+
+              <div style="height:1px;background-color:#f0f0f2;margin:18px 0 24px;"></div>
+
+              <!-- Body -->
+              <h1 class="sd-h1" style="margin:0 0 12px;font-size:21px;line-height:1.3;font-weight:700;color:#09090b;letter-spacing:-0.025em;">
+                ${safeHeading}
+              </h1>
+              <div style="margin:0 0 22px;font-size:14.5px;line-height:1.62;color:#3f3f46;">
+                ${introHtml}
+              </div>
+
+              <!-- CTA -->
+              <div style="margin:0 0 26px;">
+                <a href="${safeCtaUrl}" style="display:inline-block;padding:10px 18px;border-radius:7px;background-color:#09090b;color:#ffffff;font-size:13.5px;font-weight:600;text-decoration:none;vertical-align:middle;">
+                  ${safeCtaLabel}
+                </a>${secondaryHtml}
+              </div>
+
+              <!-- Clean Typographic List -->
+              <div style="height:1px;background-color:#f0f0f2;margin:0 0 18px;"></div>
+              <p style="margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
+                ${escapeHtml(highlightsTitle)}
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                ${highlightRows}
+              </table>
+
+              <!-- Footer -->
+              <div style="height:1px;background-color:#f0f0f2;margin:24px 0 16px;"></div>
+              <div style="font-size:12px;line-height:1.6;color:#71717a;">
+                ${footerHtml}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+};
+
+const renderStyledEmailLink = (email: string): string => {
+  const safeEmail = escapeHtml(email);
+  return `<a href="mailto:${safeEmail}" style="color:#09090b;font-weight:600;text-decoration:none;">${safeEmail}</a>`;
+};
+
 export interface NewsletterWelcomeParams {
   email: string;
   appUrl: string;
@@ -98,148 +232,52 @@ export const newsletterWelcomeTemplate = ({
   appUrl,
   unsubscribeUrl,
 }: NewsletterWelcomeParams) => {
-  const safeEmail = escapeHtml(email);
-  const safeAppUrl = escapeHtml(appUrl.replace(/\/+$/, ""));
-  const safeDashboardUrl = `${safeAppUrl}/dashboard`;
+  const cleanAppUrl = appUrl.replace(/\/+$/, "");
+  const dashboardUrl = `${cleanAppUrl}/dashboard`;
+  const styledEmail = renderStyledEmailLink(email);
   const safeUnsubscribeUrl = escapeHtml(unsubscribeUrl);
 
   return {
-    subject: "Welcome to the Sharedots Dispatch — Mesh & SDK Updates",
+    subject: "You're subscribed to Sharedots release updates",
     text: [
-      `Welcome to Sharedots (${email})!`,
+      `Thanks for subscribing to Sharedots updates (${email}).`,
       "",
-      "You're subscribed to the Sharedots Dispatch. Here is what we share:",
-      "- Compute Mesh & SDK Releases: Python @remote decorators, TypeScript SDK, WASM & OCI sandboxes.",
-      "- GPU & Live Telemetry: Multi-device CUDA/WebGPU scheduling, Task Manager metrics, and mesh health alerts.",
-      "- Remote-Dots P2P Desktops: 60fps desktop streaming builds (.exe / .apk / Linux) and protocol improvements.",
+      "You'll receive concise release notes when we ship:",
+      "- Compute Mesh & SDKs: Python @remote, TypeScript SDK, WASM, and OCI runtimes.",
+      "- GPU & Live Telemetry: Multi-node scheduling, hardware metrics, and TUI log streaming.",
+      "- Remote-Dots P2P Builds: 60fps desktop streaming updates for Windows, macOS, Linux, and Android.",
       "",
-      `Open Sharedots: ${safeAppUrl}`,
-      `Launch Dashboard: ${safeDashboardUrl}`,
+      `Open Dashboard: ${dashboardUrl}`,
+      `Landing Page: ${cleanAppUrl}`,
       "",
-      `Unsubscribe at any time: ${unsubscribeUrl}`,
+      `Unsubscribe: ${unsubscribeUrl}`,
     ].join("\n"),
-    html: `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to Sharedots Dispatch</title>
-</head>
-<body style="margin:0;padding:0;background-color:#07060d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#e5e7eb;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#07060d;padding:28px 14px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#0e0c18;border:1px solid #261f47;border-radius:18px;overflow:hidden;">
-          <!-- Hero Header -->
-          <tr>
-            <td style="background-color:#191233;background-image:linear-gradient(135deg,#120d26 0%,#2d1b69 58%,#4c2bd9 100%);padding:34px 32px 30px;border-bottom:1px solid #30245e;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="left" style="vertical-align:middle;">
-                    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#d8ccff;">
-                      Sharedots Dispatch
-                    </span>
-                  </td>
-                  <td align="right" style="vertical-align:middle;">
-                    <span style="font-size:12px;font-weight:600;color:#b9f046;letter-spacing:0.04em;">
-                      &#9679; Mesh Online
-                    </span>
-                  </td>
-                </tr>
-              </table>
-
-              <h1 style="margin:20px 0 10px;font-size:28px;line-height:1.22;font-weight:700;color:#ffffff;letter-spacing:-0.02em;">
-                Pool idle compute across every machine in your mesh.
-              </h1>
-              <p style="margin:0;font-size:15px;line-height:1.6;color:#d6d0ec;">
-                Thanks for subscribing to the <strong style="color:#ffffff;">Sharedots Newsletter</strong>. You&apos;ll receive high-signal release notes on distributed ML execution, SDK upgrades, and Remote-Dots desktop builds.
-              </p>
-            </td>
-          </tr>
-
-          <!-- Highlights Section -->
-          <tr>
-            <td style="padding:28px 32px 10px;">
-              <p style="margin:0 0 16px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#9d93c4;">
-                What lands in your inbox
-              </p>
-
-              <!-- Card 1 -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151226;border:1px solid #272145;border-radius:12px;margin-bottom:12px;">
-                <tr>
-                  <td style="padding:16px 18px;">
-                    <div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:4px;">
-                      <span style="color:#b9f046;">01.</span>&nbsp; Python <code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#c4b5fd;font-size:13px;">@remote</code>, WASM &amp; OCI Runtimes
-                    </div>
-                    <div style="font-size:13px;line-height:1.55;color:#a8a2c2;">
-                      Dispatch workloads across laptops, workstations, and cloud peers with zero-config discovery and sandbox isolation.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Card 2 -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151226;border:1px solid #272145;border-radius:12px;margin-bottom:12px;">
-                <tr>
-                  <td style="padding:16px 18px;">
-                    <div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:4px;">
-                      <span style="color:#b9f046;">02.</span>&nbsp; Live GPU Mesh &amp; Telemetry
-                    </div>
-                    <div style="font-size:13px;line-height:1.55;color:#a8a2c2;">
-                      Real-time CUDA/WebGPU scheduling, Task Manager hardware graphs, TUI log streaming, and health alerts.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Card 3 -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151226;border:1px solid #272145;border-radius:12px;">
-                <tr>
-                  <td style="padding:16px 18px;">
-                    <div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:4px;">
-                      <span style="color:#b9f046;">03.</span>&nbsp; Remote-Dots P2P Builds
-                    </div>
-                    <div style="font-size:13px;line-height:1.55;color:#a8a2c2;">
-                      Early notes on 60fps encrypted peer-to-peer remote desktop releases for Windows, Linux, macOS, and Android.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- CTA Section -->
-          <tr>
-            <td style="padding:22px 32px 30px;text-align:center;">
-              <a href="${safeDashboardUrl}" style="display:inline-block;padding:13px 28px;border-radius:999px;background-color:#ffffff;color:#0a0a0b;font-size:14px;font-weight:700;text-decoration:none;letter-spacing:0.01em;">
-                Open Sharedots Dashboard &rarr;
-              </a>
-              <p style="margin:14px 0 0;font-size:13px;color:#9d93c4;">
-                Or explore the landing overview at <a href="${safeAppUrl}" style="color:#c4b5fd;text-decoration:underline;">${safeAppUrl}</a>
-              </p>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="background-color:#090812;border-top:1px solid #211b3b;padding:20px 32px;text-align:center;">
-              <p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#8e88aa;">
-                Subscribed with <strong style="color:#d6d0ec;">${safeEmail}</strong>
-              </p>
-              <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#716b8c;">
-                &copy; 2026 Sharedots &middot; Licensed under Apache-2.0
-              </p>
-              <p style="margin:0;font-size:12px;">
-                <a href="${safeUnsubscribeUrl}" style="color:#a78bfa;text-decoration:underline;">Unsubscribe from these updates</a>
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`,
+    html: renderSharedotsEmail({
+      title: "Sharedots Newsletter",
+      sectionTag: "Release Updates",
+      heading: "You're on the Sharedots release list.",
+      introHtml: `<p style="margin:0;">Thanks for subscribing with ${styledEmail}. We send short, technical release notes whenever we ship new SDK versions, distributed ML improvements, or Remote-Dots desktop builds.</p>`,
+      ctaLabel: "Open Dashboard",
+      ctaUrl: dashboardUrl,
+      secondaryLabel: "Visit Sharedots",
+      secondaryUrl: cleanAppUrl,
+      highlightsTitle: "What you'll get",
+      highlights: [
+        {
+          title: "Compute Mesh & SDKs",
+          body: "Updates to Python <code style=\"font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#18181b;background:#f4f4f5;padding:1px 5px;border-radius:4px;\">@remote</code>, TypeScript SDK, WASM, and OCI worker sandboxes.",
+        },
+        {
+          title: "GPU & Live Telemetry",
+          body: "CUDA/WebGPU scheduling notes, Task Manager hardware metrics, and TUI log streaming.",
+        },
+        {
+          title: "Remote-Dots P2P Desktops",
+          body: "Encrypted 60fps remote desktop releases for Windows, macOS, Linux, and Android.",
+        },
+      ],
+      footerHtml: `<p style="margin:0 0 4px;">Subscribed as ${styledEmail}. <a href="${safeUnsubscribeUrl}" style="color:#18181b;text-decoration:underline;">Unsubscribe</a></p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
+    }),
   };
 };
 
@@ -258,18 +296,16 @@ export const newsletterUnsubscribedTemplate = ({
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unsubscribed — Sharedots Dispatch</title>
+  <title>Unsubscribed — Sharedots</title>
 </head>
-<body style="margin:0;padding:40px 16px;background-color:#07060d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#e5e7eb;">
-  <div style="max-width:480px;margin:0 auto;background-color:#0e0c18;border:1px solid #261f47;border-radius:16px;padding:32px;text-align:center;">
-    <div style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:rgba(167,139,250,0.14);border:1px solid rgba(167,139,250,0.28);font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#c4b5fd;margin-bottom:16px;">
-      Sharedots Dispatch
-    </div>
-    <h1 style="margin:0 0 10px;font-size:22px;color:#ffffff;">You&apos;re unsubscribed</h1>
-    <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#a8a2c2;">
-      <strong>${safeEmail}</strong> will no longer receive Sharedots newsletter emails. You can re-subscribe anytime from the Sharedots footer.
+<body style="margin:0;padding:48px 16px;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#18181b;">
+  <div style="max-width:460px;margin:0 auto;background-color:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:30px 28px;text-align:left;">
+    <div style="font-size:14px;font-weight:700;color:#09090b;margin-bottom:14px;">Sharedots</div>
+    <h1 style="margin:0 0 10px;font-size:19px;color:#09090b;letter-spacing:-0.02em;">You&apos;re unsubscribed</h1>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#52525b;">
+      <strong>${safeEmail}</strong> has been removed from Sharedots newsletter updates. You can re-subscribe anytime from the footer on Sharedots.
     </p>
-    <a href="${safeAppUrl}" style="display:inline-block;padding:11px 22px;border-radius:999px;background-color:#ffffff;color:#0a0a0b;font-size:13px;font-weight:700;text-decoration:none;">
+    <a href="${safeAppUrl}" style="display:inline-block;padding:10px 18px;border-radius:7px;background-color:#09090b;color:#ffffff;font-size:13.5px;font-weight:600;text-decoration:none;">
       Return to Sharedots
     </a>
   </div>
@@ -290,174 +326,55 @@ export const accountCreatedTemplate = ({
   appUrl,
   verified = false,
 }: AccountCreatedParams) => {
-  const cleanName = (name || "").trim() || email.split("@")[0] || "Builder";
-  const safeName = escapeHtml(cleanName);
-  const safeEmail = escapeHtml(email);
-  const safeAppUrl = escapeHtml(appUrl.replace(/\/+$/, ""));
-  const safeDashboardUrl = `${safeAppUrl}/dashboard`;
-  const safeLoginUrl = `${safeAppUrl}/login`;
-  const statusLabel = verified ? "Email Verified &amp; Active" : "Account Ready";
-  const statusPlain = verified ? "Email Verified & Active" : "Account Ready";
+  const cleanName = (name || "").trim() || email.split("@")[0] || "there";
+  const cleanAppUrl = appUrl.replace(/\/+$/, "");
+  const dashboardUrl = `${cleanAppUrl}/dashboard`;
+  const loginUrl = `${cleanAppUrl}/login`;
+  const styledEmail = renderStyledEmailLink(email);
+  const statusWord = verified ? "verified and active" : "created and ready";
 
   return {
-    subject: `Welcome to Sharedots, ${cleanName} — Your Account Is Ready`,
+    subject: `Welcome to Sharedots, ${cleanName}`,
     text: [
-      `Welcome to Sharedots, ${cleanName}!`,
+      `Hi ${cleanName},`,
       "",
-      `Your Sharedots account (${email}) has been created and is ready to use (${statusPlain}).`,
+      `Your Sharedots account (${email}) is ${statusWord}.`,
       "",
-      "Get started in 3 quick steps:",
-      "1. Launch your Dashboard: check rooms, node health, GPU/CPU telemetry, and live logs.",
-      "2. Connect a node: link laptops, desktops, or GPU workers with the Sharedots CLI or Python @remote SDK.",
-      "3. Stream or dispatch workloads: run Python, WASM, OCI containers, or 60fps Remote-Dots sessions.",
+      "Get started:",
+      "- Open the Dashboard: create rooms, view connected nodes, and monitor hardware metrics.",
+      "- Connect a machine: link laptops, desktops, or GPUs using the CLI or Python @remote SDK.",
+      "- Launch Remote-Dots: start 60fps P2P desktop sessions and secure 2FA in account settings.",
       "",
-      `Open Dashboard: ${safeDashboardUrl}`,
-      `Sign In: ${safeLoginUrl}`,
+      `Dashboard: ${dashboardUrl}`,
+      `Sign in: ${loginUrl}`,
       "",
-      "If you did not create this account, please reset your password or contact Sharedots Support immediately.",
-      "© 2026 Sharedots · Licensed under Apache-2.0",
+      "If you did not create this account, please reset your password or ignore this email.",
     ].join("\n"),
-    html: `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to Sharedots</title>
-</head>
-<body style="margin:0;padding:0;background-color:#07060d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#e5e7eb;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#07060d;padding:28px 14px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#0e0c18;border:1px solid #261f47;border-radius:18px;overflow:hidden;">
-          <!-- Hero Header -->
-          <tr>
-            <td style="background-color:#191233;background-image:linear-gradient(135deg,#120d26 0%,#2d1b69 58%,#4c2bd9 100%);padding:34px 32px 30px;border-bottom:1px solid #30245e;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="left" style="vertical-align:middle;">
-                    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#d8ccff;">
-                      Sharedots Account
-                    </span>
-                  </td>
-                  <td align="right" style="vertical-align:middle;">
-                    <span style="font-size:12px;font-weight:600;color:#b9f046;letter-spacing:0.04em;">
-                      &#9679; ${statusLabel}
-                    </span>
-                  </td>
-                </tr>
-              </table>
-
-              <h1 style="margin:20px 0 10px;font-size:28px;line-height:1.22;font-weight:700;color:#ffffff;letter-spacing:-0.02em;">
-                Welcome to Sharedots, ${safeName}.
-              </h1>
-              <p style="margin:0;font-size:15px;line-height:1.6;color:#d6d0ec;">
-                Your account for <strong style="color:#ffffff;">${safeEmail}</strong> is all set. You can now create mesh rooms, connect compute nodes, and monitor distributed workloads from your control plane.
-              </p>
-            </td>
-          </tr>
-
-          <!-- Account Summary -->
-          <tr>
-            <td style="padding:24px 32px 6px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#131022;border:1px solid #2b234d;border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 18px;">
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                      <tr>
-                        <td style="font-size:12px;color:#9d93c4;padding:3px 0;">Account Name</td>
-                        <td align="right" style="font-size:13px;font-weight:600;color:#ffffff;padding:3px 0;">${safeName}</td>
-                      </tr>
-                      <tr>
-                        <td style="font-size:12px;color:#9d93c4;padding:3px 0;">Registered Email</td>
-                        <td align="right" style="font-size:13px;font-weight:600;color:#c4b5fd;padding:3px 0;">${safeEmail}</td>
-                      </tr>
-                      <tr>
-                        <td style="font-size:12px;color:#9d93c4;padding:3px 0;">Workspace Access</td>
-                        <td align="right" style="font-size:13px;font-weight:600;color:#b9f046;padding:3px 0;">Active</td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Next Steps Cards -->
-          <tr>
-            <td style="padding:20px 32px 10px;">
-              <p style="margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#9d93c4;">
-                Your Quickstart Checklist
-              </p>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151226;border:1px solid #272145;border-radius:12px;margin-bottom:12px;">
-                <tr>
-                  <td style="padding:15px 18px;">
-                    <div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:4px;">
-                      <span style="color:#b9f046;">01.</span>&nbsp; Open the Mesh Control Plane
-                    </div>
-                    <div style="font-size:13px;line-height:1.55;color:#a8a2c2;">
-                      Inspect connected rooms, view Task Manager hardware telemetry, and tail live node logs from your browser.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151226;border:1px solid #272145;border-radius:12px;margin-bottom:12px;">
-                <tr>
-                  <td style="padding:15px 18px;">
-                    <div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:4px;">
-                      <span style="color:#b9f046;">02.</span>&nbsp; Link Your Machines &amp; GPUs
-                    </div>
-                    <div style="font-size:13px;line-height:1.55;color:#a8a2c2;">
-                      Connect idle laptops, workstations, or cloud servers to run Python <code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#c4b5fd;font-size:13px;">@remote</code>, WASM, and OCI workloads.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#151226;border:1px solid #272145;border-radius:12px;">
-                <tr>
-                  <td style="padding:15px 18px;">
-                    <div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:4px;">
-                      <span style="color:#b9f046;">03.</span>&nbsp; Stream via Remote-Dots
-                    </div>
-                    <div style="font-size:13px;line-height:1.55;color:#a8a2c2;">
-                      Enable 2FA in your account settings and launch encrypted 60fps peer-to-peer remote desktop sessions anytime.
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- CTA Section -->
-          <tr>
-            <td style="padding:22px 32px 30px;text-align:center;">
-              <a href="${safeDashboardUrl}" style="display:inline-block;padding:13px 28px;border-radius:999px;background-color:#ffffff;color:#0a0a0b;font-size:14px;font-weight:700;text-decoration:none;letter-spacing:0.01em;">
-                Launch Dashboard &rarr;
-              </a>
-              <p style="margin:14px 0 0;font-size:13px;color:#9d93c4;">
-                Need to switch accounts? <a href="${safeLoginUrl}" style="color:#c4b5fd;text-decoration:underline;">Sign in at ${safeLoginUrl}</a>
-              </p>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="background-color:#090812;border-top:1px solid #211b3b;padding:20px 32px;text-align:center;">
-              <p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#8e88aa;">
-                If you didn&apos;t create this account, please secure your email and contact Sharedots Support.
-              </p>
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#716b8c;">
-                &copy; 2026 Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`,
+    html: renderSharedotsEmail({
+      title: `Welcome to Sharedots, ${cleanName}`,
+      sectionTag: verified ? "Verified Account" : "Account Created",
+      heading: `Welcome to Sharedots, ${cleanName}.`,
+      introHtml: `<p style="margin:0;">Your account for ${styledEmail} is ${statusWord}. You can create compute mesh rooms, connect worker nodes, and monitor live hardware telemetry directly from your control plane.</p>`,
+      ctaLabel: "Open Dashboard",
+      ctaUrl: dashboardUrl,
+      secondaryLabel: "Sign in",
+      secondaryUrl: loginUrl,
+      highlightsTitle: "Next steps",
+      highlights: [
+        {
+          title: "Create or join a mesh room",
+          body: "Open the dashboard control plane to spin up a coordinator room and inspect live logs.",
+        },
+        {
+          title: "Connect a compute node",
+          body: "Join any laptop, workstation, or GPU host to run Python <code style=\"font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#18181b;background:#f4f4f5;padding:1px 5px;border-radius:4px;\">@remote</code>, WASM, or OCI workloads.",
+        },
+        {
+          title: "Stream with Remote-Dots",
+          body: "Enable 2FA in account settings and start encrypted 60fps peer-to-peer desktop sessions.",
+        },
+      ],
+      footerHtml: `<p style="margin:0 0 4px;">Account email: ${styledEmail}. If you didn&apos;t create this account, ignore this message or reset your password.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
+    }),
   };
 };
