@@ -293,6 +293,37 @@ export interface AccountCreatedParams {
   verified?: boolean;
 }
 
+const inlineCode = (text: string): string =>
+  `<code style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#09090b;background-color:#f4f4f5;border:1px solid #e4e4e7;padding:1px 5px;border-radius:4px;">${escapeHtml(text)}</code>`;
+
+const renderStructuredTable = (
+  rows: Array<{ title: string; badge?: string; descriptionHtml: string; actionLabel?: string; actionUrl?: string }>
+): string => {
+  const rowHtml = rows
+    .map((row, idx) => {
+      const borderBottom = idx < rows.length - 1 ? "border-bottom:1px solid #f0f0f2;" : "";
+      const badgeHtml = row.badge
+        ? `<span style="display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background-color:#f4f4f5;border:1px solid #e4e4e7;font-size:11px;font-weight:500;color:#52525b;vertical-align:middle;">${escapeHtml(row.badge)}</span>`
+        : "";
+      const actionHtml =
+        row.actionLabel && row.actionUrl
+          ? `<div style="margin-top:6px;"><a href="${escapeHtml(row.actionUrl)}" style="font-size:12.5px;font-weight:600;color:#09090b;text-decoration:underline;">${escapeHtml(row.actionLabel)} &rarr;</a></div>`
+          : "";
+
+      return `
+      <tr>
+        <td style="padding:12px 14px;${borderBottom}">
+          <div style="font-size:13.5px;font-weight:600;color:#09090b;line-height:1.4;">${escapeHtml(row.title)}${badgeHtml}</div>
+          <div style="font-size:12.5px;line-height:1.58;color:#52525b;margin-top:3px;">${row.descriptionHtml}</div>
+          ${actionHtml}
+        </td>
+      </tr>`;
+    })
+    .join("");
+
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e4e4e7;border-radius:9px;background-color:#ffffff;border-collapse:separate;margin:0 0 20px;">${rowHtml}</table>`;
+};
+
 export const accountCreatedTemplate = ({
   name,
   email,
@@ -302,52 +333,135 @@ export const accountCreatedTemplate = ({
   const cleanName = (name || "").trim() || email.split("@")[0] || "there";
   const cleanAppUrl = appUrl.replace(/\/+$/, "");
   const dashboardUrl = `${cleanAppUrl}/dashboard`;
+  const downloadSectionUrl = `${cleanAppUrl}/#download`;
+  const winDownloadUrl = `${cleanAppUrl}/downloads/sharedots-remote-win64.zip`;
+  const androidDownloadUrl = `${cleanAppUrl}/downloads/sharedots-remote-android.apk`;
   const loginUrl = `${cleanAppUrl}/login`;
   const styledEmail = renderStyledEmailLink(email);
-  const statusWord = verified ? "verified and active" : "created and ready";
+  const statusNote = verified
+    ? "active (check the verification email sent separately if you need to confirm your code)"
+    : "created — open the separate verification email to confirm your verification code";
+
+  const extraBodyHtml = `
+    <div style="margin:-8px 0 22px;font-size:12.5px;">
+      <a href="${escapeHtml(downloadSectionUrl)}" style="color:#52525b;text-decoration:underline;">Download Remote-Dots Desktop &amp; Android</a>
+    </div>
+
+    <div style="height:1px;background-color:#f0f0f2;margin:0 0 20px;"></div>
+
+    <p style="margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
+      Platform Architecture — How Sharedots Works
+    </p>
+    ${renderStructuredTable([
+      {
+        title: "Coordinator & Job Scheduler",
+        badge: "Port 4000",
+        descriptionHtml:
+          "Orchestrates mesh rooms, SQLite WAL state persistence, work-stealing CPU/RAM/GPU micro-chunk scheduling, chunked SHA-256 artifact storage, and MsgPack WebSocket telemetry.",
+      },
+      {
+        title: "Multi-Runtime Worker Fleet",
+        badge: "Rust · Node · Browser",
+        descriptionHtml: `Runs isolated tasks across laptops, desktops, and cloud nodes using ${inlineCode("sharedots-daemon")} (with Node fallback) supporting Python (${inlineCode("@client.remote")}), WASM/WASI, OCI containers, and WebGPU.`,
+      },
+      {
+        title: "Web Control Plane & Ink TUI",
+        badge: "Port 3000 · CLI",
+        descriptionHtml: `Real-time 3D Galaxy topology, Task Manager hardware graphs (CPU, RAM, GPU, Wi-Fi, Disk), live ${inlineCode(">_ Logs")}, and alerts synced directly with the terminal Ink TUI (${inlineCode("F1")}–${inlineCode("F5")}).`,
+      },
+      {
+        title: "End-to-End Security Model",
+        badge: "Verified",
+        descriptionHtml:
+          "Ed25519 &amp; HMAC-SHA256 room tokens, scrubbed worker environments, SHA-256 input/output checks, and account TOTP 2FA with 8 recovery codes.",
+      },
+    ])}
+
+    <p style="margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
+      Remote-Dots — Desktop &amp; Mobile Apps
+    </p>
+    ${renderStructuredTable([
+      {
+        title: "Remote-Dots Desktop",
+        badge: "Windows 10/11 (.exe)",
+        descriptionHtml: `Hardware-accelerated host &amp; viewer (${inlineCode("NVENC")} / ${inlineCode("AMF")} / ${inlineCode("QSV")}) with unattended ${inlineCode("Remote-Dots Service")} background mode for lock-screen and UAC access.`,
+        actionLabel: "Download Windows (.zip)",
+        actionUrl: winDownloadUrl,
+      },
+      {
+        title: "Remote-Dots Mobile",
+        badge: "Android 8.0+ (.apk)",
+        descriptionHtml:
+          "Connect from anywhere with 60fps MediaCodec streaming, Trackpad &amp; Touch gesture modes (cursor drag, pinch zoom, two-finger right click), plus MPIN &amp; biometric app lock.",
+        actionLabel: "Download Android (.apk)",
+        actionUrl: androidDownloadUrl,
+      },
+    ])}
+
+    <p style="margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#71717a;">
+      Quickstart — 4 Steps to Your First Mesh Run
+    </p>
+    ${renderStructuredTable([
+      {
+        title: "1. Verify email & secure your account",
+        descriptionHtml:
+          "Confirm your verification code from the separate email, then enable TOTP 2FA and save your recovery codes in Dashboard Account Settings.",
+      },
+      {
+        title: "2. Spin up or join a mesh room",
+        descriptionHtml: `Create a room from the Web Dashboard, launch the Ink TUI (${inlineCode("pnpm --filter @sharedots/tui dev")} and press ${inlineCode("w")} for web), or run ${inlineCode("sharedots room create --name my-mesh")}.`,
+      },
+      {
+        title: "3. Attach compute workers or Remote-Dots hosts",
+        descriptionHtml: `Connect nodes via ${inlineCode("sharedots worker join <ROOM_ID>")} and ${inlineCode("sharedots worker start --cpu-limit 75")}, or pair your Windows PC and Android client with your Device ID &amp; PIN.`,
+      },
+      {
+        title: "4. Submit distributed workloads & monitor live",
+        descriptionHtml: `Dispatch Python tasks with ${inlineCode("@client.remote")} or CLI (${inlineCode("sharedots run examples/hello-compute/main.py --partitions 4")}) and inspect live logs and hardware telemetry.`,
+      },
+    ])}
+  `;
 
   return {
-    subject: `Welcome to Sharedots, ${cleanName}`,
+    subject: "Getting Started with Sharedots — Platform & Remote-Dots Guide",
     text: [
-      `Hi ${cleanName},`,
+      `Welcome to Sharedots, ${cleanName}!`,
       "",
-      `Your Sharedots account (${email}) is ${statusWord}.`,
+      `Your account (${email}) is ${statusNote}. Check the verification email sent separately for your confirmation link and code.`,
       "",
-      "Get started:",
-      "- Open the Dashboard: create rooms, view connected nodes, and monitor hardware metrics.",
-      "- Connect a machine: link laptops, desktops, or GPUs using the CLI or Python @remote SDK.",
-      "- Launch Remote-Dots: start 60fps P2P desktop sessions and secure 2FA in account settings.",
+      "=== PLATFORM ARCHITECTURE ===",
+      "- Coordinator & Job Scheduler (:4000): Mesh rooms, SQLite WAL persistence, work-stealing micro-chunk scheduler, chunked SHA-256 artifacts, MsgPack WebSocket relay.",
+      "- Multi-Runtime Worker Fleet: Rust sharedots-daemon (Node fallback) running Python (@client.remote), WASM/WASI, OCI containers, and WebGPU under CPU/RAM guards.",
+      "- Web Control Plane (:3000) & Ink TUI: 3D Galaxy mesh, live Task Manager graphs (CPU, RAM, GPU, Wi-Fi, Disk), live logs, and alerts synced with the TUI.",
+      "- Security: Ed25519 + HMAC-SHA256 room tokens, SHA-256 verified artifacts, and TOTP 2FA recovery codes.",
+      "",
+      "=== REMOTE-DOTS DESKTOP & MOBILE APPS ===",
+      `- Windows Desktop (x64 .exe): NVENC/AMF/QSV hardware streaming + unattended Remote-Dots Service -> ${winDownloadUrl}`,
+      `- Android Client (.apk): 60fps MediaCodec decoding, Trackpad/Touch gestures, MPIN + biometric lock -> ${androidDownloadUrl}`,
+      "",
+      "=== QUICKSTART (4 STEPS) ===",
+      "1. Verify email & enable 2FA in Dashboard Settings.",
+      "2. Create/join a room in Dashboard, Ink TUI (pnpm --filter @sharedots/tui dev, press 'w'), or CLI (sharedots room create --name my-mesh).",
+      "3. Attach workers (sharedots worker join <ROOM_ID> && sharedots worker start --cpu-limit 75) or pair Remote-Dots hosts.",
+      "4. Submit workloads via Python @client.remote or CLI (sharedots run examples/hello-compute/main.py --partitions 4).",
       "",
       `Dashboard: ${dashboardUrl}`,
+      `Download Remote-Dots: ${downloadSectionUrl}`,
       `Sign in: ${loginUrl}`,
       "",
-      "If you did not create this account, please reset your password or ignore this email.",
+      "If you did not create this account, ignore this message or reset your password.",
     ].join("\n"),
     html: renderSharedotsEmail({
-      title: `Welcome to Sharedots, ${cleanName}`,
-      sectionTag: verified ? "Verified Account" : "Account Created",
+      title: "Getting Started with Sharedots",
+      sectionTag: "Getting Started",
       heading: `Welcome to Sharedots, ${cleanName}.`,
-      introHtml: `<p style="margin:0;">Your account for ${styledEmail} is ${statusWord}. You can create compute mesh rooms, connect worker nodes, and monitor live hardware telemetry directly from your control plane.</p>`,
+      introHtml: `<p style="margin:0;">Your account for ${styledEmail} is ${statusNote}. Below is an overview of the Sharedots distributed compute architecture, Remote-Dots desktop &amp; mobile clients, and your 4-step quickstart.</p>`,
       ctaLabel: "Open Dashboard",
       ctaUrl: dashboardUrl,
       secondaryLabel: "Sign in",
       secondaryUrl: loginUrl,
-      highlightsTitle: "Next steps",
-      highlights: [
-        {
-          title: "Create or join a mesh room",
-          body: "Open the dashboard control plane to spin up a coordinator room and inspect live logs.",
-        },
-        {
-          title: "Connect a compute node",
-          body: "Join any laptop, workstation, or GPU host to run Python <code style=\"font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#18181b;background:#f4f4f5;padding:1px 5px;border-radius:4px;\">@remote</code>, WASM, or OCI workloads.",
-        },
-        {
-          title: "Stream with Remote-Dots",
-          body: "Enable 2FA in account settings and start encrypted 60fps peer-to-peer desktop sessions.",
-        },
-      ],
-      footerHtml: `<p style="margin:0 0 4px;">Account email: ${styledEmail}. If you didn&apos;t create this account, ignore this message or reset your password.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
+      extraBodyHtml,
+      footerHtml: `<p style="margin:0 0 4px;">Account email: ${styledEmail}. Need help? Review quickstart docs inside your workspace or sign in to manage rooms and 2FA.</p><p style="margin:0;">Sharedots &middot; Distributed Compute Mesh &middot; Apache-2.0</p>`,
     }),
   };
 };
