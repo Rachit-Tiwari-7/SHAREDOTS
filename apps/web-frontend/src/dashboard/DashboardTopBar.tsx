@@ -95,7 +95,7 @@ export function DashboardTopNav({
         >
           <span>Processes</span>
           <span className="text-[10px] bg-[#E2E8F0] px-1.5 py-0.2 rounded-full text-[#0A0B0D] font-mono">
-            {runningJobsCount || 5}
+            {runningJobsCount}
           </span>
         </button>
 

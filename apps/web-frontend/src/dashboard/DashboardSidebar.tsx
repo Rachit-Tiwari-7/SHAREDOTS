@@ -176,9 +176,17 @@ export function DashboardSidebar({
                 <Bell className="h-4 w-4" />
                 <span>Notifications</span>
               </div>
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#E02424] text-[9px] font-extrabold text-white">
-                {jobs.filter((j) => j.status === "failed").length || 2}
-              </span>
+              {(() => {
+                const alertCount =
+                  jobs.filter((j) => j.status === "failed").length +
+                  shutdownWorkers.length;
+                if (alertCount === 0) return null;
+                return (
+                  <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#E02424] text-[9px] font-extrabold text-white">
+                    {alertCount}
+                  </span>
+                );
+              })()}
             </button>
 
             <button

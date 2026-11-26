@@ -1,13 +1,36 @@
 "use client";
 
-/** Concentric 3-ring SVG traffic usage radial gauge matching the dashboard palette. */
-export function TrafficUsageGauge() {
+import { formatBytes } from "@/lib/format";
+import type { OverviewData } from "@/lib/types";
+
+interface Props {
+  overview: OverviewData;
+}
+
+/** Concentric 3-ring SVG cluster capacity gauge driven by real Coordinator telemetry. */
+export function TrafficUsageGauge({ overview }: Props) {
+  const cpuPct =
+    overview.totalCpuCores > 0
+      ? Math.min(100, Math.round((overview.reservedCpu / overview.totalCpuCores) * 100))
+      : 0;
+
+  const usedMemBytes = Math.max(0, overview.totalMemoryBytes - overview.availableMemoryBytes);
+  const ramPct =
+    overview.totalMemoryBytes > 0
+      ? Math.min(100, Math.round((usedMemBytes / overview.totalMemoryBytes) * 100))
+      : 0;
+
+  const nodesOnlinePct =
+    overview.workersTotal > 0
+      ? Math.min(100, Math.round((overview.workersOnline / overview.workersTotal) * 100))
+      : 0;
+
   return (
     <div className="flex flex-col items-center justify-between rounded-xl bg-white p-5 border border-[#E2E8F0] shadow-xs">
       <div className="w-full flex items-center justify-between">
-        <span className="text-xs font-extrabold text-[#101828]">Traffic usage</span>
+        <span className="text-xs font-extrabold text-[#101828]">Cluster capacity</span>
         <span className="font-mono text-[11px] font-semibold text-[#64748B]">
-          23.4 / 35 TB
+          {overview.workersOnline}/{overview.workersTotal} nodes
         </span>
       </div>
 
@@ -18,7 +41,7 @@ export function TrafficUsageGauge() {
           <circle cx="60" cy="60" r="40" fill="none" stroke="#F1F5F9" strokeWidth="6.5" />
           <circle cx="60" cy="60" r="30" fill="none" stroke="#F1F5F9" strokeWidth="6.5" />
 
-          {/* Outer Ring: Overall Quota (67%) */}
+          {/* Outer Ring: Nodes Online (%) */}
           <circle
             cx="60"
             cy="60"
@@ -27,12 +50,12 @@ export function TrafficUsageGauge() {
             stroke="#111315"
             strokeWidth="6.5"
             strokeDasharray="314.16"
-            strokeDashoffset={314.16 * (1 - 0.67)}
+            strokeDashoffset={314.16 * (1 - nodesOnlinePct / 100)}
             strokeLinecap="round"
             transform="rotate(-90 60 60)"
           />
 
-          {/* Middle Ring: Ingress / Download (52%) */}
+          {/* Middle Ring: Memory Used (%) */}
           <circle
             cx="60"
             cy="60"
@@ -41,12 +64,12 @@ export function TrafficUsageGauge() {
             stroke="#059669"
             strokeWidth="6.5"
             strokeDasharray="251.33"
-            strokeDashoffset={251.33 * (1 - 0.52)}
+            strokeDashoffset={251.33 * (1 - ramPct / 100)}
             strokeLinecap="round"
             transform="rotate(-90 60 60)"
           />
 
-          {/* Inner Ring: Egress / Peer Sync (62%, staggered orientation) */}
+          {/* Inner Ring: CPU Reserved (%) */}
           <circle
             cx="60"
             cy="60"
@@ -55,15 +78,18 @@ export function TrafficUsageGauge() {
             stroke="#B9F046"
             strokeWidth="6.5"
             strokeDasharray="188.5"
-            strokeDashoffset={188.5 * (1 - 0.62)}
+            strokeDashoffset={188.5 * (1 - cpuPct / 100)}
             strokeLinecap="round"
-            transform="rotate(95 60 60)"
+            transform="rotate(-90 60 60)"
           />
         </svg>
 
-        <div className="absolute flex items-center justify-center">
+        <div className="absolute flex flex-col items-center justify-center">
           <span className="font-mono text-xl font-black tracking-tight text-[#101828]">
-            67%
+            {nodesOnlinePct}%
+          </span>
+          <span className="font-mono text-[9px] text-[#64748B]">
+            {formatBytes(overview.totalMemoryBytes)}
           </span>
         </div>
       </div>
@@ -71,15 +97,15 @@ export function TrafficUsageGauge() {
       <div className="w-full flex items-center justify-center gap-3 text-[10px] text-[#64748B] font-mono pt-1 border-t border-[#F8FAFC]">
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#111315]" />
-          Quota
+          Nodes
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#059669]" />
-          Ingress
+          RAM
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#B9F046]" />
-          P2P Sync
+          CPU
         </span>
       </div>
     </div>

@@ -85,32 +85,6 @@ export function NotificationsPanel({ jobs, workers, online, onNavigateTab }: Pro
       }
     }
 
-    // Include baseline operational notices when no live failures exist
-    if (items.length === 0) {
-      items.push(
-        {
-          id: "mesh-watchdog",
-          kind: "info",
-          title: "15s heartbeat watchdog active",
-          detail:
-            "All registered worker nodes are reporting within threshold. Any SIGKILL or disconnect triggers automatic sibling task recovery.",
-          timestamp: "Active",
-          actionLabel: "View Overview",
-          actionTab: "overview",
-        },
-        {
-          id: "mesh-hmac",
-          kind: "info",
-          title: "HMAC-SHA256 room verification enabled",
-          detail:
-            "Task manifests and MsgPack control-plane frames are cryptographically signed with your active room secret.",
-          timestamp: "Active",
-          actionLabel: "View Rooms",
-          actionTab: "firewall",
-        },
-      );
-    }
-
     return items.filter((item) => !dismissedIds.includes(item.id));
   }, [jobs, workers, online, dismissedIds]);
 

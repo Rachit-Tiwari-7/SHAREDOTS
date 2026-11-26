@@ -20,6 +20,7 @@ interface Props {
   cliRoomId: string | null;
   cliToken: string | null;
   cliCoordinator: string | null;
+  onChangeCoordinator?: (url: string | null) => void;
   onEnterGalaxy: () => void;
 }
 
@@ -28,15 +29,17 @@ export function SettingsPanel({
   cliRoomId,
   cliToken,
   cliCoordinator,
+  onChangeCoordinator,
   onEnterGalaxy,
 }: Props) {
   const [showToken, setShowToken] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [coordInput, setCoordInput] = useState(cliCoordinator || "");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [hmacStrict, setHmacStrict] = useState(true);
   const [gpuOptIn, setGpuOptIn] = useState(false);
 
-  const coordinatorDisplay = cliCoordinator || "http://localhost:4000";
+  const coordinatorDisplay = cliCoordinator || "https://sharedots.onrender.com (default)";
   const roomDisplay = cliRoomId || "default-room";
   const tokenDisplay = cliToken || "not-configured";
 
@@ -88,16 +91,56 @@ export function SettingsPanel({
               <label className="block text-[11px] font-bold text-[#64748B] mb-1">
                 Coordinator URL
               </label>
-              <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F9FAFB] px-3 py-2">
-                <span className="font-mono text-xs text-[#101828] truncate">{coordinatorDisplay}</span>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F9FAFB] px-3 py-2">
+                <input
+                  type="text"
+                  value={coordInput}
+                  onChange={(e) => setCoordInput(e.target.value)}
+                  placeholder="https://sharedots.onrender.com"
+                  className="w-full bg-transparent font-mono text-xs text-[#101828] outline-none"
+                />
+                {onChangeCoordinator && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeCoordinator(coordInput || null)}
+                    className="shrink-0 rounded bg-[#153026] px-2.5 py-1 text-[10px] font-bold text-[#B9F046] hover:bg-[#1e4235] cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => copyValue("coord", coordinatorDisplay)}
+                  onClick={() => copyValue("coord", cliCoordinator || "https://sharedots.onrender.com")}
                   className="text-[#64748B] hover:text-[#101828] cursor-pointer"
                 >
                   {copiedKey === "coord" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
               </div>
+              {onChangeCoordinator && (
+                <div className="mt-1.5 flex items-center gap-2 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoordInput("http://localhost:4000");
+                      onChangeCoordinator("http://localhost:4000");
+                    }}
+                    className="rounded border border-[#E2E8F0] bg-white px-2 py-0.5 font-mono font-bold text-[#475467] hover:text-[#101828] cursor-pointer"
+                  >
+                    Use Local (:4000)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoordInput("");
+                      onChangeCoordinator(null);
+                    }}
+                    className="rounded border border-[#E2E8F0] bg-white px-2 py-0.5 font-mono font-bold text-[#475467] hover:text-[#101828] cursor-pointer"
+                  >
+                    Use Hosted Default
+                  </button>
+                  <span className="ml-auto font-mono text-[#98A2B3] truncate">{coordinatorDisplay}</span>
+                </div>
+              )}
             </div>
 
             <div>
