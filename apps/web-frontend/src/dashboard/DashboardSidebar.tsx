@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { CircuitLogoSvg } from "@/components/logo";
+import LogoutDialog from "@/app/(main)/_components/_common/LogoutDialog";
 import {
   Bell,
   CreditCard,
@@ -9,6 +11,7 @@ import {
   HelpCircle,
   Home,
   Layers,
+  LogOut,
   Plus,
   Server,
   Settings,
@@ -52,6 +55,8 @@ export function DashboardSidebar({
   jobs,
   onOpenOnboardModal,
 }: SidebarProps) {
+  const [logoutOpen, setLogoutOpen] = useState(false);
+
   return (
     <>
       {/* Column 1: Dark Left Navigation Rail */}
@@ -217,8 +222,8 @@ export function DashboardSidebar({
           </nav>
         </div>
 
-        <div className="border-t border-[#1F2328] p-3">
-          <div className="flex items-center gap-2.5 rounded-lg p-2 hover:bg-[#1C1F23] transition-colors cursor-pointer">
+        <div className="border-t border-[#1F2328] p-3 space-y-1.5">
+          <div className="flex items-center gap-2.5 rounded-lg p-2 hover:bg-[#1C1F23] transition-colors">
             <div className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-tr from-[#B9F046] to-[#153026] border border-white/15 flex items-center justify-center overflow-hidden">
               <svg
                 viewBox="0 0 32 32"
@@ -268,8 +273,18 @@ export function DashboardSidebar({
               <span className="text-[11px] text-[#6B7280] truncate">r.operator@mesh</span>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setLogoutOpen(true)}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-[#9CA3AF] hover:bg-rose-500/15 hover:text-rose-400 transition-all cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Log out</span>
+          </button>
         </div>
       </aside>
+      <LogoutDialog isOpen={logoutOpen} setIsOpen={setLogoutOpen} />
 
       {/* Column 2: Server List Rail */}
       <section className="flex w-[290px] shrink-0 flex-col border-r border-[#D8DCE3] bg-[#F7F8FA]">
