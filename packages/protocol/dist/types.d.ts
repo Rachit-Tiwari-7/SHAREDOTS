@@ -1,10 +1,14 @@
 import type { z } from "zod";
-import type { AckPayloadSchema, AggregationSpecSchema, ArtifactRefSchema, ArtifactRequestPayloadSchema, ArtifactResponsePayloadSchema, ErrorCodeSchema, ErrorPayloadSchema, ExecutionStrategySchema, GpuInfoSchema, GpuRequirementSchema, HostProcessInfoSchema, HostServiceInfoSchema, JobAcceptedPayloadSchema, JobCancelPayloadSchema, JobCompletedPayloadSchema, JobFailedPayloadSchema, JobLogPayloadSchema, JobSpecSchema, JobSubmitPayloadSchema, MessageEnvelopeSchema, MessageTypeSchema, ResourceRequirementsSchema, RuntimeSchema, SchedulingPolicySchema, SystemTelemetrySchema, TaskAssignPayloadSchema, TaskCancelPayloadSchema, TaskCompletedPayloadSchema, TaskFailedPayloadSchema, TaskManifestSchema, TaskProgressPayloadSchema, TaskPullPayloadSchema, TaskSpecSchema, TaskStartedPayloadSchema, TaskYieldPayloadSchema, WorkerCapabilitiesSchema, WorkerHeartbeatPayloadSchema, WorkerLimitsSchema, WorkerRegisterPayloadSchema, WorkerStatusEnumSchema, WorkerStatusPayloadSchema } from "./schemas.js";
+import type { AckPayloadSchema, AggregationSpecSchema, ArtifactRefSchema, ArtifactRequestPayloadSchema, ArtifactResponsePayloadSchema, DiskTelemetrySchema, ErrorCodeSchema, ErrorPayloadSchema, ExecutionStrategySchema, GpuAdapterTelemetrySchema, GpuInfoSchema, GpuRequirementSchema, HostProcessInfoSchema, HostServiceInfoSchema, JobAcceptedPayloadSchema, JobCancelPayloadSchema, JobCompletedPayloadSchema, JobFailedPayloadSchema, JobLogPayloadSchema, JobSpecSchema, JobSubmitPayloadSchema, MessageEnvelopeSchema, MessageTypeSchema, NetworkTelemetrySchema, ResourceRequirementsSchema, RuntimeSchema, SchedulingPolicySchema, SystemTelemetrySchema, TaskAssignPayloadSchema, TaskCancelPayloadSchema, TaskCompletedPayloadSchema, TaskFailedPayloadSchema, TaskManagerDetailsSchema, TaskManifestSchema, TaskProgressPayloadSchema, TaskPullPayloadSchema, TaskSpecSchema, TaskStartedPayloadSchema, TaskYieldPayloadSchema, WorkerCapabilitiesSchema, WorkerHeartbeatPayloadSchema, WorkerLimitsSchema, WorkerRegisterPayloadSchema, WorkerStatusEnumSchema, WorkerStatusPayloadSchema } from "./schemas.js";
 export type Runtime = z.infer<typeof RuntimeSchema>;
 export type ExecutionStrategy = z.infer<typeof ExecutionStrategySchema>;
 export type GpuRequirement = z.infer<typeof GpuRequirementSchema>;
 export type WorkerStatus = z.infer<typeof WorkerStatusEnumSchema>;
 export type GpuInfo = z.infer<typeof GpuInfoSchema>;
+export type GpuAdapterTelemetry = z.infer<typeof GpuAdapterTelemetrySchema>;
+export type NetworkTelemetry = z.infer<typeof NetworkTelemetrySchema>;
+export type DiskTelemetry = z.infer<typeof DiskTelemetrySchema>;
+export type TaskManagerDetails = z.infer<typeof TaskManagerDetailsSchema>;
 export type HostProcessInfo = z.infer<typeof HostProcessInfoSchema>;
 export type HostServiceInfo = z.infer<typeof HostServiceInfoSchema>;
 export type SystemTelemetry = z.infer<typeof SystemTelemetrySchema>;

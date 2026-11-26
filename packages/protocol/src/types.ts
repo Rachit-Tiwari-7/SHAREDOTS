@@ -5,9 +5,11 @@ import type {
   ArtifactRefSchema,
   ArtifactRequestPayloadSchema,
   ArtifactResponsePayloadSchema,
+  DiskTelemetrySchema,
   ErrorCodeSchema,
   ErrorPayloadSchema,
   ExecutionStrategySchema,
+  GpuAdapterTelemetrySchema,
   GpuInfoSchema,
   GpuRequirementSchema,
   HostProcessInfoSchema,
@@ -21,6 +23,7 @@ import type {
   JobSubmitPayloadSchema,
   MessageEnvelopeSchema,
   MessageTypeSchema,
+  NetworkTelemetrySchema,
   ResourceRequirementsSchema,
   RuntimeSchema,
   SchedulingPolicySchema,
@@ -29,6 +32,7 @@ import type {
   TaskCancelPayloadSchema,
   TaskCompletedPayloadSchema,
   TaskFailedPayloadSchema,
+  TaskManagerDetailsSchema,
   TaskManifestSchema,
   TaskProgressPayloadSchema,
   TaskPullPayloadSchema,
@@ -48,6 +52,10 @@ export type ExecutionStrategy = z.infer<typeof ExecutionStrategySchema>;
 export type GpuRequirement = z.infer<typeof GpuRequirementSchema>;
 export type WorkerStatus = z.infer<typeof WorkerStatusEnumSchema>;
 export type GpuInfo = z.infer<typeof GpuInfoSchema>;
+export type GpuAdapterTelemetry = z.infer<typeof GpuAdapterTelemetrySchema>;
+export type NetworkTelemetry = z.infer<typeof NetworkTelemetrySchema>;
+export type DiskTelemetry = z.infer<typeof DiskTelemetrySchema>;
+export type TaskManagerDetails = z.infer<typeof TaskManagerDetailsSchema>;
 export type HostProcessInfo = z.infer<typeof HostProcessInfoSchema>;
 export type HostServiceInfo = z.infer<typeof HostServiceInfoSchema>;
 export type SystemTelemetry = z.infer<typeof SystemTelemetrySchema>;
