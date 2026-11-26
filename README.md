@@ -339,8 +339,9 @@ stateDiagram-v2
 | **Python Compute** | NumPy | Numerical engine; `.npy` row-block format for aggregation |
 | **TypeScript SDK** | `sharedots` npm | Room / Job / Artifact abstraction |
 | **CLI** | `@sharedots/cli` | `room`, `worker`, `job`, `bench`, `tui` commands |
-| **Dashboard** | Next.js 14 + Recharts + Tailwind | Live Coordinator REST polling |
-| **Terminal UI** | Ink v5 + React 18 | Keyboard-driven terminal dashboard; Tailscale integration |
+| **Web Control Plane** | Next.js 14 + Recharts + Tailwind | Live telemetry, iGPU/dGPU/Wi-Fi graphs, 3D mesh, logs & alerts (`:3000`) |
+| **Auth Backend** | Express + MongoDB + TOTP MFA | JWT sessions, email verification, 2FA + backup codes, saved rooms (`:8000`) |
+| **Terminal UI** | Ink v5 + React 18 | Keyboard-driven terminal dashboard, daemon supervisor & log bridge |
 | **Build** | pnpm workspaces + Cargo workspace | Shared cache; workspace dependency hoisting |
 | **CI** | GitHub Actions (3-job matrix) | TS+Python → Rust → E2E |
 
@@ -352,9 +353,10 @@ stateDiagram-v2
 SHAREDOTS/
 │
 ├── apps/
-│   ├── coordinator/        ← Node.js Coordinator (ws · better-sqlite3 · pino · zod)
-│   ├── dashboard/          ← Next.js 14 observability (Recharts · Tailwind)
-│   └── tui/                ← Ink v5 terminal UI (Tailscale · daemon tuner · job studio)
+│   ├── coordinator/        ← Node.js Coordinator (:4000 · ws · work-stealing · SQLite)
+│   ├── web-frontend/       ← Next.js 14 Control Plane (:3000 · Recharts · Tailwind)
+│   ├── web-backend/        ← Express Auth & Account Server (:8000 · MongoDB · 2FA)
+│   └── tui/                ← Ink v5 Terminal UI (Tabs 1-5 · daemon tuner · logs bridge)
 │
 ├── crates/
 │   └── sharedots-daemon/   ← Rust worker binary (tokio · wasmtime · sysinfo · reqwest)
@@ -369,14 +371,14 @@ SHAREDOTS/
 ├── packages/
 │   ├── protocol/           ← Zod schemas · MsgPack · HMAC · golden fixtures
 │   ├── sdk/                ← TypeScript SDK (sharedots npm)
-│   ├── cli/                ← sharedots CLI
+│   ├── cli/                ← sharedots CLI + fallback node-worker
 │   └── sdk-python/         ← Python SDK (@client.remote · .map() · gather)
 │
-├── examples/               ← 8 runnable workload examples
+├── examples/               ← Runnable workload examples
 ├── scripts/
 │   ├── bench/              ← Matrix benchmark runner + real JSON results
 │   └── e2e.sh              ← 8-step E2E acceptance suite
-└── docs/                   ← ARCHITECTURE.md · GETTING_STARTED.md
+└── docs/                   ← audit-1.md · ARCHITECTURE.md · GETTING_STARTED.md
 ```
 
 ---

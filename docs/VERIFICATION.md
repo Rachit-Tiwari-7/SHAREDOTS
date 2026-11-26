@@ -29,3 +29,16 @@ Verified on `2026-11-18` on host `Rachit_ka_Lappy` (Windows `x86_64`, 12th Gen I
 - Submitted 6-task parallel job (`job-9bc9c7f7-0`) across 2 Rust workers.
 - Sent `SIGKILL` to `worker-e2e-2` (PID `20976`) mid-execution while tasks were active on both workers.
 - Coordinator detected worker loss, marked `worker-e2e-2` offline, released all reservations (`reservedCpu=0`, `reservedMemoryBytes=0`), reassigned `worker-e2e-2`'s tasks to surviving `worker-e2e-1` (`attempts: 2,1,2,1,2,1`), and completed all 6 tasks with verified aggregated JSON output.
+
+---
+
+## Workspace Suite Verification (`2026-11-27`)
+
+See [audit-1.md](./audit-1.md) for full details and findings:
+- `@sharedots/protocol`: `build` + **11/11** tests passed
+- `@sharedots/coordinator`: `typecheck` + `build` + **50/50** tests passed
+- `@sharedots/tui`: `typecheck` + **42/42** tests passed
+- `@sharedots/cli`: `build` + **19/19** tests passed
+- `@sharedots/web-frontend`: `tsc --noEmit` + **9/9** tests passed
+- `apps/web-backend`: `tsc --noEmit` passed
+
