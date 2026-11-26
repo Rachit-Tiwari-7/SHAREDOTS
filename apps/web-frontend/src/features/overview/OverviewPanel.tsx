@@ -59,15 +59,21 @@ export function OverviewPanel({
   const [jobFilter, setJobFilter] = useState<"all" | "active" | "completed">("all");
   const [localHostTelemetry, setLocalHostTelemetry] = useState<{
     hostname: string;
+    collectedAt: number;
     systemTelemetry: SystemTelemetry;
   } | null>(() => getCachedHostTelemetry());
+  const lastChartTsRef = React.useRef<number>(0);
 
-  // Poll Task Manager / GPU / Wi-Fi telemetry only when an online worker node is connected
-  const shouldPollLocalHost = Boolean(worker && worker.status !== "offline");
+  // Poll Task Manager / GPU / Wi-Fi telemetry when an online worker is connected (wait until overview hydrates!)
+  const hasOnlineWorker = Boolean(worker && worker.status !== "offline");
+  const coordinatorSettledEmpty = overview !== null && !hasOnlineWorker;
 
   useEffect(() => {
-    if (!shouldPollLocalHost) {
+    if (coordinatorSettledEmpty) {
       setLocalHostTelemetry(null);
+      return;
+    }
+    if (!hasOnlineWorker) {
       return;
     }
     let active = true;
@@ -77,11 +83,13 @@ export function OverviewPanel({
         if (!res.ok || !active) return;
         const data = (await res.json()) as {
           hostname?: string;
+          collectedAt?: number;
           systemTelemetry?: SystemTelemetry;
         };
         if (active && data.hostname && data.systemTelemetry) {
           const nextSnap = {
             hostname: data.hostname,
+            collectedAt: data.collectedAt || Date.now(),
             systemTelemetry: data.systemTelemetry,
           };
           setCachedHostTelemetry(nextSnap);
@@ -98,16 +106,24 @@ export function OverviewPanel({
       active = false;
       clearInterval(timer);
     };
-  }, [shouldPollLocalHost]);
+  }, [hasOnlineWorker, coordinatorSettledEmpty]);
 
   // Restore saved rolling chart history when switching back to a worker node
   useEffect(() => {
     setHistory(getOverviewChartHistory(workerHistoryKey));
+    lastChartTsRef.current = 0;
   }, [workerHistoryKey]);
 
-  // Append real polled samples from Coordinator whenever overview/worker updates
+  // Append real polled samples from Coordinator only when overview.ts advances (prevents duplicate cache spikes)
   useEffect(() => {
     if (!overview) return;
+    const sampleTs = overview.ts || 0;
+    if (sampleTs > 0 && sampleTs === lastChartTsRef.current) {
+      return;
+    }
+    if (sampleTs > 0) {
+      lastChartTsRef.current = sampleTs;
+    }
 
     const sampleCpu = worker
       ? Math.round(worker.capabilities.cpu.utilization ?? 0)
@@ -443,6 +459,13 @@ export function OverviewPanel({
       {/* ======================================================== */}
       <HardwareTaskManagerStrip
         telemetry={resolvedTelemetry}
+        collectedAt={
+          worker?.capabilities.systemTelemetry
+            ? overview.ts
+            : isLocalHostWorker && localHostTelemetry
+              ? localHostTelemetry.collectedAt
+              : undefined
+        }
         hostname={worker?.capabilities.hostname || localHostTelemetry?.hostname}
         meshConnected={hasWorker}
       />

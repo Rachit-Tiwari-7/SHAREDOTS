@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircuitLogoSvg } from "@/components/logo";
+import { getCachedLogsState, setCachedLogsState } from "@/lib/telemetryCacheStore";
 import type { LiveJob, LiveJobLog, LiveWorker, OverviewData } from "@/lib/types";
 
 interface Props {
@@ -64,10 +65,17 @@ function formatLogTime(ts: number): string {
 }
 
 export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl }: Props) {
-  const [backendLogs, setBackendLogs] = useState<LiveJobLog[]>([]);
-  const [coordinatorDaemonLogs, setCoordinatorDaemonLogs] = useState<LocalStreamLog[]>([]);
-  const [localTuiLogs, setLocalTuiLogs] = useState<LocalStreamLog[]>([]);
-  const [telemetryLogs, setTelemetryLogs] = useState<UnifiedLogEntry[]>([]);
+  const initialCache = useMemo(() => getCachedLogsState(), []);
+  const [backendLogs, setBackendLogs] = useState<LiveJobLog[]>(() => initialCache?.backendLogs ?? []);
+  const [coordinatorDaemonLogs, setCoordinatorDaemonLogs] = useState<LocalStreamLog[]>(
+    () => initialCache?.coordinatorDaemonLogs ?? [],
+  );
+  const [localTuiLogs, setLocalTuiLogs] = useState<LocalStreamLog[]>(
+    () => initialCache?.localTuiLogs ?? [],
+  );
+  const [telemetryLogs, setTelemetryLogs] = useState<UnifiedLogEntry[]>(
+    () => initialCache?.telemetryLogs ?? [],
+  );
   const [selectedProcess, setSelectedProcess] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | "daemon" | "coordinator" | "task" | "system">("all");
   const [streamFilter, setStreamFilter] = useState<"all" | "stdout" | "stderr" | "system">("all");
@@ -81,6 +89,19 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
 
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const lastSignatureRef = useRef<string>("");
+  const jobsRef = useRef<LiveJob[]>(jobs);
+  jobsRef.current = jobs;
+
+  // Keep cached logs synced across Home <-> Dashboard <-> Logs tab switches
+  useEffect(() => {
+    setCachedLogsState({
+      backendLogs,
+      coordinatorDaemonLogs,
+      localTuiLogs,
+      telemetryLogs,
+      updatedAt: Date.now(),
+    });
+  }, [backendLogs, coordinatorDaemonLogs, localTuiLogs, telemetryLogs]);
 
   const activeRoomId = useMemo(
     () => workers.find((w) => w.status !== "offline")?.roomId ?? workers[0]?.roomId ?? "",
@@ -134,8 +155,8 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
       // Fallback for coordinators that only expose /api/jobs/:jobId/logs
       const targetJobs =
         selectedProcess !== "all" && selectedProcess !== "system"
-          ? jobs.filter((j) => j.jobId === selectedProcess)
-          : jobs.slice(0, 12);
+          ? jobsRef.current.filter((j) => j.jobId === selectedProcess)
+          : jobsRef.current.slice(0, 12);
 
       if (targetJobs.length === 0) {
         setBackendLogs([]);
@@ -165,7 +186,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
     } finally {
       setIsFetching(false);
     }
-  }, [coordinatorUrl, jobs, activeRoomId, selectedProcess]);
+  }, [coordinatorUrl, activeRoomId, selectedProcess]);
 
   // Poll live backend logs while streaming is enabled
   useEffect(() => {

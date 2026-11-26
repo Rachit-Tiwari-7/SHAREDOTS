@@ -127,7 +127,7 @@ function computeNetworkDelta(rxBytes?: number, txBytes?: number): { rxKbps?: num
     lastNetSample = { rxBytes, txBytes, ts: now };
     return { rxKbps: 0, txKbps: 0 };
   }
-  const dtSec = Math.max(0.25, (now - lastNetSample.ts) / 1000);
+  const dtSec = Math.max(0.5, (now - lastNetSample.ts) / 1000);
   const dRx = Math.max(0, rxBytes - lastNetSample.rxBytes);
   const dTx = Math.max(0, txBytes - lastNetSample.txBytes);
   lastNetSample = { rxBytes, txBytes, ts: now };
@@ -159,7 +159,6 @@ async function collectWindowsTelemetry(): Promise<HostTelemetrySnapshot> {
     procs?: Array<{ Id?: number; ProcessName?: string; MemoryMb?: number; CpuSec?: number }>;
   };
 
-  // Parse nvidia-smi rows
   const nvRows = (parsed.nvidia || []).map((line) => {
     const [name, util, used, total, temp] = line.split(",").map((s) => s.trim());
     return {
@@ -204,10 +203,8 @@ async function collectWindowsTelemetry(): Promise<HostTelemetrySnapshot> {
       };
     });
 
-  // Sort dedicated GPU first if both exist, or integrated + dedicated cleanly
   gpuAdapters.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "integrated" ? -1 : 1));
 
-  // Parse WLAN metadata
   const wlanStr = parsed.wlan || "";
   const ssid = /^\s*SSID\s*:\s*(.+)$/im.exec(wlanStr)?.[1]?.trim();
   const radioType = /^\s*Radio type\s*:\s*(.+)$/im.exec(wlanStr)?.[1]?.trim();
@@ -234,7 +231,6 @@ async function collectWindowsTelemetry(): Promise<HostTelemetrySnapshot> {
     totalTxBytes: parsed.netStats?.SentBytes,
   };
 
-  // Parse performance counters
   const getCounter = (needle: string): number | undefined => {
     const found = (parsed.counters || []).find((c) => (c.Path || "").toLowerCase().includes(needle));
     return typeof found?.CookedValue === "number" && Number.isFinite(found.CookedValue)
@@ -360,16 +356,8 @@ async function collectUnixTelemetry(): Promise<HostTelemetrySnapshot> {
   };
 }
 
-/** Collects host Task Manager metrics (iGPU, dGPU, Wi-Fi speed, Disk I/O, processes) with a 1.8s cache. */
-export async function getHostTelemetrySnapshot(): Promise<HostTelemetrySnapshot> {
-  const now = Date.now();
-  if (cachedSnapshot && now - cachedSnapshot.collectedAt < 2400) {
-    return cachedSnapshot;
-  }
-  if (inflightPromise) {
-    return inflightPromise;
-  }
-
+function triggerBackgroundRefresh(): Promise<HostTelemetrySnapshot> {
+  if (inflightPromise) return inflightPromise;
   inflightPromise = (process.platform === "win32" ? collectWindowsTelemetry() : collectUnixTelemetry())
     .then((snap) => {
       cachedSnapshot = snap;
@@ -386,6 +374,22 @@ export async function getHostTelemetrySnapshot(): Promise<HostTelemetrySnapshot>
     .finally(() => {
       inflightPromise = null;
     });
-
   return inflightPromise;
+}
+
+/**
+ * Stale-while-revalidate host telemetry collector:
+ * - Once populated, returns immediately (<5ms) while refreshing in the background every ~2.4s
+ *   so navigating back from Home never stalls GPU / Wi-Fi / Task Manager charts for ~3 seconds.
+ */
+export async function getHostTelemetrySnapshot(): Promise<HostTelemetrySnapshot> {
+  const now = Date.now();
+  if (cachedSnapshot) {
+    if (now - cachedSnapshot.collectedAt >= 2400) {
+      void triggerBackgroundRefresh();
+    }
+    return cachedSnapshot;
+  }
+
+  return triggerBackgroundRefresh();
 }
