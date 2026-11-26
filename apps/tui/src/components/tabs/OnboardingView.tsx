@@ -201,7 +201,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
   return (
     <Box flexDirection="column" paddingX={1} width="100%" minWidth={0}>
       {/* TOP SECTION: Status + Room Management (Left) & CircuitLogo (Right when >= 60x20) */}
-      <Box flexDirection="row" width="100%" minWidth={0} alignItems="flex-start">
+      <Box flexDirection="row" width="100%" minWidth={0} flexShrink={0} alignItems="flex-start">
         <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
           {/* 1. COORDINATOR & NETWORK STATUS */}
           <Box
@@ -270,10 +270,14 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
               {isConnected && roomId ? (
                 <>
                   <Text color="greenBright">✔ Active Room Hosted Successfully</Text>
-                  <Box justifyContent="space-between" width="100%">
-                    <Text>{chalk.dim("Room ID:       ")} {chalk.whiteBright(roomId)}</Text>
+                  <Box justifyContent="space-between" width="100%" minWidth={0}>
+                    <Box flexShrink={0} marginRight={2}>
+                      <Text>{chalk.dim("Room ID:")} {chalk.whiteBright(roomId)}</Text>
+                    </Box>
                     {roomToken && (
-                      <Text wrap="truncate-end">{chalk.dim("Token: ")} {chalk.yellow(roomToken)}</Text>
+                      <Box flexShrink={1} minWidth={0}>
+                        <Text wrap="truncate-end">{chalk.dim("Token:")} {chalk.yellow(roomToken)}</Text>
+                      </Box>
                     )}
                   </Box>
                   <Text wrap="truncate-end">{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
@@ -291,14 +295,18 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
                   )}
 
                   {!fitsRelatively && (
-                    <Box marginTop={0} justifyContent="space-between">
-                      <Text color="cyanBright" wrap="truncate-end">
-                        🌐 Web Dashboard & QR:{" "}
-                        {chalk.underline(
-                          `https://sharedots.vercel.app/dashboard?room=${encodeURIComponent(roomId)}${roomToken ? `&token=${encodeURIComponent(roomToken)}` : ""}`,
-                        )}
-                      </Text>
-                      <Text color="gray">[Press w to open]</Text>
+                    <Box marginTop={0} justifyContent="space-between" width="100%" minWidth={0}>
+                      <Box flexShrink={1} minWidth={0}>
+                        <Text color="cyanBright" wrap="truncate-end">
+                          🌐 Web Dashboard & QR:{" "}
+                          {chalk.underline(
+                            `https://sharedots.vercel.app/dashboard?room=${encodeURIComponent(roomId)}${roomToken ? `&token=${encodeURIComponent(roomToken)}` : ""}`,
+                          )}
+                        </Text>
+                      </Box>
+                      <Box flexShrink={0} marginLeft={1}>
+                        <Text color="gray">[Press w to open]</Text>
+                      </Box>
                     </Box>
                   )}
                 </>
@@ -418,7 +426,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
       </Box>
 
       {/* 3. CONNECTED CLUSTER NODES */}
-      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1} flexShrink={0} width="100%" minWidth={0}>
+      <Box flexDirection="column" borderStyle="single" borderColor="gray" paddingX={1} flexShrink={1} width="100%" minWidth={0} overflow="hidden">
         <Box justifyContent="space-between">
           <Text bold color="white">
             CONNECTED CLUSTER NODES
@@ -461,8 +469,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
             ))}
           </Box>
         ) : (
-          <Box marginTop={1}>
-            <Text color="gray">
+          <Box marginTop={0}>
+            <Text color="gray" wrap="truncate-end">
               No worker nodes connected to this room yet. Run &apos;sharedots join&apos; on a machine to connect via HTTPS.
             </Text>
           </Box>
