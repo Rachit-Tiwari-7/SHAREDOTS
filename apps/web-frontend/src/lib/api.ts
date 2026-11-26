@@ -85,8 +85,19 @@ export const sessionsQueryFn = async () => {
 export const sessionDelMutationFn = async (id: string) =>
   await API.delete(`/session/${id}`);
 
-export const subscribeNewsletterMutationFn = async (data: { email: string; source?: string }) =>
-  await API.post(`/newsletter/subscribe`, data);
+export type NewsletterSubscribeResponse = {
+  message: string;
+  email: string;
+  alreadySubscribed?: boolean;
+  emailSent?: boolean;
+  emailId?: string;
+  emailNote?: string;
+};
+
+export const subscribeNewsletterMutationFn = async (data: { email: string; source?: string }) => {
+  const response = await API.post<NewsletterSubscribeResponse>(`/newsletter/subscribe`, data);
+  return response.data;
+};
 
 export const userRoomsQueryFn = async () => {
   const response = await API.get<{
