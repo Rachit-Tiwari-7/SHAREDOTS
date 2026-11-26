@@ -2,7 +2,6 @@
 
 import {
   AlertTriangle,
-  Bell,
   Check,
   CheckCircle2,
   Info,
@@ -11,6 +10,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import { CircuitLogoSvg } from "@/components/logo";
 import { useMemo, useState } from "react";
 import { formatHeartbeatAge } from "@/lib/format";
 import type { LiveJob, LiveWorker } from "@/lib/types";
@@ -101,9 +101,7 @@ export function NotificationsPanel({ jobs, workers, online, onNavigateTab }: Pro
       {/* Header Card */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#153026] text-[#B9F046]">
-            <Bell className="h-5 w-5" />
-          </div>
+          <CircuitLogoSvg size="36px" />
           <div>
             <h1 className="text-sm font-extrabold text-[#101828]">Mesh Notifications</h1>
             <p className="text-xs text-[#64748B]">

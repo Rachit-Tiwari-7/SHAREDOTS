@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, Check, Cpu, HardDrive, Layers, Server, ShieldCheck, Zap } from "lucide-react";
+import { Copy, Check, Cpu, HardDrive, Layers, Server, Zap } from "lucide-react";
+import { CircuitLogoSvg } from "@/components/logo";
 import { useState } from "react";
 import { formatBytes } from "@/lib/format";
 import type { LiveWorker, OverviewData, RoomSummary } from "@/lib/types";
@@ -104,9 +105,7 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
       <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#F1F5F9]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#153026] text-[#B9F046]">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
+            <CircuitLogoSvg size="32px" />
             <div>
               <h2 className="text-xs font-extrabold text-[#101828]">
                 Local Worker Quota &amp; Guardrail Builder

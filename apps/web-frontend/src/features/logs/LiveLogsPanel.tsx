@@ -12,6 +12,7 @@ import {
   WrapText,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CircuitLogoSvg } from "@/components/logo";
 import type { LiveJob, LiveJobLog, LiveWorker, OverviewData } from "@/lib/types";
 
 interface Props {
@@ -261,9 +262,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
       <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111315] text-[#B9F046]">
-              <Terminal className="h-4 w-4" />
-            </div>
+            <CircuitLogoSvg size="36px" />
             <div>
               <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
                 Live Backend &amp; Process Logs
