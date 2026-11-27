@@ -17,7 +17,7 @@ type registerType = {
 
 type verifyEmailType = { code: string };
 type verifyMFAType = { code: string; secretKey: string };
-type mfaLoginType = { code: string; email: string };
+type mfaLoginType = { code: string; challengeToken: string };
 
 type SessionType = {
   _id: string;

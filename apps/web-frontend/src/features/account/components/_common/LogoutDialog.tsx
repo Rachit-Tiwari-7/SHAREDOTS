@@ -27,7 +27,7 @@ const LogoutDialog = (props: {
   const { mutate, isPending } = useMutation({
     mutationFn: logoutMutationFn,
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ["authUser"] });
+      queryClient.clear();
       router.replace(APP_ROUTES.login);
     },
     onError: (error) => {
@@ -47,7 +47,7 @@ const LogoutDialog = (props: {
     document.cookie = "accessToken=; path=/; max-age=0; SameSite=Lax";
     document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
     if (isJudge) {
-      queryClient.removeQueries({ queryKey: ["authUser"] });
+      queryClient.clear();
       router.replace(APP_ROUTES.login);
       return;
     }

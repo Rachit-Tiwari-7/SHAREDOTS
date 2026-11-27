@@ -35,9 +35,16 @@ export function resolveMiddlewareDecision(options: {
   pathname: string;
   searchParams: URLSearchParams;
   hasAccessToken: boolean;
+  isDemoMode?: boolean;
   requireDashboardAuth: boolean;
 }): RouteDecision {
-  const { pathname, searchParams, hasAccessToken, requireDashboardAuth } = options;
+  const {
+    pathname,
+    searchParams,
+    hasAccessToken,
+    isDemoMode = false,
+    requireDashboardAuth,
+  } = options;
 
   // Normalize legacy alias routes cleanly
   if (pathname === APP_ROUTES.signinAlias || pathname.startsWith(`${APP_ROUTES.signinAlias}/`)) {
@@ -54,7 +61,7 @@ export function resolveMiddlewareDecision(options: {
 
   const isDashboardRoute =
     pathname === APP_ROUTES.dashboard || pathname.startsWith(`${APP_ROUTES.dashboard}/`);
-  if (isDashboardRoute && requireDashboardAuth && !hasAccessToken) {
+  if (isDashboardRoute && requireDashboardAuth && !hasAccessToken && !isDemoMode) {
     const hasBridgeParams =
       Boolean(searchParams.get("room") || searchParams.get("roomId")) &&
       Boolean(searchParams.get("token") || searchParams.get("secret"));
@@ -76,19 +83,19 @@ export function middleware(req: NextRequest) {
   const refreshToken = req.cookies.get("refreshToken")?.value;
   const judgeMode = req.cookies.get("judgeMode")?.value === "1";
 
-  const isJudgeBypass =
-    ALLOW_JUDGE_BYPASS && judgeMode && accessToken === "judge-bypass";
+  const isDemoMode = ALLOW_JUDGE_BYPASS && judgeMode;
   const hasValidJwt =
     Boolean(accessToken && isJwtStructurallyValidAndUnexpired(accessToken)) ||
     Boolean(refreshToken && isJwtStructurallyValidAndUnexpired(refreshToken));
 
-  const isAuthenticated = isJudgeBypass || hasValidJwt;
+  const isAuthenticated = hasValidJwt;
   const requireDashboardAuth = process.env.NEXT_PUBLIC_REQUIRE_AUTH === "true";
 
   const decision = resolveMiddlewareDecision({
     pathname: req.nextUrl.pathname,
     searchParams: req.nextUrl.searchParams,
     hasAccessToken: isAuthenticated,
+    isDemoMode,
     requireDashboardAuth,
   });
 

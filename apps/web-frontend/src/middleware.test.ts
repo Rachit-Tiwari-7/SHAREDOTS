@@ -49,6 +49,48 @@ describe("Web Frontend Route Middleware", () => {
     ).toEqual({ action: "redirect", destination: APP_ROUTES.login });
   });
 
+  it("blocks demo mode from protected account routes (/home, /sessions) and allows /login", () => {
+    expect(
+      resolveMiddlewareDecision({
+        pathname: "/home",
+        searchParams: new URLSearchParams(),
+        hasAccessToken: false,
+        isDemoMode: true,
+        requireDashboardAuth: false,
+      }),
+    ).toEqual({ action: "redirect", destination: APP_ROUTES.login });
+
+    expect(
+      resolveMiddlewareDecision({
+        pathname: "/sessions",
+        searchParams: new URLSearchParams(),
+        hasAccessToken: false,
+        isDemoMode: true,
+        requireDashboardAuth: false,
+      }),
+    ).toEqual({ action: "redirect", destination: APP_ROUTES.login });
+
+    expect(
+      resolveMiddlewareDecision({
+        pathname: "/login",
+        searchParams: new URLSearchParams(),
+        hasAccessToken: false,
+        isDemoMode: true,
+        requireDashboardAuth: false,
+      }),
+    ).toEqual({ action: "next" });
+
+    expect(
+      resolveMiddlewareDecision({
+        pathname: "/dashboard",
+        searchParams: new URLSearchParams(),
+        hasAccessToken: false,
+        isDemoMode: true,
+        requireDashboardAuth: true,
+      }),
+    ).toEqual({ action: "next" });
+  });
+
   it("allows /dashboard in open/local mode and with CLI/TUI bridge room+token params", () => {
     expect(
       resolveMiddlewareDecision({

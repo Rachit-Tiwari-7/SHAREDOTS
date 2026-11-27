@@ -1,40 +1,31 @@
 "use client";
 
 import { getUserSessionQueryFn } from "@/lib/api";
+import { isJudgeModeCookie } from "@/lib/demo-profile";
 import { useQuery } from "@tanstack/react-query";
 
-const isJudgeMode = () => {
-  if (typeof document === "undefined") return false;
-  const cookies = document.cookie.split(";").map((c) => c.trim());
-  const hasJudgeFlag = cookies.some((c) => c === "judgeMode=1");
-  const hasJudgeToken = cookies.some((c) => c === "accessToken=judge-bypass");
-  return hasJudgeFlag && hasJudgeToken;
-};
-
 const useAuth = () => {
+  const judge = isJudgeModeCookie();
   const query = useQuery({
-    queryKey: ["authUser"],
+    queryKey: ["authUser", judge ? "judge" : "session"],
     queryFn: async () => {
-      if (isJudgeMode()) {
+      if (judge) {
         return {
           data: {
-            user: {
-              name: "Judge",
-              email: "judge@sharedots.dev",
-              isEmailVerified: true,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-              userPreferences: { enable2FA: false },
-            },
+            user: null,
+            isDemoMode: true,
           },
         };
       }
       return getUserSessionQueryFn();
     },
-    staleTime: Infinity,
+    staleTime: judge ? Infinity : 5 * 60 * 1000,
     retry: false,
   });
-  return query;
+  return {
+    ...query,
+    isJudgeMode: judge,
+  };
 };
 
 export default useAuth;

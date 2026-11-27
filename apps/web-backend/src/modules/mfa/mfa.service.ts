@@ -9,7 +9,12 @@ import {
   UnauthorizedException,
 } from "../../common/utils/catch-errors";
 import SessionModel from "../../database/models/session.model";
-import { refreshTokenSignOptions, signJwtToken } from "../../common/utils/jwt";
+import {
+  MfaChallengePayload,
+  refreshTokenSignOptions,
+  signJwtToken,
+  verifyJwtToken,
+} from "../../common/utils/jwt";
 import { compareValue, hashValue } from "../../common/utils/bcrypt";
 import { config } from "../../config/app.config";
 
@@ -178,10 +183,20 @@ export class MfaService {
 
   public async verifyMFAForLogin(
     code: string,
-    email: string,
+    challengeToken: string,
     userAgent?: string
   ) {
-    const user = await UserModel.findOne({ email });
+    const { payload } = verifyJwtToken<MfaChallengePayload>(challengeToken, {
+      secret: config.JWT.SECRET,
+    });
+
+    if (!payload || payload.purpose !== "mfa_login" || !payload.userId) {
+      throw new UnauthorizedException(
+        "Invalid or expired MFA challenge. Please log in again."
+      );
+    }
+
+    const user = await UserModel.findById(payload.userId);
 
     if (!user) {
       throw new NotFoundException("User not found");

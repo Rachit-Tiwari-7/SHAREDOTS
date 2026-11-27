@@ -12,6 +12,11 @@ export type RefreshTPayload = {
   sessionId: SessionDocument["_id"];
 };
 
+export type MfaChallengePayload = {
+  userId: UserDocument["_id"];
+  purpose: "mfa_login";
+};
+
 type SignOptsAndSecret = SignOptions & {
   secret: string;
 };
@@ -30,8 +35,13 @@ export const refreshTokenSignOptions: SignOptsAndSecret = {
   secret: config.JWT.REFRESH_SECRET,
 };
 
+export const mfaChallengeSignOptions: SignOptsAndSecret = {
+  expiresIn: "5m",
+  secret: config.JWT.SECRET,
+};
+
 export const signJwtToken = (
-  payload: AccessTPayload | RefreshTPayload,
+  payload: AccessTPayload | RefreshTPayload | MfaChallengePayload,
   options?: SignOptsAndSecret
 ) => {
   const { secret, ...opts } = options || accessTokenSignOptions;
