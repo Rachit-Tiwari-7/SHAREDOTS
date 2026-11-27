@@ -1900,7 +1900,14 @@ window.addEventListener("DOMContentLoaded", async () => {
         await invoke("start_proxy", { provider, port });
         updateProxyStatusUI(provider, "starting");
         // Set mode to cli_proxy and persist the port
-        if (currentSettings?.provider_auth) {
+        if (currentSettings) {
+          if (!currentSettings.provider_auth) {
+            currentSettings.provider_auth = {
+              anthropic: { mode: "api_key", proxy_url: "" },
+              gemini: { mode: "api_key", proxy_url: "" },
+              openai: { mode: "api_key", proxy_url: "" },
+            };
+          }
           currentSettings.provider_auth[provider] = {
             mode: "cli_proxy",
             proxy_url: `http://localhost:${port ?? portInput.value}`,

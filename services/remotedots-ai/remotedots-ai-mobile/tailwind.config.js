@@ -1,14 +1,17 @@
+const path = require("path");
+const p = (glob) => path.join(__dirname, glob).replace(/\\/g, "/");
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    "./App.{js,jsx,ts,tsx}",
-    "./app/**/*.{js,jsx,ts,tsx}",
-    "./components/**/*.{js,jsx,ts,tsx}",
-    "./stores/**/*.{js,jsx,ts,tsx}",
-    "./hooks/**/*.{js,jsx,ts,tsx}",
-    "./services/**/*.{js,jsx,ts,tsx}",
-    "./constants/**/*.{js,jsx,ts,tsx}",
-    "./types/**/*.{js,jsx,ts,tsx}",
+    p("App.{js,jsx,ts,tsx}"),
+    p("app/**/*.{js,jsx,ts,tsx}"),
+    p("components/**/*.{js,jsx,ts,tsx}"),
+    p("stores/**/*.{js,jsx,ts,tsx}"),
+    p("hooks/**/*.{js,jsx,ts,tsx}"),
+    p("services/**/*.{js,jsx,ts,tsx}"),
+    p("constants/**/*.{js,jsx,ts,tsx}"),
+    p("types/**/*.{js,jsx,ts,tsx}"),
   ],
   presets: [require("nativewind/preset")],
   theme: {

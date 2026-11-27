@@ -2,9 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { ISession, NdjsonEvent, CliResponse, OpenAIMessage } from './types.js';
+import type { ISession, NdjsonEvent, CliResponse, OpenAIMessage, OpenAITool } from './types.js';
 import type { ProviderConfig } from './providers/base.js';
 import { initLlmLog, logApiCall, logApiResponse } from './llm-logger.js';
+import { buildToolInstructions } from './openai-adapter.js';
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -20,12 +21,31 @@ interface CodexAuth {
 // ── Constants ────────────────────────────────────────────────────────
 
 const AUTH_FILE = join(homedir(), '.codex', 'auth.json');
+const CONFIG_FILE = join(homedir(), '.codex', 'config.toml');
+const MODELS_CACHE_FILE = join(homedir(), '.codex', 'models_cache.json');
 const TOKEN_REFRESH_URL = 'https://auth.openai.com/oauth/token';
 // Subscription endpoint discovered from Codex binary strings + blog post
 const CODEX_ENDPOINT = 'https://chatgpt.com/backend-api/codex/responses';
 
 // Refresh 5 minutes before expiry
 const REFRESH_BUFFER_MS = 5 * 60 * 1000;
+
+/** Read default Codex model from ~/.codex/config.toml or ~/.codex/models_cache.json. */
+function resolveDefaultCodexModel(): string {
+  try {
+    const toml = readFileSync(CONFIG_FILE, 'utf8');
+    const match = toml.match(/^\s*model\s*=\s*["']([^"']+)["']/m);
+    if (match?.[1]) return match[1];
+  } catch { /* ignore */ }
+  try {
+    const cache = JSON.parse(readFileSync(MODELS_CACHE_FILE, 'utf8')) as {
+      models?: Array<{ slug?: string; visibility?: string; supported_in_api?: boolean }>;
+    };
+    const first = cache.models?.find((m) => m.slug && m.supported_in_api !== false && m.visibility !== 'hide');
+    if (first?.slug) return first.slug;
+  } catch { /* ignore */ }
+  return 'gpt-5.4';
+}
 
 // ── CodexDirectSession ───────────────────────────────────────────────
 
@@ -50,15 +70,11 @@ export class CodexDirectSession implements ISession {
   private auth: CodexAuth;
   private tokenExpiry: number = 0;
 
-  // Client-side conversation history (user + assistant turns only)
-  // System prompt is kept separate in `instructions` field
-  private history: Array<{ role: 'user' | 'assistant'; text: string }> = [];
-
   private _alive = false;
 
   constructor(model?: string) {
     this.proxySessionId = randomUUID();
-    this.model = model ?? 'gpt-5.4';
+    this.model = model ?? resolveDefaultCodexModel();
     this.auth = this.loadAuth();
     this.tokenExpiry = this.parseExpiry(this.auth.tokens.access_token);
   }
@@ -86,7 +102,7 @@ export class CodexDirectSession implements ISession {
       binary: 'codex',
       displayName: 'Codex (Direct)',
       defaultModel: this.model,
-      models: ['gpt-5.4', 'gpt-5.4-pro'],
+      models: Array.from(new Set([this.model, 'gpt-5.4', 'gpt-5.4-pro'])),
       mode: 'per-request',
       emitsInit: false,
       usesStdinPipe: false,
@@ -103,15 +119,19 @@ export class CodexDirectSession implements ISession {
 
   // ── ISession messaging ──────────────────────────────────────────
 
-  async sendMessage(messages: OpenAIMessage[]): Promise<CliResponse> {
-    return this.callApi(messages, false, () => { });
+  async sendMessage(
+    messages: OpenAIMessage[],
+    tools?: OpenAITool[],
+  ): Promise<CliResponse> {
+    return this.callApi(messages, tools, false, () => { });
   }
 
   async sendMessageStreaming(
     messages: OpenAIMessage[],
     onEvent: (event: NdjsonEvent) => void,
+    tools?: OpenAITool[],
   ): Promise<CliResponse> {
-    return this.callApi(messages, true, (delta) => {
+    return this.callApi(messages, tools, true, (delta) => {
       onEvent({ type: 'text_delta', content: delta });
     });
   }
@@ -120,25 +140,71 @@ export class CodexDirectSession implements ISession {
 
   private async callApi(
     messages: OpenAIMessage[],
+    tools: OpenAITool[] | undefined,
     _streaming: boolean,
     onDelta: (text: string) => void,
   ): Promise<CliResponse> {
     await this.ensureFreshToken();
 
-    // Extract system prompt from messages → goes into `instructions` field
-    const systemMsg = messages.find((m) => m.role === 'system');
-    const instructions = systemMsg?.content ?? 'You are a helpful assistant.';
+    // Combine system messages + JSON tool instructions into `instructions`
+    const extractText = (content: OpenAIMessage['content'] | unknown): string => {
+      if (typeof content === 'string') return content;
+      if (Array.isArray(content)) {
+        return content
+          .map((p: unknown) =>
+            typeof p === 'object' && p !== null && 'text' in p
+              ? String((p as { text?: unknown }).text ?? '')
+              : '',
+          )
+          .filter(Boolean)
+          .join('\n');
+      }
+      return '';
+    };
 
-    // Latest user message
-    const latestUser = [...messages].reverse().find((m) => m.role === 'user');
-    if (!latestUser?.content) throw new Error('No user message found');
+    const baseInstructions = messages
+      .filter((m) => m.role === 'system')
+      .map((m) => extractText(m.content))
+      .filter(Boolean)
+      .join('\n\n') || 'You are a helpful assistant.';
+    const toolInstructions = buildToolInstructions(tools);
+    const instructions = toolInstructions
+      ? `${baseInstructions}\n\n${toolInstructions}`
+      : baseInstructions;
 
-    // Append to history
-    this.history.push({ role: 'user', text: latestUser.content });
+    // Serialize non-system messages (user, assistant, tool calls/results) into Codex input[]
+    const turns: Array<{ role: 'user' | 'assistant'; text: string }> = [];
+    for (const msg of messages) {
+      if (msg.role === 'system') continue;
+      if (msg.role === 'user') {
+        const text = extractText(msg.content);
+        if (text) turns.push({ role: 'user', text });
+      } else if (msg.role === 'assistant') {
+        if (msg.tool_calls && msg.tool_calls.length > 0) {
+          for (const tc of msg.tool_calls) {
+            turns.push({
+              role: 'assistant',
+              text: `{"tool_call":{"name":${JSON.stringify(tc.function.name)},"arguments":${tc.function.arguments || '{}'}}}`,
+            });
+          }
+        } else {
+          const text = extractText(msg.content);
+          if (text) turns.push({ role: 'assistant', text });
+        }
+      } else if (msg.role === 'tool') {
+        const label = msg.name || msg.tool_call_id || 'tool';
+        const text = extractText(msg.content);
+        turns.push({
+          role: 'user',
+          text: `<tool_result tool="${label}">\n${text}\n</tool_result>`,
+        });
+      }
+    }
 
-    // Build input array: full history, user+assistant only, no system
-    // System prompt is in `instructions` - never touches input[]
-    const input = this.history.map((h) => ({
+    if (turns.length === 0) throw new Error('No user message found');
+
+    // System prompt stays in `instructions` - never touches input[]
+    const input = turns.map((h) => ({
       type: 'message',
       role: h.role,
       content: [{ type: h.role === 'user' ? 'input_text' : 'output_text', text: h.text }],
@@ -152,14 +218,14 @@ export class CodexDirectSession implements ISession {
       store: false,   // endpoint requires store:false always
     };
 
-    // ── LLM Logger: log API call input (latest turn only to avoid O(n²) growth) ──
-    const latestTurns = this.history.slice(-2); // latest user + previous assistant (if any)
+    // ── LLM Logger: log API call input ──
+    const latestTurns = turns.slice(-2);
     logApiCall({
       endpoint: CODEX_ENDPOINT,
       model: this.model,
       instructions,
       inputMessages: latestTurns,
-      totalHistoryTurns: this.history.length,
+      totalHistoryTurns: turns.length,
     });
     const callStartTime = Date.now();
 
@@ -186,11 +252,6 @@ export class CodexDirectSession implements ISession {
       usage: result.usage,
       durationMs: Date.now() - callStartTime,
     });
-
-    // Save assistant response to history for next turn
-    if (result.text) {
-      this.history.push({ role: 'assistant', text: result.text });
-    }
 
     return result;
   }

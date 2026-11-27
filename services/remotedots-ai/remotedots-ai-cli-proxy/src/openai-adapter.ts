@@ -27,47 +27,57 @@ import type { ProviderConfig } from './providers/base.js';
  * response-format instruction so Claude returns structured JSON for tool
  * calls, which the proxy parses back into OpenAI tool_calls format.
  */
+/**
+ * Build structured JSON tool-calling instructions appended when `tools` are supplied.
+ */
+export function buildToolInstructions(tools?: OpenAITool[]): string {
+  if (!tools || tools.length === 0) return '';
+
+  // Skip <available_functions> for execution agent (28+ tools) - its system
+  // prompt already describes every tool in detail. Listing them again wastes
+  // ~500 tokens per iteration (4-8 iterations per turn = 2-4K wasted tokens).
+  // Conversation agent (4 classification tools) still gets the listing since
+  // those tools aren't described elsewhere in the prompt.
+  const includeToolList = tools.length <= 10;
+
+  let instructionBlock =
+    '<instructions>\n' +
+    'I am building a desktop automation script. I need you to generate the next JSON function call based on the conversation history below.\n\n';
+
+  if (includeToolList) {
+    const toolList = tools
+      .map((t) => `  - ${t.function.name}${t.function.description ? ': ' + t.function.description : ''}`)
+      .join('\n');
+    instructionBlock +=
+      '<available_functions>\n' +
+      toolList + '\n' +
+      '</available_functions>\n\n';
+  }
+
+  instructionBlock +=
+    '<json_format>\n' +
+    'When a function call is needed:\n' +
+    '{"tool_call":{"name":"<function_name>","arguments":<args_object>}}\n\n' +
+    'When NO function call is needed (task complete, greeting, question, or conversation):\n' +
+    '{"tool_call":null,"response":"<your natural language reply>"}\n' +
+    '</json_format>\n\n' +
+    '<rules>\n' +
+    '1. Your ENTIRE response must be a single JSON object on one line. No text before or after.\n' +
+    '2. Return ONE function call per response. I will run it and give you the result, then you decide the next step.\n' +
+    '3. NEVER simulate, fabricate, or predict function results. NEVER narrate what you "would" do.\n' +
+    '4. NEVER output multiple function calls or chain steps in one response.\n' +
+    '</rules>\n' +
+    '</instructions>';
+
+  return instructionBlock;
+}
+
 export function toCliMessage(messages: OpenAIMessage[], tools?: OpenAITool[]): string {
   const parts: string[] = [];
 
-  if (tools && tools.length > 0) {
-    // Skip <available_functions> for execution agent (28+ tools) - its system
-    // prompt already describes every tool in detail. Listing them again wastes
-    // ~500 tokens per iteration (4-8 iterations per turn = 2-4K wasted tokens).
-    // Conversation agent (4 classification tools) still gets the listing since
-    // those tools aren't described elsewhere in the prompt.
-    const includeToolList = tools.length <= 10;
-
-    let instructionBlock =
-      '<instructions>\n' +
-      'I am building a desktop automation script. I need you to generate the next JSON function call based on the conversation history below.\n\n';
-
-    if (includeToolList) {
-      const toolList = tools
-        .map((t) => `  - ${t.function.name}${t.function.description ? ': ' + t.function.description : ''}`)
-        .join('\n');
-      instructionBlock +=
-        '<available_functions>\n' +
-        toolList + '\n' +
-        '</available_functions>\n\n';
-    }
-
-    instructionBlock +=
-      '<json_format>\n' +
-      'When a function call is needed:\n' +
-      '{"tool_call":{"name":"<function_name>","arguments":<args_object>}}\n\n' +
-      'When NO function call is needed (task complete, greeting, question, or conversation):\n' +
-      '{"tool_call":null,"response":"<your natural language reply>"}\n' +
-      '</json_format>\n\n' +
-      '<rules>\n' +
-      '1. Your ENTIRE response must be a single JSON object on one line. No text before or after.\n' +
-      '2. Return ONE function call per response. I will run it and give you the result, then you decide the next step.\n' +
-      '3. NEVER simulate, fabricate, or predict function results. NEVER narrate what you "would" do.\n' +
-      '4. NEVER output multiple function calls or chain steps in one response.\n' +
-      '</rules>\n' +
-      '</instructions>';
-
-    parts.push(instructionBlock);
+  const toolInstructions = buildToolInstructions(tools);
+  if (toolInstructions) {
+    parts.push(toolInstructions);
   }
 
   // Build conversation history with numbered turns, clear role tags,
