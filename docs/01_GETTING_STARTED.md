@@ -7,7 +7,7 @@ Simple step-by-step guide to run Sharedots locally (Coordinator + Worker/TUI + D
 - **Node.js 20+** and **pnpm**
 - **Python 3.9+** with `numpy` (`pip install numpy`) for Python workloads
 - **Rust stable (`cargo`)** *(optional — only needed to rebuild `crates/sharedots-daemon` from source; `@sharedots/cli` includes a Node worker fallback and prebuilt binary)*
-- **MongoDB URI** *(optional — only needed for account login/2FA/saved rooms via `apps/web-backend`; development judge bypass works without external DB)*
+- **MongoDB URI** *(optional — only needed for account login/2FA/saved rooms via `apps/web-backend`; `/login` includes a **Judge Bypass** button for quick evaluation, and `/dashboard` supports unauthenticated **Guest Demo** view unless `NEXT_PUBLIC_REQUIRE_AUTH=true`)*
 
 ---
 
@@ -37,11 +37,11 @@ pnpm --filter @sharedots/protocol build
    ```powershell
    pnpm --dir apps/web-backend dev
    ```
-3. **Web Control Plane (`:3000`)** — dashboard, GPU/Wi-Fi graphs, live logs, 3D mesh:
+3. **Web Control Plane (`:3000`)** — landing page (`/`), RemoteDots AI guides (`/how-it-works`, `/animated-explainer`), installer downloads (`/#download`), dashboard, GPU/Wi-Fi graphs, live logs, 3D mesh:
    ```powershell
    pnpm --filter @sharedots/web-frontend dev
    ```
-   Open `http://localhost:3000` (or `http://localhost:3000/dashboard`).
+   Open `http://localhost:3000` (or `http://localhost:3000/dashboard`). Use `/login` to sign in or register + verify your account (or click **Judge Bypass** for immediate Judge preview without overriding real accounts).
 
 ---
 

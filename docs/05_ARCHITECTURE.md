@@ -44,7 +44,9 @@ flowchart LR
 3. **Coordinator (`apps/coordinator`)**: Stateful orchestration server (`ws`, `better-sqlite3`, `pino`). Manages rooms, dynamic work-stealing micro-chunking scheduler, heartbeat/lease watchdog eviction, SHA-256 content-addressed artifact transfers, and `/api/daemon-logs`.
 4. **Worker Daemon (`crates/sharedots-daemon` & fallback `packages/cli/src/node-worker.ts`)**: Independent compute agent enforcing `--cpu-limit`, `--memory-limit`, `--cache-max-mb` LRU cache, process-tree cleanup, and isolated execution across Wasmtime WASI, Python/NumPy, and Docker/Podman containers.
 5. **Terminal UI (`apps/tui`)**: Ink v5 keyboard-driven console with 5 views (`1: Onboarding`, `2: Daemon`, `3: Fleet`, `4: Jobs`, `5: Logs`), streaming logs persisted cleanly to `~/.sharedots/tui-stream.jsonl` and relayed to Coordinator.
-6. **Web Control Plane (`apps/web-frontend`)**: Next.js 14 + Tailwind + Recharts dashboard on `:3000`:
+6. **Web Control Plane (`apps/web-frontend`)**: Next.js 14 + Tailwind + GSAP/Lenis + Recharts on `:3000`:
+   - Landing page (`/`), light-themed `#download` installer section serving staged **Standard Remote-Dots** & **RemoteDots AI** binaries (`public/downloads/` + `compiled_apps/`), `/how-it-works` interactive showcase, and `/animated-explainer` GSAP ScrollTrigger walkthrough
+   - Hydration-safe 3-way session model (`resolveAuthPresentation` in `src/lib/demo-profile.ts`) cleanly isolating real authenticated users, **Judge Bypass** (`Judge`), and unauthenticated **Guest Demo** views
    - Live CPU, RAM, Integrated/Dedicated GPU, Wi-Fi throughput, Disk I/O, and OS Process/Service inspection
    - Unified `>_ Logs` terminal (merging Coordinator, local `worker.log`, and `tui-stream.jsonl`)
    - High-signal **Notifications**, **Resource Quota**, **Job Shards**, **Benchmarks**, **Interactive 3D Mesh**, **Account Security & Sessions**, and **Settings**

@@ -95,7 +95,8 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { user, isDemoMode, isBackendUnavailable, refetch } = useAuthContext();
+  const { user, isLoading, isDemoMode, isJudgeMode, isBackendUnavailable, refetch } =
+    useAuthContext();
 
   const [viewMode, setViewMode] = useState<"standard" | "galaxy">("standard");
   const [sidebarNav, setSidebarNavState] = useState<SidebarNav>(
@@ -301,14 +302,28 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
             </div>
           )}
 
-          {isDemoMode && !user && !(cliRoomId && cliToken) && (
+          {!isLoading && isDemoMode && !user && !(cliRoomId && cliToken) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs text-[#334155]">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                  Read-only Demo
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                    isJudgeMode
+                      ? "bg-violet-100 text-violet-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {isJudgeMode ? "Judge Mode" : "Guest Demo"}
                 </span>
                 <span>
-                  Viewing sample mesh data as <strong>Sharedots Demo</strong>. Sign in to manage rooms, keys, and live actions.
+                  {isJudgeMode ? (
+                    <>
+                      Signed in via Judge Bypass as <strong>Judge</strong>. Sign in with an account for saved rooms, keys, and 2FA.
+                    </>
+                  ) : (
+                    <>
+                      Viewing sample mesh data as <strong>Sharedots Demo</strong>. Sign in to manage rooms, keys, and live actions.
+                    </>
+                  )}
                 </span>
               </div>
               <button

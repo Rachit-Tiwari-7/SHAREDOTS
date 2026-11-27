@@ -20,7 +20,7 @@ flowchart TD
 
 ## Dashboard Shows `"No node connected"` After Idle Time
 
-- Hosted Coordinator instances (such as Render free tier) reset in-memory/ephemeral rooms and disconnect workers if they restart or sleep. See [HOSTED_VS_LOCAL.md](./HOSTED_VS_LOCAL.md) for details and production fixes.
+- Hosted Coordinator instances (such as Render free tier) reset in-memory/ephemeral rooms and disconnect workers if they restart or sleep. See [03_HOSTED_VS_LOCAL.md](./03_HOSTED_VS_LOCAL.md) for details and production fixes.
 - For rock-solid local testing, start `pnpm coordinator:dev` (port `4000`), run `pnpm --filter @sharedots/tui dev` with `$env:SHAREDOTS_COORDINATOR="http://127.0.0.1:4000"`, and click **Use Local (:4000)** in Dashboard **Settings** (or press **`w`** inside the TUI).
 
 ---
@@ -48,3 +48,11 @@ flowchart TD
 ## `apps/web-backend` Build Fails with `'cp' is not recognized` on Windows
 
 - `apps/web-backend` TypeScript compiles fine (`pnpm --dir apps/web-backend exec tsc --noEmit`). When running on Windows CMD/PowerShell, either run via Git Bash or use compiled `node dist/index.js` after `tsc`.
+
+---
+
+## Web Dashboard Auth: Judge Bypass vs. Guest Demo vs. Real Account
+
+- **Clicking `Judge Bypass` vs. logging in with an account:** `Judge Bypass` sets a client `judgeMode=1` cookie, clears any prior backend session/cache, and displays the `Judge` profile (`judge@sharedots.dev`) on `/dashboard`. Logging in, verifying MFA, or signing up clears `judgeMode=1` automatically and displays your real MongoDB account (`user.name`, `user.email`, real 2FA status).
+- **Direct access to `/home` or `/sessions` redirects to `/login`:** Both routes require real backend `accessToken` / `refreshToken` cookies; `Judge Bypass` and `Guest Demo` are intentionally restricted to `/dashboard` preview mode.
+- **Disabling Judge Bypass or requiring login in strict production deployments:** Set `NEXT_PUBLIC_ALLOW_JUDGE_LOGIN=false` (hides and blocks Judge Bypass) and `NEXT_PUBLIC_REQUIRE_AUTH=true` in `apps/web-frontend` before running `next build`.

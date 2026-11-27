@@ -47,4 +47,12 @@ export const DOWNLOAD_ASSETS = {
     process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL || "/downloads/Remote-Dots-Setup.exe",
   androidApk:
     process.env.NEXT_PUBLIC_ANDROID_DOWNLOAD_URL || "/downloads/sharedots-remote-android.apk",
+  aiWindowsBetaInstaller:
+    process.env.NEXT_PUBLIC_AI_WINDOWS_BETA_DOWNLOAD_URL ||
+    "/downloads/RemoteDots-AI-Desktop-Beta-Setup.exe",
+  aiWindowsStableInstaller:
+    process.env.NEXT_PUBLIC_AI_WINDOWS_STABLE_DOWNLOAD_URL ||
+    "/downloads/RemoteDots-AI-Desktop-Setup.exe",
+  aiAndroidApk:
+    process.env.NEXT_PUBLIC_AI_ANDROID_DOWNLOAD_URL || "/downloads/remotedots-ai-mobile.apk",
 } as const;

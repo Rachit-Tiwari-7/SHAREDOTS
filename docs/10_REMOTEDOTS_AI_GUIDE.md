@@ -2,9 +2,11 @@
 
 RemoteDots AI lets you control your Windows/macOS/Linux desktop from your Android phone using **voice/chat AI** or a **virtual controller**, over peer-to-peer WebRTC video + Cloudflare Tunnel signaling.
 
-> **Which app do I want?**
-> - **RemoteDots AI (`RemoteDots-AI-Desktop-Setup.exe` + `remotedots-ai-mobile.apk`):** Autonomous AI agent (CLI, GUI vision, browser automation) + landscape virtual joystick controller. *(Does **not** support tap-to-click or a laptop-style trackpad on the video feed.)*
+> **Which app do I want? (Download via `/#download` in the web app or `compiled_apps/`)**
+> - **RemoteDots AI (`RemoteDots-AI-Desktop-Beta-Setup.exe` / `RemoteDots-AI-Desktop-Setup.exe` + `remotedots-ai-mobile.apk`):** Autonomous AI agent (CLI, GUI vision, browser automation) + landscape virtual joystick controller. *(Does **not** support tap-to-click or a laptop-style trackpad on the video feed.)*
 > - **Standard Remote-Dots (`Remote-Dots-Setup.exe` + `sharedots-remote-android.apk`):** Classic RustDesk direct touch/trackpad remote desktop without the AI agent.
+>
+> Interactive web walkthroughs are available at `/how-it-works` and `/animated-explainer` (GSAP ScrollTrigger + Lenis).
 
 ---
 
@@ -34,7 +36,7 @@ RemoteDots AI lets you control your Windows/macOS/Linux desktop from your Androi
 ## 1. Quick Start (First-Time Setup)
 
 ### Step 1 — Install & Open Desktop
-1. Install `compiled_apps/RemoteDots-AI-Desktop-Setup.exe` and open **RemoteDots AI Desktop**.
+1. Download from `/#download` or install `compiled_apps/Dekstop apps/RemoteDots-AI-Desktop-Setup.exe` (stable) or `compiled_apps/Dekstop apps/RemoteDots-AI-Desktop-Beta-Setup.exe` (latest beta) and open **RemoteDots AI Desktop**.
 2. Wait until the server status shows **Running** (first launch sets up the Python backend and Cloudflare tunnel automatically).
 
 ### Step 2 — Add an AI Provider (API Key OR Subscription)
@@ -102,9 +104,10 @@ cd remotedots-ai-desktop
 npm ci
 npx tauri build --bundles nsis
 ```
-Copy the built installer into `compiled_apps/`:
+Copy the built installer into `compiled_apps/Dekstop apps/` and `apps/web-frontend/public/downloads/`:
 ```powershell
-Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "D:\SHAREDOTS\compiled_apps\RemoteDots-AI-Desktop-Setup.exe" -Force
+Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "D:\SHAREDOTS\compiled_apps\Dekstop apps\RemoteDots-AI-Desktop-Setup.exe" -Force
+Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "D:\SHAREDOTS\apps\web-frontend\public\downloads\RemoteDots-AI-Desktop-Setup.exe" -Force
 ```
 
 ### C. Rebuild Android App (`.apk`) on Windows
@@ -146,7 +149,7 @@ The installed Desktop app keeps its sidecar runtimes as plain files under `"$env
      *(If Desktop UI was already open before editing `settings.json`, restart Desktop before clicking **Save Settings** so old UI state does not overwrite the file.)*
 
 2. **When You Must Rebuild the `.exe` Installer (`Step B`):**
-   - Changes inside `remotedots-ai-desktop/src/` (such as `main.ts` or `styles.css`) or `remotedots-ai-desktop/src-tauri/src/` (Rust backend) are compiled into the Tauri executable itself—run **Step A** (if proxy changed) + **Step B** to produce a new `compiled_apps/RemoteDots-AI-Desktop-Setup.exe` and reinstall.
+   - Changes inside `remotedots-ai-desktop/src/` (such as `main.ts` or `styles.css`) or `remotedots-ai-desktop/src-tauri/src/` (Rust backend) are compiled into the Tauri executable itself—run **Step A** (if proxy changed) + **Step B** to produce a new `compiled_apps/Dekstop apps/RemoteDots-AI-Desktop-Setup.exe` and sync to `apps/web-frontend/public/downloads/` before reinstalling.
 
 ---
 

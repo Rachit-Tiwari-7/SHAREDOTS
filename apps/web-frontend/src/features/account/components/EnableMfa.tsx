@@ -27,8 +27,11 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/context/auth-provider";
+import { clearJudgeModeCookie } from "@/lib/demo-profile";
+import { APP_ROUTES } from "@/lib/routes";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { mfaSetupQueryFn, mfaType, regenerateBackupCodesMutationFn, verifyMFAMutationFn } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,8 +39,7 @@ import { toast } from "@/hooks/use-toast";
 import RevokeMfa from "./_common/RevokeMfa";
 
 const EnableMfa = () => {
-  //const queryClient = useQueryClient();
-  const { user, refetch } = useAuthContext();
+  const { user, isLoading: authLoading, isJudgeMode, refetch } = useAuthContext();
   const [showKey, setShowKey] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -132,7 +134,22 @@ const EnableMfa = () => {
         <p className="hidden md:block pb-4 text-xs text-[#64748B] font-normal">
           Protect your Sharedots account by adding an extra verification step with an authenticator app.
         </p>
-        {user?.userPreferences?.enable2FA ? (
+        {!authLoading && !user ? (
+          <div className="rounded-xl border border-[#EAECF0] bg-[#F8FAFC] p-4 text-xs text-[#475467] max-w-md space-y-3">
+            <p>
+              {isJudgeMode
+                ? "Two-Factor Authentication is only available for registered Sharedots accounts (currently in Judge Bypass preview)."
+                : "Sign in with a registered Sharedots account to enable 2FA and manage recovery backup codes."}
+            </p>
+            <Link
+              href={APP_ROUTES.login}
+              onClick={() => clearJudgeModeCookie()}
+              className="inline-flex items-center rounded-lg bg-[#153026] px-3 py-1.5 text-xs font-semibold text-[#B9F046] hover:bg-[#1e4235] transition-colors"
+            >
+              Sign in with account
+            </Link>
+          </div>
+        ) : user?.userPreferences?.enable2FA ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <RevokeMfa />

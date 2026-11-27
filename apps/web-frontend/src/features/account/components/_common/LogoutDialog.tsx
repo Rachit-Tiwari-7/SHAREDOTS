@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { logoutMutationFn } from "@/lib/api";
+import { clearJudgeModeCookie, isJudgeModeCookie } from "@/lib/demo-profile";
 import { APP_ROUTES } from "@/lib/routes";
 import { clearCachedTelemetry } from "@/lib/telemetryCacheStore";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -41,12 +42,11 @@ const LogoutDialog = (props: {
 
   const handleLogout = useCallback(() => {
     clearCachedTelemetry();
-    const isJudge =
-      typeof document !== "undefined" &&
-      document.cookie.split(";").some((c) => c.trim().startsWith("judgeMode=1"));
+    const isJudge = isJudgeModeCookie();
     document.cookie = "accessToken=; path=/; max-age=0; SameSite=Lax";
-    document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
+    clearJudgeModeCookie();
     if (isJudge) {
+      void logoutMutationFn().catch(() => {});
       queryClient.clear();
       router.replace(APP_ROUTES.login);
       return;

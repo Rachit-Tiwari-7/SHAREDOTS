@@ -1,7 +1,7 @@
 # Connecting Multiple Physical Devices
 
 ## Easy Room Join (TUI / Dashboard 1-Click Installer)
-1. **Host Machine (Machine A):** Launch Coordinator (`HOST=0.0.0.0 PORT=4000 pnpm coordinator:dev`) or use a persistent hosted instance (see [HOSTED_VS_LOCAL.md](./HOSTED_VS_LOCAL.md)).
+1. **Host Machine (Machine A):** Launch Coordinator (`HOST=0.0.0.0 PORT=4000 pnpm coordinator:dev`) or use a persistent hosted instance (see [03_HOSTED_VS_LOCAL.md](./03_HOSTED_VS_LOCAL.md)).
 2. **Create a Room & Copy Invite:** Run `sharedots up` / `pnpm --filter @sharedots/tui dev` (`Tab 1`) or click **`+ Add Server`** inside the Web Dashboard to copy the `sd_join_...` code or 1-line PowerShell/Bash installer.
 3. **Additional Laptops (Machine B, C...):** Run the 1-line installer or `sharedots join <sd_join_CODE>`. Each machine appears separately in **Active servers** with its own hardware metrics, services, and tasks.
 

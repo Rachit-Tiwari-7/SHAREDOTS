@@ -12,8 +12,7 @@ export interface RouteDecision {
 }
 
 export const ALLOW_JUDGE_BYPASS =
-  process.env.NODE_ENV !== "production" ||
-  process.env.NEXT_PUBLIC_ALLOW_JUDGE_LOGIN === "true";
+  process.env.NEXT_PUBLIC_ALLOW_JUDGE_LOGIN !== "false";
 
 export function isJwtStructurallyValidAndUnexpired(token: string, nowMs = Date.now()): boolean {
   const parts = token.split(".");
@@ -83,12 +82,13 @@ export function middleware(req: NextRequest) {
   const refreshToken = req.cookies.get("refreshToken")?.value;
   const judgeMode = req.cookies.get("judgeMode")?.value === "1";
 
-  const isDemoMode = ALLOW_JUDGE_BYPASS && judgeMode;
   const hasValidJwt =
     Boolean(accessToken && isJwtStructurallyValidAndUnexpired(accessToken)) ||
     Boolean(refreshToken && isJwtStructurallyValidAndUnexpired(refreshToken));
 
   const isAuthenticated = hasValidJwt;
+  // An authenticated real session always takes precedence over Judge Bypass.
+  const isDemoMode = !isAuthenticated && ALLOW_JUDGE_BYPASS && judgeMode;
   const requireDashboardAuth = process.env.NEXT_PUBLIC_REQUIRE_AUTH === "true";
 
   const decision = resolveMiddlewareDecision({

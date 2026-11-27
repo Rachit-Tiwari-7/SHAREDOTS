@@ -6,7 +6,7 @@ import { CircuitLogoSvg } from "@/components/logo";
 import LogoutDialog from "@/features/account/components/_common/LogoutDialog";
 import { DoodleAvatar } from "@/components/DoodleAvatar";
 import { useAuthContext } from "@/context/auth-provider";
-import { clearJudgeModeCookie, DEMO_PROFILE } from "@/lib/demo-profile";
+import { clearJudgeModeCookie } from "@/lib/demo-profile";
 import { useNotificationsSnapshot } from "@/lib/notificationsStore";
 import { APP_ROUTES } from "@/lib/routes";
 import {
@@ -78,22 +78,19 @@ export function DashboardSidebar({
   const [accountExpanded, setAccountExpanded] = useState(
     sidebarNav === "account" || sidebarNav === "sessions",
   );
-  const { user, isLoading, isDemoMode, isBackendUnavailable, refetch } = useAuthContext();
+  const {
+    user,
+    isDemoMode,
+    isJudgeMode,
+    isBackendUnavailable,
+    presentation,
+    refetch,
+  } = useAuthContext();
   const { unreadCount } = useNotificationsSnapshot();
 
-  const displayName = isLoading
-    ? "Loading profile..."
-    : user?.name || (isBackendUnavailable ? "Session unavailable" : DEMO_PROFILE.name);
-  const displayEmail = isLoading
-    ? "Checking session..."
-    : user?.email || (isBackendUnavailable ? "Auth backend offline" : DEMO_PROFILE.email);
-  const mfaBadge = user
-    ? user.userPreferences?.enable2FA
-      ? "MFA On"
-      : "MFA Off"
-    : isDemoMode
-      ? DEMO_PROFILE.roleLabel
-      : null;
+  const displayName = presentation.displayName;
+  const displayEmail = presentation.displayEmail;
+  const mfaBadge = presentation.badgeLabel;
 
   const closeMobile = () => onCloseMobileNav?.();
 
@@ -357,7 +354,7 @@ export function DashboardSidebar({
           >
             <div className="h-8 w-8 shrink-0 rounded-full border border-white/15 flex items-center justify-center overflow-hidden">
               <DoodleAvatar
-                seed={user?.email || user?.name || DEMO_PROFILE.email}
+                seed={presentation.avatarSeed}
                 alt={displayName}
                 className="h-8 w-8"
               />
@@ -370,9 +367,11 @@ export function DashboardSidebar({
                     className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
                       user?.userPreferences?.enable2FA
                         ? "bg-emerald-500/20 text-emerald-300"
-                        : isDemoMode
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-white/10 text-[#9CA3AF]"
+                        : isJudgeMode
+                          ? "bg-violet-500/25 text-violet-200 border border-violet-400/30"
+                          : isDemoMode
+                            ? "bg-amber-500/20 text-amber-300"
+                            : "bg-white/10 text-[#9CA3AF]"
                     }`}
                   >
                     {mfaBadge}
