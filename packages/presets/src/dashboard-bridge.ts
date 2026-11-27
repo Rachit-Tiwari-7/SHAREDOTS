@@ -67,3 +67,29 @@ export function launchBrowserUrl(targetUrl: string): void {
     spawnSync("xdg-open", [targetUrl], { stdio: "ignore" });
   }
 }
+
+/** Copies text to the OS clipboard cleanly across Windows, macOS, and Linux. */
+export function copyTextToClipboard(text: string): boolean {
+  if (!text) return false;
+  try {
+    if (process.platform === "win32") {
+      const res = spawnSync("clip", [], { input: text, encoding: "utf8" });
+      return res.status === 0;
+    }
+    if (process.platform === "darwin") {
+      const res = spawnSync("pbcopy", [], { input: text, encoding: "utf8" });
+      return res.status === 0;
+    }
+    for (const [cmd, args] of [
+      ["wl-copy", []],
+      ["xclip", ["-selection", "clipboard"]],
+      ["xsel", ["--clipboard", "--input"]],
+    ] as const) {
+      const res = spawnSync(cmd, [...args], { input: text, encoding: "utf8" });
+      if (res.status === 0) return true;
+    }
+  } catch {
+    // ignore clipboard errors
+  }
+  return false;
+}

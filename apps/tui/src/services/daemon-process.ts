@@ -121,6 +121,10 @@ export class DaemonSupervisor {
             this.pid = existingPid;
             this.status = "DETACHED";
             this.startedAt = Date.now();
+            const widFile = path.join(home, "state", "worker_id");
+            if (existsSync(widFile)) {
+              this.workerId = readFileSync(widFile, "utf8").trim() || null;
+            }
           } catch {
             // Stale pid file
             rmSync(pidFile, { force: true });

@@ -194,6 +194,15 @@ describe("@sharedots/protocol", () => {
         roomId: "room_abc",
         token: "sec_xyz",
       });
+
+      // Dashboard query URL without sd_join_ token
+      const queryUrl =
+        "https://sharedots.vercel.app/dashboard?room=room_u1&token=sec_u2&coordinator=https%3A%2F%2Fcoord.example.com%2F";
+      expect(decodeInviteCode(queryUrl)).toEqual({
+        coordinatorUrl: "https://coord.example.com",
+        roomId: "room_u1",
+        token: "sec_u2",
+      });
     });
 
     it("returns null on malformed or invalid invite codes", () => {

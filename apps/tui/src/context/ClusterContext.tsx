@@ -1,3 +1,6 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { getSharedotsHome } from "@sharedots/presets";
 import type { JobSpecInput } from "@sharedots/protocol";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Sharedots } from "sharedots";
@@ -95,6 +98,20 @@ export interface ClusterContextType {
 
 const ClusterContext = createContext<ClusterContextType | null>(null);
 
+function persistWorkerRoomConfig(coordinator: string, roomId: string, token: string): void {
+  if (process.env.VITEST || process.env.NODE_ENV === "test") return;
+  try {
+    const cfgPath = path.join(getSharedotsHome(), "worker-config.json");
+    writeFileSync(
+      cfgPath,
+      `${JSON.stringify({ coordinator, roomId, token, joinedAt: new Date().toISOString() }, null, 2)}\n`,
+      "utf8",
+    );
+  } catch {
+    // non-fatal if config cannot be persisted
+  }
+}
+
 export const ClusterProvider: React.FC<{
   children: React.ReactNode;
   initialCoordinator?: string;
@@ -117,11 +134,37 @@ export const ClusterProvider: React.FC<{
 
   const clientRef = useRef<Sharedots | null>(null);
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const refreshInFlightRef = useRef<boolean>(false);
+
+  // Sync saved CLI room config (~/.sharedots/worker-config.json) on launch outside automated tests
+  useEffect(() => {
+    if (process.env.VITEST || process.env.NODE_ENV === "test") return;
+    try {
+      const cfgPath = path.join(getSharedotsHome(), "worker-config.json");
+      if (!existsSync(cfgPath)) return;
+      const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as {
+        coordinator?: string;
+        roomId?: string;
+        token?: string;
+      };
+      if (cfg.roomId && cfg.token) {
+        if (cfg.coordinator) setCoordinatorUrl(cfg.coordinator);
+        setRoomId(cfg.roomId);
+        setRoomToken(cfg.token);
+        setIsConnected(true);
+      }
+    } catch {
+      // ignore invalid saved config
+    }
+  }, []);
 
   const refreshWorkers = useCallback(async () => {
-    if (!roomId) return;
+    if (!roomId || refreshInFlightRef.current) return;
+    refreshInFlightRef.current = true;
     try {
-      const res = await fetch(`${coordinatorUrl}/api/workers?roomId=${encodeURIComponent(roomId)}`);
+      const res = await fetch(`${coordinatorUrl}/api/workers?roomId=${encodeURIComponent(roomId)}`, {
+        signal: AbortSignal.timeout(8000),
+      });
       if (!res.ok) return;
       const data = (await res.json()) as { workers?: Array<Record<string, unknown>> };
       const remoteWorkers = data.workers || [];
@@ -137,7 +180,9 @@ export const ClusterProvider: React.FC<{
       );
 
       try {
-        const jobsRes = await fetch(`${coordinatorUrl}/api/jobs?roomId=${encodeURIComponent(roomId)}`);
+        const jobsRes = await fetch(`${coordinatorUrl}/api/jobs?roomId=${encodeURIComponent(roomId)}`, {
+          signal: AbortSignal.timeout(8000),
+        });
         if (jobsRes.ok) {
           const jobsData = (await jobsRes.json()) as { jobs?: Array<Record<string, unknown>> };
           setActiveJobs((prev) => mergeClusterJobs(prev, jobsData.jobs || []));
@@ -147,6 +192,8 @@ export const ClusterProvider: React.FC<{
       }
     } catch {
       // ignore network errors in polling
+    } finally {
+      refreshInFlightRef.current = false;
     }
   }, [coordinatorUrl, roomId, addLog]);
 
@@ -177,6 +224,7 @@ export const ClusterProvider: React.FC<{
         setRoomToken(room.secret);
         setRoomName(room.name || name || "mesh-room");
         setIsConnected(true);
+        persistWorkerRoomConfig(targetUrl, room.roomId, room.secret);
 
         addLog({
           source: "coordinator",
@@ -208,6 +256,15 @@ export const ClusterProvider: React.FC<{
   const joinRoom = useCallback(
     async (rId: string, token: string, coordUrl?: string) => {
       const url = coordUrl || coordinatorUrl;
+      const prevCoord = coordinatorUrl;
+      const prevRoom = roomId;
+      const prevToken = roomToken;
+      const prevConnected = isConnected;
+
+      // Apply target coordinates immediately so hitting 'w' right after decode opens this room
+      setCoordinatorUrl(url);
+      setRoomId(rId);
+      setRoomToken(token);
       setIsConnecting(true);
       setConnectionError(null);
       try {
@@ -215,10 +272,8 @@ export const ClusterProvider: React.FC<{
         await client.connect(rId);
         clientRef.current = client;
 
-        setCoordinatorUrl(url);
-        setRoomId(rId);
-        setRoomToken(token);
         setIsConnected(true);
+        persistWorkerRoomConfig(url, rId, token);
 
         addLog({
           source: "coordinator",
@@ -226,6 +281,10 @@ export const ClusterProvider: React.FC<{
           message: `Successfully connected to room ${rId} on ${url}`,
         });
       } catch (err: unknown) {
+        setCoordinatorUrl(prevCoord);
+        setRoomId(prevRoom);
+        setRoomToken(prevToken);
+        setIsConnected(prevConnected);
         const msg = err instanceof Error ? err.message : String(err);
         setConnectionError(msg);
         addLog({
@@ -238,7 +297,7 @@ export const ClusterProvider: React.FC<{
         setIsConnecting(false);
       }
     },
-    [coordinatorUrl, addLog],
+    [coordinatorUrl, roomId, roomToken, isConnected, addLog],
   );
 
   const disconnect = useCallback(() => {

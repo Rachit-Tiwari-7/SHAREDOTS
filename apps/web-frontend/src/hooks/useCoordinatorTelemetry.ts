@@ -52,7 +52,21 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
 
   const selectedWorkerIdRef = useRef<string | null>(null);
   selectedWorkerIdRef.current = selectedWorkerId;
+  const overviewRef = useRef<OverviewData | null>(null);
+  overviewRef.current = overview;
   const consecutiveFailuresRef = useRef<number>(0);
+  const inFlightRef = useRef<boolean>(false);
+  const sigRefs = useRef<{
+    rooms: string;
+    workers: string;
+    jobs: string;
+    benchmarks: string;
+  }>({
+    rooms: "",
+    workers: "",
+    jobs: "",
+    benchmarks: "",
+  });
 
   const setSelectedWorkerId = useCallback((id: string | null) => {
     setSelectedWorkerIdState(id);
@@ -125,6 +139,16 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
   const setCoordinatorUrl = (url: string | null) => {
     const clean = url?.trim() || null;
     setCliCoordinator(clean);
+    consecutiveFailuresRef.current = 0;
+    inFlightRef.current = false;
+    sigRefs.current = { rooms: "", workers: "", jobs: "", benchmarks: "" };
+    setOverview(null);
+    setWorkers([]);
+    setRooms([]);
+    setJobs([]);
+    setBenchmarks([]);
+    setErrorMsg(null);
+    clearCachedTelemetry();
     if (typeof window !== "undefined") {
       if (clean) window.localStorage.setItem("sharedots_coordinator_url", clean);
       else window.localStorage.removeItem("sharedots_coordinator_url");
@@ -136,23 +160,26 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
     let active = true;
 
     const refresh = async () => {
+      if (inFlightRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+
+      inFlightRef.current = true;
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timeoutTimer = controller ? setTimeout(() => controller.abort(), 12_000) : null;
+
       try {
         const headers: Record<string, string> = {};
         if (cliCoordinator) {
           headers["x-sharedots-coordinator"] = cliCoordinator;
         }
 
-        const timeoutSignal =
-          typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-            ? AbortSignal.timeout(6000)
-            : undefined;
-
+        const signal = controller?.signal;
         const [ovRes, rmRes, wkRes, jbRes, bmRes] = await Promise.all([
-          fetch("/api/coordinator/overview", { headers, cache: "no-store", signal: timeoutSignal }),
-          fetch("/api/coordinator/rooms", { headers, cache: "no-store", signal: timeoutSignal }),
-          fetch("/api/coordinator/workers", { headers, cache: "no-store", signal: timeoutSignal }),
-          fetch("/api/coordinator/jobs", { headers, cache: "no-store", signal: timeoutSignal }),
-          fetch("/api/coordinator/benchmarks", { headers, cache: "no-store", signal: timeoutSignal }),
+          fetch("/api/coordinator/overview", { headers, cache: "no-store", signal }),
+          fetch("/api/coordinator/rooms", { headers, cache: "no-store", signal }),
+          fetch("/api/coordinator/workers", { headers, cache: "no-store", signal }),
+          fetch("/api/coordinator/jobs", { headers, cache: "no-store", signal }),
+          fetch("/api/coordinator/benchmarks", { headers, cache: "no-store", signal }),
         ]);
 
         if (!ovRes.ok || !wkRes.ok) {
@@ -186,11 +213,28 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
           }
         }
 
+        const rSig = JSON.stringify(rList);
+        const wSig = JSON.stringify(wList);
+        const jSig = JSON.stringify(jList);
+        const bSig = JSON.stringify(bList);
+
         setOverview(ovData);
-        setRooms(rList);
-        setWorkers(wList);
-        setJobs(jList);
-        setBenchmarks(bList);
+        if (rSig !== sigRefs.current.rooms) {
+          sigRefs.current.rooms = rSig;
+          setRooms(rList);
+        }
+        if (wSig !== sigRefs.current.workers) {
+          sigRefs.current.workers = wSig;
+          setWorkers(wList);
+        }
+        if (jSig !== sigRefs.current.jobs) {
+          sigRefs.current.jobs = jSig;
+          setJobs(jList);
+        }
+        if (bSig !== sigRefs.current.benchmarks) {
+          sigRefs.current.benchmarks = bSig;
+          setBenchmarks(bList);
+        }
         setOnline(true);
         setErrorMsg(null);
 
@@ -207,24 +251,40 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
       } catch (err) {
         if (!active) return;
         consecutiveFailuresRef.current += 1;
-        // Tolerate 1 transient timeout/hiccup; after 2 consecutive failures clear live state honestly
-        if (consecutiveFailuresRef.current >= 2) {
+        // Tolerate 2 transient Render/network hiccups; on sustained loss mark offline without wiping last snapshot
+        if (consecutiveFailuresRef.current >= 3) {
           setOnline(false);
-          setWorkers([]);
-          setRooms([]);
-          setJobs([]);
-          setOverview(null);
-          clearCachedTelemetry();
           setErrorMsg(err instanceof Error ? err.message : "Coordinator unreachable");
+          if (!overviewRef.current) {
+            setWorkers([]);
+            setRooms([]);
+            setJobs([]);
+            clearCachedTelemetry();
+          }
         }
+      } finally {
+        if (timeoutTimer) clearTimeout(timeoutTimer);
+        inFlightRef.current = false;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void refresh();
       }
     };
 
     void refresh();
     const timer = setInterval(() => void refresh(), 2500);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibility);
+    }
     return () => {
       active = false;
       clearInterval(timer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibility);
+      }
     };
   }, [cliCoordinator, hydratedStorage]);
 

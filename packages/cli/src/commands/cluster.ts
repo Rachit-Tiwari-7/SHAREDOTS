@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { findMonorepoRoot } from "@sharedots/presets";
+import { copyTextToClipboard, findMonorepoRoot } from "@sharedots/presets";
 import { decodeInviteCode, encodeInviteCode } from "@sharedots/protocol";
 import { Sharedots } from "sharedots";
 import { logPath, readConfig, startDaemonProcess, writeConfig } from "../daemon-runner.js";
@@ -80,11 +80,12 @@ export async function handleRoomCommand(
   if (flags.json) {
     console.log(JSON.stringify({ ...room, inviteCode }, null, 2));
   } else {
+    const copied = copyTextToClipboard(inviteCode);
     console.log(`Room created successfully`);
     console.log(`  ROOM_ID:     ${room.roomId}`);
     console.log(`  ROOM_SECRET: ${room.secret}`);
     console.log(`  COORDINATOR: ${defaultCoord}`);
-    console.log(`  INVITE_CODE: ${inviteCode}`);
+    console.log(`  INVITE_CODE: ${inviteCode}${copied ? "  (✔ copied to clipboard)" : ""}`);
     console.log(`\nJoin a worker with 1-command:`);
     console.log(`  sharedots join ${inviteCode}`);
     console.log(`Or classic style:`);

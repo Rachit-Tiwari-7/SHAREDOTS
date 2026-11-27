@@ -109,6 +109,23 @@ export function mergeClusterWorkers(
   return nextList;
 }
 
+function areJobsEqual(a: ActiveJobState, b: ActiveJobState): boolean {
+  if (
+    a.jobId !== b.jobId ||
+    a.name !== b.name ||
+    a.status !== b.status ||
+    a.progressPercent !== b.progressPercent ||
+    a.resultArtifactId !== b.resultArtifactId ||
+    a.tasks.length !== b.tasks.length
+  ) {
+    return false;
+  }
+  return a.tasks.every((t, i) => {
+    const bt = b.tasks[i]!;
+    return t.taskId === bt.taskId && t.status === bt.status && t.percent === bt.percent;
+  });
+}
+
 /** Merges coordinator /api/jobs snapshot into TUI ActiveJobState list. */
 export function mergeClusterJobs(
   prev: ActiveJobState[],
@@ -158,6 +175,9 @@ export function mergeClusterJobs(
     }
   }
 
+  if (prev.length === merged.length && prev.every((j, i) => areJobsEqual(j, merged[i]!))) {
+    return prev;
+  }
   return merged;
 }
 

@@ -1,4 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
+import path from "node:path";
+import { getSharedotsHome } from "@sharedots/presets";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   DaemonInfo,
@@ -76,10 +79,33 @@ export const DaemonProvider: React.FC<{
     coordinator: string;
     roomId: string;
     token: string;
-  }>({
-    coordinator: "https://sharedots.onrender.com",
-    roomId: "default-room",
-    token: "default-token",
+  }>(() => {
+    if (!(process.env.VITEST || process.env.NODE_ENV === "test")) {
+      try {
+        const cfgPath = path.join(getSharedotsHome(), "worker-config.json");
+        if (existsSync(cfgPath)) {
+          const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as {
+            coordinator?: string;
+            roomId?: string;
+            token?: string;
+          };
+          if (cfg.coordinator && cfg.roomId && cfg.token) {
+            return {
+              coordinator: cfg.coordinator,
+              roomId: cfg.roomId,
+              token: cfg.token,
+            };
+          }
+        }
+      } catch {
+        // fallback below
+      }
+    }
+    return {
+      coordinator: "https://sharedots.onrender.com",
+      roomId: "default-room",
+      token: "default-token",
+    };
   });
 
   useEffect(() => {
