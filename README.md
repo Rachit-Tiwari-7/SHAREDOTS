@@ -306,10 +306,11 @@ stateDiagram-v2
 
 | Surface | Capability |
 |---------|------------|
+| **Landing, Explainers & Downloads** | Smooth Lenis `/`, light-themed `/#download` installers (`Remote-Dots` & `RemoteDots AI`), interactive `/how-it-works`, and GSAP ScrollTrigger `/animated-explainer` |
 | **Overview & Hardware** | Live CPU, RAM, iGPU, dGPU, Wi-Fi speed, Disk, OS processes & services |
 | **Live `>_ Logs`** | Unified Coordinator + local `worker.log` + TUI `tui-stream.jsonl` (ANSI stripped) |
 | **Notifications** | High-signal alerts only (outages, offline nodes, `>=92%` RAM/CPU, job & 2FA events) |
-| **Account & 2FA** | MongoDB JWT auth, email OTP, TOTP 2FA, backup codes, active session revocation & saved rooms |
+| **Account, 2FA & Judge Bypass** | MongoDB JWT auth, email OTP, TOTP 2FA, backup codes, active sessions, plus hydration-safe isolated **Judge Bypass** (`Judge`) and **Guest Demo** modes |
 | **Interactive Mesh** | Full-screen 2D/3D mesh node & task explorer |
 
 </td>
@@ -392,11 +393,12 @@ SHAREDOTS/
 │   ├── cli/                ← sharedots CLI + fallback node-worker
 │   └── sdk-python/         ← Python SDK (@client.remote · .map() · gather)
 │
-├── examples/               ← Runnable workload examples
+├── compiled_apps/      ← Staged Windows installers (Dekstop apps/*.exe) & Android APKs (android/*.apk)
+├── examples/           ← Runnable workload examples
 ├── scripts/
 │   ├── bench/              ← Matrix benchmark runner + real JSON results
 │   └── e2e.sh              ← 8-step E2E acceptance suite
-└── docs/                   ← setup.md · audit-1.md · HOSTED_VS_LOCAL.md · ARCHITECTURE.md
+└── docs/                   ← 01_GETTING_STARTED.md .. 21_TUI_BUILD_PROMPT.md
 ```
 
 ---
@@ -466,7 +468,7 @@ pnpm dashboard:dev
 pnpm --filter @sharedots/tui dev
 ```
 
-> **Tip:** Press **`w`** inside the Ink TUI to launch the dashboard pre-authenticated to your active room. For hosted Render vs local `:4000` setup details, see [`docs/setup.md`](docs/setup.md) and [`docs/HOSTED_VS_LOCAL.md`](docs/HOSTED_VS_LOCAL.md).
+> **Tip:** Press **`w`** inside the Ink TUI to launch the dashboard pre-authenticated to your active room. For hosted Render vs local `:4000` setup details, see [`docs/02_SETUP.md`](docs/02_SETUP.md) and [`docs/03_HOSTED_VS_LOCAL.md`](docs/03_HOSTED_VS_LOCAL.md).
 
 ---
 
@@ -594,7 +596,8 @@ local = matmul.local(np.eye(10), np.eye(10))
 ## 🧬 Testing
 
 ```bash
-pnpm -r test                                  # All TypeScript Vitest suites (131 tests across 5 workspaces)
+pnpm -r test                                  # All TypeScript Vitest suites across 5 workspaces (web-frontend: 12 files, 37 tests)
+pnpm --filter @sharedots/web-frontend build   # Production Next.js build + middleware verification
 pnpm --dir apps/web-backend exec tsc --noEmit # Typecheck Express Auth & 2FA backend
 python -m pytest                              # Python SDK — 24 tests
 cargo test --manifest-path Cargo.toml         # Rust daemon — 6 tests
@@ -605,7 +608,8 @@ bash ./scripts/e2e.sh                         # Full 8-step E2E (2 workers · 20
 
 | Suite | Test Files | Tests | Status |
 |:------|:----------:|:-----:|:------:|
-| TypeScript (`protocol`, `coordinator`, `tui`, `cli`, `web-frontend`) | 23 | 131 | ✅ |
+| `@sharedots/protocol`, `@sharedots/coordinator`, `@sharedots/tui`, `@sharedots/cli` (from `19_AUDIT_1.md`) | 18 | 122 | ✅ |
+| `@sharedots/web-frontend` (`vitest run` + `next build`, 2026-11-28) | 12 | 37 | ✅ |
 | Auth Backend (`apps/web-backend` `tsc --noEmit`) | — | Typecheck | ✅ |
 | Python — pytest | 5 | 24 | ✅ |
 | Rust — cargo test | — | 6 | ✅ |
@@ -668,16 +672,22 @@ bash ./scripts/e2e.sh                         # Full 8-step E2E (2 workers · 20
 
 | Guide | Topic |
 |:------|:------|
-| [`docs/setup.md`](docs/setup.md) | Step-by-step installation, local launch, multi-device join & UI walkthrough |
-| [`docs/REMOTEDOTS_AI_GUIDE.md`](docs/REMOTEDOTS_AI_GUIDE.md) | RemoteDots AI desktop/mobile setup, joystick controls, multi-model & CLI subscription guide |
-| [`docs/audit-1.md`](docs/audit-1.md) | System audit scorecard, architecture diagrams, test proof & security checklist |
-| [`docs/future.md`](docs/future.md) | Upcoming feature blueprints: Output Artifacts Preview & Everyday Workload Templates |
-| [`docs/HOSTED_VS_LOCAL.md`](docs/HOSTED_VS_LOCAL.md) | Render vs Local (`:4000`) Coordinator behavior & persistence guide |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Core platform & service separation architecture |
-| [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | MessagePack frames, Work-Stealing & HMAC authentication |
-| [`docs/SCHEDULING.md`](docs/SCHEDULING.md) | Resource scoring, reservations & work-stealing leases |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Trust boundary, Wasmtime/OCI sandboxing, 2FA & proxy rules |
-| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Daemon backoff loops, ports, HMAC tokens & Windows tips |
+| [`docs/01_GETTING_STARTED.md`](docs/01_GETTING_STARTED.md) | Prerequisites, 3-terminal local setup & first cluster run |
+| [`docs/02_SETUP.md`](docs/02_SETUP.md) | Step-by-step installation, local launch, multi-device join & UI walkthrough |
+| [`docs/03_HOSTED_VS_LOCAL.md`](docs/03_HOSTED_VS_LOCAL.md) | Render vs Local (`:4000`) Coordinator behavior & persistence guide |
+| [`docs/04_MULTI_DEVICE.md`](docs/04_MULTI_DEVICE.md) | Joining laptops across LAN / Tailscale / internet meshes |
+| [`docs/05_ARCHITECTURE.md`](docs/05_ARCHITECTURE.md) | Core platform & service separation architecture |
+| [`docs/06_PROTOCOL.md`](docs/06_PROTOCOL.md) | MessagePack frames, Work-Stealing & HMAC authentication |
+| [`docs/07_SCHEDULING.md`](docs/07_SCHEDULING.md) | Resource scoring, reservations & work-stealing leases |
+| [`docs/08_WRITING_WORKLOADS.md`](docs/08_WRITING_WORKLOADS.md) | Python, WASI WASM & OCI workload authoring guide |
+| [`docs/10_REMOTEDOTS_AI_GUIDE.md`](docs/10_REMOTEDOTS_AI_GUIDE.md) | RemoteDots AI desktop/mobile setup, joystick controls, multi-model & CLI subscription guide |
+| [`compiled_apps/README.md`](compiled_apps/README.md) | Staged Windows `.exe` & Android `.apk` builds (`Remote-Dots` & `RemoteDots AI`) + web download routing |
+| [`docs/11_SECURITY.md`](docs/11_SECURITY.md) | Trust boundary, Wasmtime/OCI sandboxing, 2FA & proxy rules |
+| [`docs/13_TESTING.md`](docs/13_TESTING.md) | Automated workspace test suite matrix & E2E verification |
+| [`docs/15_TROUBLESHOOTING.md`](docs/15_TROUBLESHOOTING.md) | Daemon backoff loops, ports, auth modes & Windows tips |
+| [`docs/17_ROADMAP.md`](docs/17_ROADMAP.md) | Completed milestones (`M0–M9`) & upcoming hardening |
+| [`docs/18_FUTURE.md`](docs/18_FUTURE.md) | Upcoming feature blueprints: Output Artifacts Preview & Everyday Workload Templates |
+| [`docs/19_AUDIT_1.md`](docs/19_AUDIT_1.md) | System audit scorecard, architecture diagrams, test proof & security checklist |
 
 </div>
 
@@ -708,6 +718,6 @@ bash ./scripts/e2e.sh                         # Full 8-step E2E (2 workers · 20
     <a href="https://github.com/Rachit-Tiwari-7/SHAREDOTS">⭐ Star</a> ·
     <a href="https://github.com/Rachit-Tiwari-7/SHAREDOTS/issues">🐛 Issues</a> ·
     <a href="https://github.com/Rachit-Tiwari-7/SHAREDOTS/discussions">💬 Discussions</a> ·
-    <a href="docs/GETTING_STARTED.md">📖 Docs</a>
+    <a href="docs/01_GETTING_STARTED.md">📖 Docs</a>
   </sub>
 </p>

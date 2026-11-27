@@ -12,9 +12,14 @@
   - High-signal **Notifications Inbox** separated cleanly from raw console logs, plus persistent SPA state across Home and Dashboard.
   - Full account security backend (`apps/web-backend` + MongoDB) supporting email OTP verification, TOTP 2FA, recovery backup codes, active session management, and saved compute rooms.
 
+- **M9 (Web Explainers, Download Matrix & Auth Separation):**
+  - Public landing `#download` section (light theme + violet `#CF9FFF` accents) exposing all 5 staged Windows `.exe` and Android `.apk` builds (`Remote-Dots` and `RemoteDots AI` Stable/Beta + Universal APK).
+  - Dedicated `/how-it-works` showcase, `/animated-explainer` GSAP ScrollTrigger + Lenis interactive flow, and cross-page navbar hash routing.
+  - Hydration-safe separation of real MongoDB/JWT sessions, **Judge Bypass** (`Judge`), and **Guest Demo** modes across SSR, middleware, and dashboard panels, plus login/signup loading states.
+
 ## Upcoming / Recommended Hardening
 
-1. **Repo & Proxy Security Cleanup (from [audit-1.md](./audit-1.md)):** Untrack `atlas-credentials.env` & rotate Atlas credentials; enforce an allowlist on the `/api/coordinator` proxy target header.
-2. **In-Browser Output Previews & Workload Templates (from [future.md](./future.md)):** Visual artifact preview drawer (`.png`, `.csv`, `.json`, `.npy`) + everyday plug-and-play templates (Batch Media, PDF/OCR, ONNX/ML Sweep).
+1. **Repo & Proxy Security Cleanup (from [19_AUDIT_1.md](./19_AUDIT_1.md)):** Untrack `atlas-credentials.env` & rotate Atlas credentials; enforce an allowlist on the `/api/coordinator` proxy target header.
+2. **In-Browser Output Previews & Workload Templates (from [18_FUTURE.md](./18_FUTURE.md)):** Visual artifact preview drawer (`.png`, `.csv`, `.json`, `.npy`) + everyday plug-and-play templates (Batch Media, PDF/OCR, ONNX/ML Sweep).
 3. **Remote Hardware Telemetry Parity:** Port full iGPU/dGPU/Wi-Fi/Task Manager collection into `packages/cli/src/node-worker.ts` and `crates/sharedots-daemon` so all remote laptops stream extended hardware graphs over WebSocket.
 4. **Distributed GPU & ML Runtimes (`M11+`):** Direct CUDA/ROCm/Metal kernel dispatch, PyTorch DDP / JAX rendezvous adapters, and multi-region Coordinator federation.

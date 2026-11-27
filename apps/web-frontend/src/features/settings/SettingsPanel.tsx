@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CircuitLogoSvg } from "@/components/logo";
+import { useAuthContext } from "@/context/auth-provider";
 import { APP_ROUTES } from "@/lib/routes";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -44,6 +45,7 @@ export function SettingsPanel({
   onOpenAccount,
   onEnterGalaxy,
 }: Props) {
+  const { user } = useAuthContext();
   const [showToken, setShowToken] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [coordInput, setCoordInput] = useState(cliCoordinator || "");
@@ -73,6 +75,13 @@ export function SettingsPanel({
       // ignore storage errors
     }
 
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedRooms([]);
+      return;
+    }
     userRoomsQueryFn()
       .then((res) => {
         if (Array.isArray(res?.rooms)) setSavedRooms(res.rooms);
@@ -80,7 +89,7 @@ export function SettingsPanel({
       .catch(() => {
         // user may be in judge/local bypass mode without Mongo JWT
       });
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     try {

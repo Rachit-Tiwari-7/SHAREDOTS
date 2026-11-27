@@ -16,18 +16,22 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Eye, EyeOff, Loader, MailCheckIcon } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { ArrowRight, Eye, EyeOff, Loader2, MailCheckIcon } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { registerMutationFn, resendVerificationMutationFn, verifyEmailMutationFn } from "@/lib/api";
+import { clearJudgeModeCookie } from "@/lib/demo-profile";
+import { clearCachedTelemetry } from "@/lib/telemetryCacheStore";
 import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
 export default function SignUp() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isVerifyRedirecting, setIsVerifyRedirecting] = useState(false);
 
   const { mutate, isPending } = useMutation({
     mutationFn: registerMutationFn,
@@ -74,6 +78,9 @@ export default function SignUp() {
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     mutate(values, {
       onSuccess: () => {
+        clearJudgeModeCookie();
+        clearCachedTelemetry();
+        queryClient.clear();
         setIsSubmitted(true);
       },
       onError: (error) => {
@@ -101,6 +108,9 @@ export default function SignUp() {
       { code: trimmed },
       {
         onSuccess: () => {
+          clearJudgeModeCookie();
+          queryClient.clear();
+          setIsVerifyRedirecting(true);
           toast({
             title: "Success",
             description: "Account confirmed successfully",
@@ -142,11 +152,18 @@ export default function SignUp() {
           />
           <Button
             type="submit"
-            disabled={isVerifying}
-            className="w-full h-10 bg-gray-900 hover:bg-black text-white font-medium rounded-lg text-sm transition-colors"
+            disabled={isVerifying || isVerifyRedirecting}
+            aria-busy={isVerifying || isVerifyRedirecting}
+            className="w-full h-10 bg-gray-900 hover:bg-black text-white font-medium rounded-lg text-sm transition-colors disabled:opacity-80 disabled:cursor-wait"
           >
-            {isVerifying && <Loader className="w-4 h-4 animate-spin mr-1.5" />}
-            <span>Verify email</span>
+            {isVerifying || isVerifyRedirecting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
+                <span>Verifying...</span>
+              </>
+            ) : (
+              <span>Verify email</span>
+            )}
           </Button>
         </form>
         <div className="w-full flex items-center justify-between gap-2 mb-3">
@@ -328,9 +345,17 @@ export default function SignUp() {
           <Button
             type="submit"
             disabled={isPending}
-            className="w-full h-10 mt-1 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+            aria-busy={isPending}
+            className="w-full h-10 mt-1 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-80 disabled:cursor-wait"
           >
-            {isPending ? <Loader className="w-4 h-4 animate-spin" /> : "Create account"}
+            {isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Creating account...</span>
+              </>
+            ) : (
+              "Create account"
+            )}
           </Button>
         </form>
       </Form>

@@ -5,13 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { resendVerificationMutationFn, verifyEmailMutationFn } from "@/lib/api";
+import { clearJudgeModeCookie } from "@/lib/demo-profile";
 import { APP_ROUTES } from "@/lib/routes";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 export default function ConfirmAccount() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const params = useSearchParams();
   const urlCode = params.get("code") || "";
@@ -46,6 +48,8 @@ export default function ConfirmAccount() {
       { code: trimmed },
       {
         onSuccess: () => {
+          clearJudgeModeCookie();
+          queryClient.clear();
           toast({
             title: "Success",
             description: "Account confirmed successfully",

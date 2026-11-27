@@ -5,26 +5,25 @@ import RevokeSessionDialog from "./_common/RevokeSessionDialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { sessionDelMutationFn, sessionsQueryFn } from "@/lib/api";
 import { Loader } from "lucide-react";
+import { useAuthContext } from "@/context/auth-provider";
 import { toast } from "@/hooks/use-toast";
 import { pushAppNotification } from "@/lib/notificationsStore";
 
 type SessionLite = { _id: string; userAgent: string };
 
-const isJudgeMode = () =>
-  typeof document !== "undefined" &&
-  document.cookie.split(";").some((c) => c.trim().startsWith("judgeMode=1"));
-
 const Sessions = () => {
+  const { user, isLoading: authLoading, isJudgeMode } = useAuthContext();
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["sessions"],
+    queryKey: ["sessions", user?.email || (isJudgeMode ? "judge" : "guest")],
     queryFn: async () => {
-      if (isJudgeMode()) {
+      if (!user) {
         return {
-          message: "Demo session active",
+          message: isJudgeMode ? "Judge session active" : "Guest demo session active",
           sessions: [
             {
-              _id: "judge-session",
-              userId: "judge",
+              _id: isJudgeMode ? "judge-session" : "guest-session",
+              userId: isJudgeMode ? "judge" : "guest",
               userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "Browser",
               createdAt: new Date().toISOString(),
               expiresAt: new Date(Date.now() + 86400000).toISOString(),
@@ -35,6 +34,7 @@ const Sessions = () => {
       }
       return sessionsQueryFn();
     },
+    enabled: !authLoading,
     staleTime: 30_000,
     retry: 1,
   });
@@ -95,7 +95,7 @@ const Sessions = () => {
         <p className="hidden md:block mb-6 max-w-xl text-xs text-[#64748B] font-normal leading-relaxed">
           Devices currently signed into your Sharedots account. You can sign out any active session below.
         </p>
-        {isLoading ? (
+        {authLoading || isLoading ? (
           <Loader size="35px" className="animate-spin" />
         ) : isError ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 max-w-xl flex items-center justify-between gap-3">

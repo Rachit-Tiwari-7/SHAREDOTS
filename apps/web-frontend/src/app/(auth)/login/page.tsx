@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Eye, EyeOff, Loader, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import Link from "next/link";
@@ -17,23 +17,31 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { loginMutationFn } from "@/lib/api";
+import { loginMutationFn, logoutMutationFn } from "@/lib/api";
+import {
+  clearJudgeModeCookie,
+  enableJudgeModeCookie,
+  isJudgeBypassEnabled,
+} from "@/lib/demo-profile";
+import { clearCachedTelemetry } from "@/lib/telemetryCacheStore";
 import { APP_ROUTES } from "@/lib/routes";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 
-const ALLOW_JUDGE_LOGIN =
-  process.env.NODE_ENV !== "production" ||
-  process.env.NEXT_PUBLIC_ALLOW_JUDGE_LOGIN === "true";
+const ALLOW_JUDGE_LOGIN = isJudgeBypassEnabled();
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [unverifiedNotice, setUnverifiedNotice] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [isJudgeLoading, setIsJudgeLoading] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { mutate, isPending } = useMutation({
     mutationFn: loginMutationFn,
   });
+
+  const isLoggingIn = isPending || isRedirecting;
 
   const formSchema = z.object({
     email: z.string().trim().email().min(1, {
@@ -53,9 +61,12 @@ export default function Login() {
   });
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
+    setUnverifiedNotice(false);
     mutate(values, {
       onSuccess: (response) => {
-        document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
+        setIsRedirecting(true);
+        clearJudgeModeCookie();
+        clearCachedTelemetry();
         queryClient.clear();
         if (response.data.mfaRequired) {
           const challengeToken = response.data.mfaChallengeToken as string | undefined;
@@ -72,6 +83,7 @@ export default function Login() {
         router.replace(APP_ROUTES.dashboard);
       },
       onError: (error) => {
+        setIsRedirecting(false);
         if (error?.message?.toLowerCase().includes("verify your email")) {
           setUnverifiedNotice(true);
         }
@@ -84,10 +96,17 @@ export default function Login() {
     });
   };
 
-  const handleJudgeLogin = () => {
+  const handleJudgeLogin = async () => {
+    setIsJudgeLoading(true);
+    enableJudgeModeCookie();
     document.cookie = "accessToken=; path=/; max-age=0; SameSite=Lax";
-    document.cookie = "judgeMode=1; path=/; max-age=86400; SameSite=Lax";
+    clearCachedTelemetry();
     queryClient.clear();
+    // Clear any HttpOnly backend session cookies on best-effort basis so prod never mixes a real session with Judge Bypass.
+    await Promise.race([
+      logoutMutationFn().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 400)),
+    ]);
     window.location.assign(APP_ROUTES.dashboard);
   };
 
@@ -179,10 +198,18 @@ export default function Login() {
 
           <Button
             type="submit"
-            disabled={isPending}
-            className="w-full h-10 mt-1 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+            disabled={isLoggingIn || isJudgeLoading}
+            aria-busy={isLoggingIn}
+            className="w-full h-10 mt-1 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-80 disabled:cursor-wait"
           >
-            {isPending ? <Loader className="w-4 h-4 animate-spin" /> : "Log in"}
+            {isLoggingIn ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>{isRedirecting ? "Signing in..." : "Logging in..."}</span>
+              </>
+            ) : (
+              "Log in"
+            )}
           </Button>
 
           {unverifiedNotice && (
@@ -254,11 +281,22 @@ export default function Login() {
           <Button
             type="button"
             variant="outline"
+            disabled={isLoggingIn || isJudgeLoading}
+            aria-busy={isJudgeLoading}
             onClick={handleJudgeLogin}
-            className="w-full h-10 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+            className="w-full h-10 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-80 disabled:cursor-wait"
           >
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Judge Bypass</span>
+            {isJudgeLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
+                <span>Entering dashboard...</span>
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Judge Bypass</span>
+              </>
+            )}
           </Button>
         </div>
       )}

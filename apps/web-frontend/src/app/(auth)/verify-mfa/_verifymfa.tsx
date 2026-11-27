@@ -24,6 +24,7 @@ import { Loader } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { verifyMFALoginMutationFn } from "@/lib/api";
+import { clearJudgeModeCookie } from "@/lib/demo-profile";
 import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
@@ -77,7 +78,7 @@ const VerifyMfa = () => {
       },
       {
         onSuccess: (response) => {
-          document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
+          clearJudgeModeCookie();
           if (typeof window !== "undefined") {
             sessionStorage.removeItem(MFA_CHALLENGE_STORAGE_KEY);
           }

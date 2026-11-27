@@ -32,13 +32,13 @@ Verified on `2026-11-18` on host `Rachit_ka_Lappy` (Windows `x86_64`, 12th Gen I
 
 ---
 
-## Workspace Suite Verification (`2026-11-27`)
+## Workspace Suite Verification (`2026-11-27` – `2026-11-28`)
 
-See [audit-1.md](./audit-1.md) for full details and findings:
+See [19_AUDIT_1.md](./19_AUDIT_1.md) for historical baseline details:
 - `@sharedots/protocol`: `build` + **11/11** tests passed
 - `@sharedots/coordinator`: `typecheck` + `build` + **50/50** tests passed
 - `@sharedots/tui`: `typecheck` + **42/42** tests passed
 - `@sharedots/cli`: `build` + **19/19** tests passed
-- `@sharedots/web-frontend`: `tsc --noEmit` + **9/9** tests passed
+- `@sharedots/web-frontend` (`2026-11-28`): `tsc --noEmit` (0 errors) + `vitest run` (**12/12 files, 37/37 tests passed**, incl. `demo-profile.test.ts` & `middleware.test.ts`) + `next build` (22 routes + middleware `27.2 kB`) + `next start` / `next dev` SSR checks passed (`LOGIN=200`, `JUDGE_DASH=200`, `GUEST_DASH=200`, `SIGNUP=200`, `HOME_JUDGE=307`, `SESSION_API=401`)
 - `apps/web-backend`: `tsc --noEmit` passed
 

@@ -29,7 +29,7 @@ flowchart LR
 ### Prerequisites
 - **Node.js 20+** and **pnpm** (`npm install -g pnpm`)
 - **Python 3.9+** with NumPy & cloudpickle (`pip install numpy cloudpickle`)
-- **MongoDB Atlas URI** *(for full auth/2FA/sessions; local development also includes a Judge Demo button on `/login`)*
+- **MongoDB Atlas URI** *(for full auth/2FA/sessions; `/login` also includes a **Judge Bypass** button showing the `Judge` profile, and `/dashboard` works cleanly in **Guest Demo** mode without bypass)*
 - **Rust stable (`cargo`)** *(optional — only needed to recompile `crates/sharedots-daemon` from source)*
 
 ### Install & Build Protocol
@@ -79,8 +79,9 @@ pnpm dashboard:dev
 ```
 
 Now open **`http://localhost:3000`** in your browser:
-- Click **Sign up** (or **Log in**) to verify email via OTP and enable **TOTP 2FA + Backup Recovery Codes**.
-- Alternatively, in local dev mode, click **Judge Demo Login** on `/login` to explore `/dashboard` without an account.
+- Explore **RemoteDots AI** on `/how-it-works` or `/animated-explainer`, and download desktop/mobile binaries from `/#download`.
+- Click **Sign up** (or **Log in**) to register, verify your email via OTP, and enable **TOTP 2FA + Backup Recovery Codes** (your actual account name/email always takes precedence over demo/bypass profiles).
+- Alternatively, click **Judge Bypass** on `/login` to open `/dashboard` immediately as the hardcoded `Judge` profile (`judge@sharedots.dev`), or visit `/dashboard` directly without bypass for read-only **Guest Demo** preview (`Sharedots Demo`).
 
 ---
 
