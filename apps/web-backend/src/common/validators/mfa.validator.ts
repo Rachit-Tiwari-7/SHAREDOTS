@@ -6,7 +6,7 @@ export const verifyMfaSchema = z.object({
 });
 
 export const verifyMfaForLoginSchema = z.object({
-  code: z.string().trim().min(1).max(6),
+  code: z.string().trim().min(1).max(32),
   email: z.string().trim().email().min(1),
   userAgent: z.string().optional(),
 });

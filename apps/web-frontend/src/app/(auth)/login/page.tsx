@@ -22,8 +22,13 @@ import { APP_ROUTES } from "@/lib/routes";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 
+const ALLOW_JUDGE_LOGIN =
+  process.env.NODE_ENV !== "production" ||
+  process.env.NEXT_PUBLIC_ALLOW_JUDGE_LOGIN === "true";
+
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [unverifiedNotice, setUnverifiedNotice] = useState(false);
   const router = useRouter();
   const { mutate, isPending } = useMutation({
     mutationFn: loginMutationFn,
@@ -49,13 +54,17 @@ export default function Login() {
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     mutate(values, {
       onSuccess: (response) => {
+        document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
         if (response.data.mfaRequired) {
           router.replace(`${APP_ROUTES.verifyMfa}?email=${values.email}`);
           return;
         }
-        router.replace(APP_ROUTES.account);
+        router.replace(APP_ROUTES.dashboard);
       },
       onError: (error) => {
+        if (error?.message?.toLowerCase().includes("verify your email")) {
+          setUnverifiedNotice(true);
+        }
         toast({
           title: "Login Error",
           description: error.message,
@@ -164,6 +173,18 @@ export default function Login() {
           >
             {isPending ? <Loader className="w-4 h-4 animate-spin" /> : "Log in"}
           </Button>
+
+          {unverifiedNotice && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 flex items-center justify-between gap-2">
+              <span>Email not verified yet.</span>
+              <Link
+                href={APP_ROUTES.confirmAccount}
+                className="font-semibold underline underline-offset-2 hover:text-amber-950 shrink-0"
+              >
+                Enter code / Resend
+              </Link>
+            </div>
+          )}
         </form>
       </Form>
 
@@ -216,18 +237,20 @@ export default function Login() {
         </Button>
       </div>
 
-      {/* 1-Click Judge Bypass */}
-      <div className="mt-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleJudgeLogin}
-          className="w-full h-10 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
-        >
-          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          <span>Judge Login (1-Click Bypass)</span>
-        </Button>
-      </div>
+      {/* 1-Click Judge Bypass (dev/demo only) */}
+      {ALLOW_JUDGE_LOGIN && (
+        <div className="mt-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleJudgeLogin}
+            className="w-full h-10 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+          >
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <span>Judge Login (1-Click Bypass)</span>
+          </Button>
+        </div>
+      )}
 
       {/* Footer */}
       <p className="text-[11px] text-gray-400 text-center mt-5 leading-relaxed">

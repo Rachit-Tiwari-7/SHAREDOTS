@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { X, Copy, Check, CheckCircle2, Server, ArrowRight } from "lucide-react";
 import reportsData from "@/data/reports.json";
+import type { LiveJob, LiveJobLog } from "@/lib/types";
 
 interface PeerHop {
   host: string;
@@ -37,6 +38,8 @@ interface MeshExecutionReport {
 interface GalaxyReportModalProps {
   reportId: string | number | null;
   leafNode?: any;
+  liveJobs?: LiveJob[];
+  coordinatorUrl?: string;
   onClose: () => void;
 }
 
@@ -95,13 +98,101 @@ function buildTraceForPartition(reportId: string | number, leafNode?: any): Mesh
   };
 }
 
-export function GalaxyReportModal({ reportId, leafNode, onClose }: GalaxyReportModalProps) {
+export function GalaxyReportModal({
+  reportId,
+  leafNode,
+  liveJobs = [],
+  coordinatorUrl,
+  onClose,
+}: GalaxyReportModalProps) {
   const [copied, setCopied] = useState(false);
+  const [fetchedLiveLogs, setFetchedLiveLogs] = useState<LiveJobLog[] | null>(null);
+
+  const matchedLiveJob = useMemo(() => {
+    if (!reportId) return null;
+    return liveJobs.find((j) => j.jobId === String(reportId)) || null;
+  }, [reportId, liveJobs]);
+
+  useEffect(() => {
+    if (!matchedLiveJob) {
+      setFetchedLiveLogs(null);
+      return;
+    }
+    let active = true;
+    const headers: Record<string, string> = {};
+    if (coordinatorUrl) {
+      headers["x-sharedots-coordinator"] = coordinatorUrl;
+    }
+    fetch(`/api/coordinator/jobs/${encodeURIComponent(matchedLiveJob.jobId)}/logs`, { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { logs?: LiveJobLog[] } | null) => {
+        if (active && d && Array.isArray(d.logs)) {
+          setFetchedLiveLogs(d.logs);
+        }
+      })
+      .catch(() => {
+        // fallback cleanly to synthetic trace
+      });
+    return () => {
+      active = false;
+    };
+  }, [matchedLiveJob, coordinatorUrl]);
 
   const report = useMemo(() => {
     if (!reportId) return null;
+    if (matchedLiveJob) {
+      const done = matchedLiveJob.progress?.completedTasks ?? 0;
+      const total = matchedLiveJob.progress?.totalTasks ?? 1;
+      const pct = matchedLiveJob.progress?.percent ?? 0;
+      return {
+        id: matchedLiveJob.jobId,
+        title: `${matchedLiveJob.name} (Live Coordinator Job)`,
+        node: matchedLiveJob.roomId || "default-room",
+        cluster: matchedLiveJob.runtime?.toUpperCase() || "MESH",
+        kernel: matchedLiveJob.strategy || "distributed_task",
+        computeYield: `${done}/${total} tasks (${pct}%)`,
+        priority: matchedLiveJob.status.toUpperCase(),
+        latency: matchedLiveJob.completedAt && matchedLiveJob.startedAt
+          ? `${matchedLiveJob.completedAt - matchedLiveJob.startedAt} ms`
+          : "Live Telemetry",
+        sha256: `room:${matchedLiveJob.roomId} · strategy:${matchedLiveJob.strategy}`,
+        peerHops: [
+          {
+            host: coordinatorUrl || "coordinator.mesh",
+            role: "Coordinator Dispatch",
+            region: matchedLiveJob.roomId || "default-room",
+            hardware: "Task Scheduler",
+            rtt: "Live",
+          },
+          {
+            host: `workers (${total} shards)`,
+            role: "Distributed Execution",
+            region: matchedLiveJob.strategy || "task-parallel",
+            hardware: matchedLiveJob.runtime || "python",
+            rtt: `${pct}%`,
+          },
+        ],
+        summary: `Live Sharedots job "${matchedLiveJob.name}" running inside room "${matchedLiveJob.roomId}". Status: ${matchedLiveJob.status} (${done} of ${total} partitioned tasks completed).`,
+        logs:
+          fetchedLiveLogs && fetchedLiveLogs.length > 0
+            ? fetchedLiveLogs.slice(-25).map((l) => ({
+                host: l.workerId || "coordinator",
+                level: (l.stream || "INFO").toUpperCase(),
+                time: new Date(l.ts).toISOString().slice(11, 23),
+                msg: l.line,
+              }))
+            : [
+                {
+                  host: "coordinator",
+                  level: "INFO",
+                  time: new Date(matchedLiveJob.createdAt).toISOString().slice(11, 23),
+                  msg: `Job queued with ${total} task partitions; waiting for worker log frames...`,
+                },
+              ],
+      };
+    }
     return buildTraceForPartition(reportId, leafNode);
-  }, [reportId, leafNode]);
+  }, [reportId, leafNode, matchedLiveJob, fetchedLiveLogs, coordinatorUrl]);
 
   if (!reportId || !report) return null;
 

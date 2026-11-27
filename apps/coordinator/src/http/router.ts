@@ -3,6 +3,7 @@ import { COORDINATOR_ROUTES } from "@sharedots/protocol";
 import type { Logger } from "pino";
 import type { ArtifactStore } from "../artifacts/artifact-store.js";
 import type { JobManager } from "../jobs/job-manager.js";
+import type { DaemonLogStore } from "../logs/daemon-log-store.js";
 import type { RoomManager } from "../rooms/room-manager.js";
 import type { ResourceScheduler } from "../scheduler/scheduler.js";
 import type { WorkerRegistry } from "../workers/worker-registry.js";
@@ -22,6 +23,7 @@ export interface CoordinatorRouterDeps {
   scheduler: ResourceScheduler;
   artifacts: ArtifactStore;
   jobs: JobManager;
+  daemonLogs: DaemonLogStore;
   logger: Logger;
 }
 

@@ -29,7 +29,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar } from "@/components/ui/avatar";
+import { DoodleAvatar } from "@/components/DoodleAvatar";
 import Logo from "@/components/logo";
 import { useAuthContext } from "@/context/auth-provider";
 import LogoutDialog from "./_common/LogoutDialog";
@@ -116,11 +117,12 @@ const Asidebar = () => {
                       size="lg"
                       className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                     >
-                      <Avatar className="h-8 w-8 rounded-lg">
-                        <AvatarFallback className="rounded-lg">
-                          {user?.name?.split(" ")?.[0]?.charAt(0)}
-                          {user?.name?.split(" ")?.[1]?.charAt(0)}
-                        </AvatarFallback>
+                      <Avatar className="h-8 w-8 rounded-full overflow-hidden">
+                        <DoodleAvatar
+                          seed={user?.email || user?.name || "sharedots-user"}
+                          alt={user?.name || "Account avatar"}
+                          className="h-8 w-8"
+                        />
                       </Avatar>
                       <div className="grid flex-1 text-left text-sm leading-tight">
                         <span className="truncate font-semibold">

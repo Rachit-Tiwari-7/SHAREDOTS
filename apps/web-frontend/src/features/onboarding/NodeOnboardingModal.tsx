@@ -13,6 +13,7 @@ import {
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import type { LiveWorker, RoomSummary } from "@/lib/types";
+import { DEFAULT_COORDINATOR_URL } from "@/lib/siteConfig";
 
 interface NodeOnboardingModalProps {
   isOpen: boolean;
@@ -34,14 +35,14 @@ export function NodeOnboardingModal({
   initialRoomId,
   defaultToken = "sec_auto",
   initialToken,
-  coordinatorUrl = "https://sharedots.onrender.com",
+  coordinatorUrl = DEFAULT_COORDINATOR_URL,
   initialCoordinator,
   rooms = [],
   workers = [],
 }: NodeOnboardingModalProps) {
   const activeRoom = initialRoomId || (rooms[0]?.roomId ?? currentRoom) || "room-default";
   const activeToken = initialToken || defaultToken || "sec_auto";
-  const activeCoord = initialCoordinator || coordinatorUrl || "https://sharedots.onrender.com";
+  const activeCoord = initialCoordinator || coordinatorUrl || DEFAULT_COORDINATOR_URL;
 
   const [selectedRoomId, setSelectedRoomId] = useState(activeRoom);
   const [roomToken, setRoomToken] = useState(activeToken);
@@ -49,7 +50,7 @@ export function NodeOnboardingModal({
   const [copiedScript, setCopiedScript] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [origin, setOrigin] = useState<string>("https://sharedots.onrender.com");
+  const [origin, setOrigin] = useState<string>(DEFAULT_COORDINATOR_URL);
 
   useEffect(() => {
     if (typeof window !== "undefined") {

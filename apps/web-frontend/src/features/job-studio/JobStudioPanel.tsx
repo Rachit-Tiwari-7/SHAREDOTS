@@ -5,6 +5,7 @@ import {
   Box,
   Calculator,
   Cpu,
+  Download,
   Flame,
   Globe,
   Grid,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { CircuitLogoSvg } from "@/components/logo";
+import { pushAppNotification } from "@/lib/notificationsStore";
 import type { LiveJob, LiveJobLog, LiveWorker, RoomSummary } from "@/lib/types";
 import { JobExecutionMonitor } from "./JobExecutionMonitor";
 import {
@@ -203,6 +205,15 @@ export function JobStudioPanel({
 
       const submitted = (await res.json()) as { jobId: string };
       setActiveJobId(submitted.jobId);
+      pushAppNotification({
+        id: `job-submit-${submitted.jobId}`,
+        kind: "info",
+        category: "job",
+        title: `Dispatched job "${spec.name}"`,
+        detail: `Submitted ${spec.runtime} job (${submitted.jobId.slice(0, 10)}) to room "${currentRoom}" using ${spec.execution.strategy}.`,
+        actionLabel: "Processes",
+        actionTarget: { type: "tab", tab: "processes" },
+      });
       if (onJobSubmitted) onJobSubmitted();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
@@ -232,6 +243,14 @@ export function JobStudioPanel({
           token: roomToken,
           reason: "User cancelled from Job Studio",
         }),
+      });
+      pushAppNotification({
+        kind: "warning",
+        category: "job",
+        title: `Cancellation requested (${activeJobId.slice(0, 10)})`,
+        detail: `Sent stop signal to coordinator for room "${currentRoom}".`,
+        actionLabel: "Processes",
+        actionTarget: { type: "tab", tab: "processes" },
       });
     } catch {
       // ignore

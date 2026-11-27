@@ -8,7 +8,7 @@ Verified on `2026-11-18` on host `Rachit_ka_Lappy` (Windows `x86_64`, 12th Gen I
 |---|---|---|
 | `pnpm --filter @sharedots/protocol generate:schema` | **PASS** | Generated 22 JSON Schema files in `packages/protocol/schema/` |
 | `pnpm --filter @sharedots/protocol generate:fixtures` | **PASS** | Generated 6 MessagePack golden fixtures + `crypto-vectors.json` |
-| `pnpm install && pnpm -r build` | **PASS** | Built all workspaces including Next.js production frontend (`apps/web-frontend`) |
+| `pnpm install && pnpm -r build` | **PASS** | Built all workspaces including `@sharedots/presets`, `apps/web-frontend`, and `apps/web-backend` |
 | `pnpm -r test` | **PASS** | All TypeScript Vitest suites passed across 10 workspaces (27/27 tests: protocol 8, coordinator 10 incl. `SHAREDOTS_API_KEY` & TTL eviction, sdk 2, cli 1, dashboard 1, engines 5) |
 | `cargo test --manifest-path Cargo.toml` | **PASS (0 warnings)** | 6/6 Rust tests passed (6 golden MessagePack fixtures from TS, HMAC crypto vectors, 256 KB frame cap, stable worker ID, `sysinfo` hardware discovery, live Wasmtime 36 WASI sandbox + fuel-limit trap) |
 | `cargo build --release --manifest-path Cargo.toml` | **PASS (0 warnings)** | Built optimized standalone daemon binary `target/release/sharedots-daemon.exe` |
@@ -29,3 +29,16 @@ Verified on `2026-11-18` on host `Rachit_ka_Lappy` (Windows `x86_64`, 12th Gen I
 - Submitted 6-task parallel job (`job-9bc9c7f7-0`) across 2 Rust workers.
 - Sent `SIGKILL` to `worker-e2e-2` (PID `20976`) mid-execution while tasks were active on both workers.
 - Coordinator detected worker loss, marked `worker-e2e-2` offline, released all reservations (`reservedCpu=0`, `reservedMemoryBytes=0`), reassigned `worker-e2e-2`'s tasks to surviving `worker-e2e-1` (`attempts: 2,1,2,1,2,1`), and completed all 6 tasks with verified aggregated JSON output.
+
+---
+
+## Workspace Suite Verification (`2026-11-27`)
+
+See [audit-1.md](./audit-1.md) for full details and findings:
+- `@sharedots/protocol`: `build` + **11/11** tests passed
+- `@sharedots/coordinator`: `typecheck` + `build` + **50/50** tests passed
+- `@sharedots/tui`: `typecheck` + **42/42** tests passed
+- `@sharedots/cli`: `build` + **19/19** tests passed
+- `@sharedots/web-frontend`: `tsc --noEmit` + **9/9** tests passed
+- `apps/web-backend`: `tsc --noEmit` passed
+

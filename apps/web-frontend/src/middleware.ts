@@ -11,6 +11,26 @@ export interface RouteDecision {
   destination?: string;
 }
 
+export const ALLOW_JUDGE_BYPASS =
+  process.env.NODE_ENV !== "production" ||
+  process.env.NEXT_PUBLIC_ALLOW_JUDGE_LOGIN === "true";
+
+export function isJwtStructurallyValidAndUnexpired(token: string, nowMs = Date.now()): boolean {
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const b64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    if (typeof payload.exp === "number" && payload.exp * 1000 < nowMs) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function resolveMiddlewareDecision(options: {
   pathname: string;
   searchParams: URLSearchParams;
@@ -45,20 +65,30 @@ export function resolveMiddlewareDecision(options: {
 
   const isAuthRoute = isRoutePrefixMatch(pathname, AUTH_ROUTES);
   if (isAuthRoute && hasAccessToken) {
-    return { action: "redirect", destination: APP_ROUTES.account };
+    return { action: "redirect", destination: APP_ROUTES.dashboard };
   }
 
   return { action: "next" };
 }
 
 export function middleware(req: NextRequest) {
-  const accessToken = Boolean(req.cookies.get("accessToken")?.value);
+  const accessToken = req.cookies.get("accessToken")?.value;
+  const refreshToken = req.cookies.get("refreshToken")?.value;
+  const judgeMode = req.cookies.get("judgeMode")?.value === "1";
+
+  const isJudgeBypass =
+    ALLOW_JUDGE_BYPASS && judgeMode && accessToken === "judge-bypass";
+  const hasValidJwt =
+    Boolean(accessToken && isJwtStructurallyValidAndUnexpired(accessToken)) ||
+    Boolean(refreshToken && isJwtStructurallyValidAndUnexpired(refreshToken));
+
+  const isAuthenticated = isJudgeBypass || hasValidJwt;
   const requireDashboardAuth = process.env.NEXT_PUBLIC_REQUIRE_AUTH === "true";
 
   const decision = resolveMiddlewareDecision({
     pathname: req.nextUrl.pathname,
     searchParams: req.nextUrl.searchParams,
-    hasAccessToken: accessToken,
+    hasAccessToken: isAuthenticated,
     requireDashboardAuth,
   });
 

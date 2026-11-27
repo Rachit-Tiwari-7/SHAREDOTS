@@ -3,9 +3,13 @@
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { LiveToastOverlay } from "@/features/notifications/LiveToastOverlay";
 import { OverviewPanel } from "@/features/overview";
 import { useCoordinatorTelemetry } from "@/hooks/useCoordinatorTelemetry";
+import { useLiveNotifications } from "@/hooks/useLiveNotifications";
+import { type NotificationNavTarget, pushAppNotification } from "@/lib/notificationsStore";
 import { parseDashboardNavParam, parseDashboardTabParam } from "@/lib/routes";
+import { DEFAULT_COORDINATOR_URL } from "@/lib/siteConfig";
 import { DashboardSidebar, type SidebarNav } from "./DashboardSidebar";
 import { DashboardBrowserBar, DashboardTopNav, type TopSubTab } from "./DashboardTopBar";
 
@@ -58,6 +62,11 @@ const SettingsPanel = dynamic(
   { loading: () => <PanelLoadingFallback label="settings" /> },
 );
 
+const AccountPanel = dynamic(
+  () => import("@/features/settings/AccountPanel").then((m) => m.AccountPanel),
+  { loading: () => <PanelLoadingFallback label="account & security" /> },
+);
+
 const HelpPanel = dynamic(
   () => import("@/features/help/HelpPanel").then((m) => m.HelpPanel),
   { loading: () => <PanelLoadingFallback label="help & reference" /> },
@@ -74,14 +83,14 @@ const MeshTopologyGalaxy = dynamic(
 );
 
 /** Root 3-column dashboard frame orchestrating navigation and code-split feature modules. */
-export function DashboardShell() {
+export function DashboardShell({ initialNav = "servers" }: { initialNav?: SidebarNav } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [viewMode, setViewMode] = useState<"standard" | "galaxy">("standard");
   const [sidebarNav, setSidebarNavState] = useState<SidebarNav>(
-    () => parseDashboardNavParam(searchParams.get("nav")) ?? "servers",
+    () => parseDashboardNavParam(searchParams.get("nav")) ?? initialNav,
   );
   const [topTab, setTopTabState] = useState<TopSubTab>(
     () => parseDashboardTabParam(searchParams.get("tab")) ?? "overview",
@@ -96,6 +105,15 @@ export function DashboardShell() {
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [pathname, router, searchParams],
+  );
+
+  const navigateDashboard = useCallback(
+    (nextNav: SidebarNav, nextTab: TopSubTab) => {
+      setSidebarNavState(nextNav);
+      setTopTabState(nextTab);
+      syncRouteParams(nextNav, nextTab);
+    },
+    [syncRouteParams],
   );
 
   const setSidebarNav = useCallback(
@@ -119,7 +137,7 @@ export function DashboardShell() {
     const paramTab = parseDashboardTabParam(searchParams.get("tab"));
     if (paramNav && paramNav !== sidebarNav) setSidebarNavState(paramNav);
     if (paramTab && paramTab !== topTab) setTopTabState(paramTab);
-  }, [searchParams]);
+  }, [searchParams, sidebarNav, topTab]);
 
   const {
     online,
@@ -137,6 +155,49 @@ export function DashboardShell() {
     cliCoordinator,
     setCoordinatorUrl,
   } = useCoordinatorTelemetry();
+
+  useLiveNotifications({
+    online,
+    overview,
+    rooms,
+    workers,
+    jobs,
+    benchmarks,
+    coordinatorUrl: cliCoordinator,
+    cliRoomId,
+  });
+
+  const handleNotificationNavigate = useCallback(
+    (target: NotificationNavTarget) => {
+      if (target.type === "sidebar") {
+        setSidebarNav(target.nav);
+      } else {
+        const nextNav: SidebarNav =
+          target.tab === "benchmarks"
+            ? "reports"
+            : target.tab === "jobs"
+              ? "backups"
+              : "servers";
+        navigateDashboard(nextNav, target.tab);
+      }
+    },
+    [navigateDashboard, setSidebarNav],
+  );
+
+  const handleChangeCoordinator = useCallback(
+    (url: string | null) => {
+      setCoordinatorUrl(url);
+      pushAppNotification({
+        kind: "info",
+        category: "settings",
+        title: "Coordinator endpoint updated",
+        detail: `Dashboard switched telemetry endpoint to ${url || `${DEFAULT_COORDINATOR_URL} (default)`}.`,
+        actionLabel: "Overview",
+        actionTarget: { type: "tab", tab: "overview" },
+      });
+    },
+    [setCoordinatorUrl],
+  );
 
   if (viewMode === "galaxy") {
     return (
@@ -179,6 +240,8 @@ export function DashboardShell() {
         <main className="flex flex-1 min-w-0 flex-col overflow-y-auto bg-[#F2F4F7]">
           <DashboardTopNav
             topTab={
+              sidebarNav === "account" ||
+              sidebarNav === "sessions" ||
               sidebarNav === "notifications" ||
               sidebarNav === "finances" ||
               sidebarNav === "settings" ||
@@ -187,10 +250,9 @@ export function DashboardShell() {
                 : topTab
             }
             onSelectTab={(tab) => {
-              setTopTab(tab);
-              if (tab === "benchmarks") setSidebarNav("reports");
-              else if (tab === "jobs") setSidebarNav("backups");
-              else setSidebarNav("servers");
+              const nextNav: SidebarNav =
+                tab === "benchmarks" ? "reports" : tab === "jobs" ? "backups" : "servers";
+              navigateDashboard(nextNav, tab);
             }}
             onOpenSettings={() => setSidebarNav("settings")}
             onEnterGalaxy={() => setViewMode("galaxy")}
@@ -198,16 +260,22 @@ export function DashboardShell() {
             cliRoomId={cliRoomId}
           />
 
-          <div className={sidebarNav === "help" ? "flex-1 bg-white" : "flex-1 p-6"}>
+          <div
+            className={
+              sidebarNav === "help" ||
+              sidebarNav === "account" ||
+              sidebarNav === "sessions" ||
+              sidebarNav === "settings" ||
+              sidebarNav === "finances" ||
+              sidebarNav === "notifications"
+                ? "flex-1 bg-white"
+                : "flex-1 p-6"
+            }
+          >
             {sidebarNav === "notifications" ? (
               <NotificationsPanel
-                jobs={jobs}
-                workers={workers}
                 online={online}
-                onNavigateTab={(tab) => {
-                  setSidebarNav("servers");
-                  setTopTab(tab);
-                }}
+                onNavigateTarget={handleNotificationNavigate}
               />
             ) : sidebarNav === "finances" ? (
               <ResourceQuotaPanel
@@ -216,13 +284,18 @@ export function DashboardShell() {
                 rooms={rooms}
                 cliRoomId={cliRoomId}
               />
+            ) : sidebarNav === "account" ? (
+              <AccountPanel section="security" />
+            ) : sidebarNav === "sessions" ? (
+              <AccountPanel section="sessions" />
             ) : sidebarNav === "settings" ? (
               <SettingsPanel
                 online={online}
                 cliRoomId={cliRoomId}
                 cliToken={cliToken}
                 cliCoordinator={cliCoordinator}
-                onChangeCoordinator={setCoordinatorUrl}
+                onChangeCoordinator={handleChangeCoordinator}
+                onOpenAccount={() => setSidebarNav("account")}
                 onEnterGalaxy={() => setViewMode("galaxy")}
               />
             ) : sidebarNav === "help" ? (
@@ -287,6 +360,8 @@ export function DashboardShell() {
           initialCoordinator={cliCoordinator || undefined}
         />
       )}
+
+      <LiveToastOverlay onNavigateTarget={handleNotificationNavigate} />
     </div>
   );
 }

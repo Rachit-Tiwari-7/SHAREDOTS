@@ -3,9 +3,13 @@
 import { getUserSessionQueryFn } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 
-const isJudgeMode = () =>
-  typeof document !== "undefined" &&
-  document.cookie.split(";").some((c) => c.trim().startsWith("judgeMode=1"));
+const isJudgeMode = () => {
+  if (typeof document === "undefined") return false;
+  const cookies = document.cookie.split(";").map((c) => c.trim());
+  const hasJudgeFlag = cookies.some((c) => c === "judgeMode=1");
+  const hasJudgeToken = cookies.some((c) => c === "accessToken=judge-bypass");
+  return hasJudgeFlag && hasJudgeToken;
+};
 
 const useAuth = () => {
   const query = useQuery({

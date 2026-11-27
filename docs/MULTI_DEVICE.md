@@ -1,6 +1,11 @@
 # Connecting Multiple Physical Devices
 
-## LAN Setup
+## Easy Room Join (TUI / Dashboard 1-Click Installer)
+1. **Host Machine (Machine A):** Launch Coordinator (`HOST=0.0.0.0 PORT=4000 pnpm coordinator:dev`) or use a persistent hosted instance (see [HOSTED_VS_LOCAL.md](./HOSTED_VS_LOCAL.md)).
+2. **Create a Room & Copy Invite:** Run `sharedots up` / `pnpm --filter @sharedots/tui dev` (`Tab 1`) or click **`+ Add Server`** inside the Web Dashboard to copy the `sd_join_...` code or 1-line PowerShell/Bash installer.
+3. **Additional Laptops (Machine B, C...):** Run the 1-line installer or `sharedots join <sd_join_CODE>`. Each machine appears separately in **Active servers** with its own hardware metrics, services, and tasks.
+
+## Manual LAN Setup
 1. **Machine A (Coordinator Host)**:
    Start the Coordinator bound to all interfaces:
    ```bash
@@ -15,7 +20,7 @@
    Share the resulting `ROOM_ID` and `ROOM_SECRET` securely with the other machines.
 
 3. **Machine B & Machine C (Workers)**:
-   Build or copy the `sharedots-daemon` binary (and optionally the CLI) to each machine, then run:
+   Start the worker daemon (`sharedots-daemon` or fallback `node-worker`):
    ```bash
    sharedots worker join <ROOM_ID> --coordinator http://192.168.1.50:4000 --token <ROOM_SECRET>
    sharedots worker start --cpu-limit 75 --memory-limit 8192

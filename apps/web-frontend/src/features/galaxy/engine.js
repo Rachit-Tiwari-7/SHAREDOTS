@@ -32,6 +32,7 @@ export const CVE_SEVERITY_LABELS = [
   "Background archival / low-priority batch"
 ];
 let x = CVE_SEVERITY_LABELS;
+let l = ["background", "standard", "elevated", "high-compute", "gpu-burst"];
 
 export const EMPTY_FOCUS = { group: null, cls: null, weak: null, leaf: null, prog: null };
 let g = EMPTY_FOCUS;

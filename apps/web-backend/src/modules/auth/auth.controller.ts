@@ -111,6 +111,14 @@ export class AuthController {
     }
   );
 
+  public resendVerification = asyncHandler(
+    async (req: Request, res: Response): Promise<any> => {
+      const email = emailSchema.parse(req.body.email);
+      const result = await this.authService.resendVerificationEmail(email);
+      return res.status(HTTPSTATUS.OK).json(result);
+    }
+  );
+
   public forgotPassword = asyncHandler(
     async (req: Request, res: Response): Promise<any> => {
       const email = emailSchema.parse(req.body.email);

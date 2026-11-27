@@ -1,7 +1,43 @@
+import { appendFileSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 export type LogSource = "coordinator" | "daemon" | "task" | "system";
 export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
+
+const TUI_LOG_PATH = path.join(
+  process.env.SHAREDOTS_HOME
+    ? path.resolve(process.env.SHAREDOTS_HOME)
+    : path.join(os.homedir(), ".sharedots"),
+  "tui-stream.jsonl",
+);
+
+function persistTuiLogLine(record: {
+  ts: number;
+  source: LogSource;
+  level: LogLevel;
+  message: string;
+  workerId?: string;
+}): void {
+  if ((process.env.VITEST || process.env.NODE_ENV === "test") && !process.env.SHAREDOTS_HOME) {
+    return;
+  }
+  try {
+    mkdirSync(path.dirname(TUI_LOG_PATH), { recursive: true });
+    try {
+      const st = statSync(TUI_LOG_PATH);
+      if (st.size > 256 * 1024) {
+        writeFileSync(TUI_LOG_PATH, "", "utf8");
+      }
+    } catch {
+      // file does not exist yet
+    }
+    appendFileSync(TUI_LOG_PATH, `${JSON.stringify(record)}\n`, "utf8");
+  } catch {
+    // non-fatal if log file cannot be written
+  }
+}
 
 export interface LogEntry {
   id: string;
@@ -51,6 +87,14 @@ export const LogProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: item.message,
         workerId: item.workerId,
       };
+
+      persistTuiLogLine({
+        ts: entry.timestamp.getTime(),
+        source: entry.source,
+        level: entry.level,
+        message: entry.message,
+        workerId: entry.workerId,
+      });
 
       setLogs((prev) => {
         const next = [...prev, entry];

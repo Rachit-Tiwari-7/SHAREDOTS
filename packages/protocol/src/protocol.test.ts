@@ -12,7 +12,14 @@ import {
 } from "./codec.js";
 import { decodeInviteCode, encodeInviteCode } from "./invite.js";
 import { createEnvelope, validateEnvelope } from "./messages.js";
-import { JobSpecSchema, MAX_CONTROL_FRAME_BYTES, parseMemoryBytes } from "./schemas.js";
+import { COORDINATOR_ROUTES } from "./routes.js";
+import {
+  JobSpecSchema,
+  MAX_CONTROL_FRAME_BYTES,
+  SystemTelemetrySchema,
+  WorkerHeartbeatPayloadSchema,
+  parseMemoryBytes,
+} from "./schemas.js";
 import { SharedotsProtocolError, type TaskManifest } from "./types.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -197,5 +204,29 @@ describe("@sharedots/protocol", () => {
       const invalidJsonB64 = Buffer.from(JSON.stringify({ c: "http://localhost:4000" })).toString("base64url");
       expect(decodeInviteCode(`sd_join_${invalidJsonB64}`)).toBeNull();
     });
+  });
+
+  it("validates SystemTelemetrySchema and coordinator route constants", () => {
+    expect(COORDINATOR_ROUTES.DAEMON_LOGS).toBe("/api/daemon-logs");
+    const telemetry = SystemTelemetrySchema.parse({
+      uptimeSec: 1234,
+      loadAvg: [0.5, 0.4, 0.3],
+      processes: [{ pid: 42, name: "python3", cpuPct: 24.5, memoryMb: 512, role: "python-runtime" }],
+      services: [{ name: "sharedots-node-worker", status: "running", detail: "PID 42" }],
+      gpuAdapters: [{ name: "RTX 4060", kind: "dedicated", utilizationPct: 40, vramUsedMb: 1024, vramTotalMb: 8192 }],
+      network: { connectionType: "wifi", signalPct: 88, rxKbps: 1200, txKbps: 800 },
+      disk: { activePct: 12, readKbps: 450, writeKbps: 120 },
+      taskManager: { cpuClockMhz: 3400, processCount: 180, threadCount: 2400 },
+    });
+    const hb = WorkerHeartbeatPayloadSchema.parse({
+      workerId: "w-telemetry",
+      roomId: "room-1",
+      status: "online",
+      cpuUtilization: 18,
+      memoryAvailable: 8_000_000_000,
+      memoryUtilization: 50,
+      systemTelemetry: telemetry,
+    });
+    expect(hb.systemTelemetry?.processes?.[0]?.name).toBe("python3");
   });
 });

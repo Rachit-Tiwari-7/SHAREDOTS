@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { computeRequestSignature } from "@sharedots/protocol";
+import { DEFAULT_COORDINATOR_URL } from "@/lib/siteConfig";
 
-const DEFAULT_COORDINATOR_URL = (process.env.COORDINATOR_URL ?? "https://sharedots.onrender.com").replace(/\/$/, "");
 const COORDINATOR_API_KEY = process.env.SHAREDOTS_API_KEY?.trim() || undefined;
 
 async function proxy(req: NextRequest, params: { path: string[] }) {

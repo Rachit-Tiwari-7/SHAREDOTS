@@ -21,29 +21,36 @@ export const CLI_GLOBAL_COMMANDS: Record<PkgManager, string> = {
 export const CLI_COMMANDS = [
   { cmd: "sharedots up", desc: "Interactive onboarding wizard (create room or join mesh)" },
   { cmd: "sharedots room create", desc: "Create an isolated compute room and generate invite code" },
-  { cmd: "sharedots join <CODE>", desc: "Join a cluster room using an sd_join_ token or URL" },
-  { cmd: "sharedots worker start --cpu-limit 50", desc: "Start background worker daemon with CPU cap" },
-  { cmd: "sharedots worker status | logs | stop", desc: "Inspect worker metrics, tail logs, or stop daemon" },
-  { cmd: "sharedots tui", desc: "Launch the interactive Ink v5 Terminal Dashboard" },
-  { cmd: "sharedots run script.py --partitions 4", desc: "Partition and execute a Python script across workers" },
-  { cmd: "sharedots bench", desc: "Run distributed matrix compute benchmarks" },
+  { cmd: "sharedots join <CODE|URL>", desc: "Join a cluster room using an sd_join_ token or coordinator URL" },
+  { cmd: "sharedots worker start --cpu-limit 50 --memory-limit 4096", desc: "Start background worker daemon with CPU & RAM guardrails" },
+  { cmd: "sharedots worker join <ROOM> --token <SECRET>", desc: "Connect local daemon explicitly to an existing room" },
+  { cmd: "sharedots worker status | logs | stop | leave", desc: "Inspect status/PID, tail ~/.sharedots/worker.log, stop, or leave room" },
+  { cmd: "sharedots tui", desc: "Launch the interactive Ink Terminal Dashboard (F1-F5 / 1-5)" },
+  { cmd: "sharedots dashboard", desc: "Open the Web Dashboard control bridge with room/token pre-filled" },
+  { cmd: "sharedots run script.py --partitions 4", desc: "Partition and execute a Python script across connected workers" },
+  { cmd: "sharedots job run | job submit <spec>", desc: "Run interactive job presets or submit a declarative JSON job spec" },
+  { cmd: "sharedots bench", desc: "Run distributed matrix compute & speedup benchmarks" },
 ];
 
 export const TUI_SHORTCUTS = [
-  { key: "1 - 5", action: "Switch Onboarding, Cluster, Tuner, Job Studio & Logs" },
-  { key: "Tab", action: "Cycle forward / backward (Shift+Tab) across views" },
-  { key: "r", action: "Trigger instant peer & metric refresh" },
-  { key: "w", action: "Open Web Dashboard bridge in default browser" },
+  { key: "1 - 5", action: "Switch Onboarding, Daemon, Fleet, Job Studio & Logs" },
+  { key: "F1-F5 / Alt+1-5", action: "Switch tabs safely even while typing inside an input field" },
+  { key: "Tab / Shift+Tab", action: "Cycle forward or backward across views and form fields" },
+  { key: "r", action: "Trigger instant peer & telemetry refresh" },
+  { key: "w", action: "Open Web Dashboard bridge in browser with active room & secret" },
+  { key: "/ & Space", action: "In Logs tab: focus regex search (/) or pause/resume stream (Space)" },
   { key: "?", action: "Toggle TUI keyboard help overlay" },
-  { key: "q", action: "Detach daemon cleanly or stop worker & exit" },
+  { key: "q / Ctrl+C", action: "Open Exit Dialog ([d] Detach background worker or [s] Stop & exit)" },
 ];
 
 export const JUMP_SECTIONS = [
+  { id: "help-architecture", label: "How It Works" },
   { id: "help-requirements", label: "Requirements" },
   { id: "help-use-cli", label: "Use the CLI" },
   { id: "help-one-click", label: "1-Click Onboarding" },
   { id: "help-step-by-step", label: "Step-by-Step Setup" },
   { id: "help-sdks", label: "SDKs" },
-  { id: "help-local-dev", label: "Local TUI Testing" },
+  { id: "help-local-dev", label: "Local Monorepo" },
   { id: "help-reference", label: "CLI & TUI Reference" },
+  { id: "help-troubleshooting", label: "Alerts & FAQ" },
 ];

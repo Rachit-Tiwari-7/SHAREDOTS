@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Request } from "express";
 import speakeasy from "speakeasy";
 import qrcode from "qrcode";
@@ -9,6 +10,34 @@ import {
 } from "../../common/utils/catch-errors";
 import SessionModel from "../../database/models/session.model";
 import { refreshTokenSignOptions, signJwtToken } from "../../common/utils/jwt";
+import { compareValue, hashValue } from "../../common/utils/bcrypt";
+import { config } from "../../config/app.config";
+
+const resolvePublicMfaIconUrl = (): string | null => {
+  const explicit = (process.env.MFA_ICON_URL || "").trim();
+  if (/^https:\/\//i.test(explicit)) {
+    return explicit;
+  }
+  const origin = (config.APP_ORIGIN || "").trim().replace(/\/+$/, "");
+  if (
+    /^https:\/\//i.test(origin) &&
+    !/localhost|127\.0\.0\.1/i.test(origin)
+  ) {
+    return `${origin}/sharedots-icon.png`;
+  }
+  return null;
+};
+
+function generateRecoveryCodes(count = 8): string[] {
+  return Array.from({ length: count }, () => {
+    const raw = crypto.randomBytes(4).toString("hex").toUpperCase();
+    return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+  });
+}
+
+function normalizeRecoveryCode(code: string): string {
+  return code.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
 
 export class MfaService {
   public async generateMFASetup(req: Request) {
@@ -32,12 +61,17 @@ export class MfaService {
       await user.save();
     }
 
-    const url = speakeasy.otpauthURL({
+    const baseUrl = speakeasy.otpauthURL({
       secret: secretKey,
-      label: `${user.name}`,
+      label: `Sharedots:${user.email || user.name}`,
       issuer: "Sharedots",
       encoding: "base32",
     });
+
+    const iconUrl = resolvePublicMfaIconUrl();
+    const url = iconUrl
+      ? `${baseUrl}&image=${encodeURIComponent(iconUrl)}`
+      : baseUrl;
 
     const qrImageUrl = await qrcode.toDataURL(url);
 
@@ -74,14 +108,42 @@ export class MfaService {
       throw new BadRequestException("Invalid MFA code. Please try again.");
     }
 
+    const backupCodes = generateRecoveryCodes(8);
+    const hashedBackupCodes = await Promise.all(
+      backupCodes.map((c) => hashValue(normalizeRecoveryCode(c)))
+    );
+
     user.userPreferences.enable2FA = true;
+    user.userPreferences.twoFactorBackupCodes = hashedBackupCodes;
     await user.save();
 
     return {
       message: "MFA setup completed successfully",
+      backupCodes,
       userPreferences: {
         enable2FA: user.userPreferences.enable2FA,
       },
+    };
+  }
+
+  public async regenerateBackupCodes(req: Request) {
+    const user = req.user;
+    if (!user) {
+      throw new UnauthorizedException("User not authorized");
+    }
+    if (!user.userPreferences.enable2FA) {
+      throw new BadRequestException("MFA is not enabled");
+    }
+
+    const backupCodes = generateRecoveryCodes(8);
+    user.userPreferences.twoFactorBackupCodes = await Promise.all(
+      backupCodes.map((c) => hashValue(normalizeRecoveryCode(c)))
+    );
+    await user.save();
+
+    return {
+      message: "New recovery backup codes generated",
+      backupCodes,
     };
   }
 
@@ -102,6 +164,7 @@ export class MfaService {
     }
 
     user.userPreferences.twoFactorSecret = undefined;
+    user.userPreferences.twoFactorBackupCodes = [];
     user.userPreferences.enable2FA = false;
     await user.save();
 
@@ -131,11 +194,32 @@ export class MfaService {
       throw new UnauthorizedException("MFA not enabled for this user");
     }
 
-    const isValid = speakeasy.totp.verify({
+    let isValid = speakeasy.totp.verify({
       secret: user.userPreferences.twoFactorSecret!,
       encoding: "base32",
       token: code,
     });
+
+    if (!isValid && Array.isArray(user.userPreferences.twoFactorBackupCodes)) {
+      const normalized = normalizeRecoveryCode(code);
+      if (normalized.length >= 6) {
+        const stored = user.userPreferences.twoFactorBackupCodes;
+        let matchedIdx = -1;
+        for (let i = 0; i < stored.length; i++) {
+          if (await compareValue(normalized, stored[i]!)) {
+            matchedIdx = i;
+            break;
+          }
+        }
+        if (matchedIdx !== -1) {
+          isValid = true;
+          user.userPreferences.twoFactorBackupCodes = stored.filter(
+            (_, idx) => idx !== matchedIdx
+          );
+          await user.save();
+        }
+      }
+    }
 
     if (!isValid) {
       throw new BadRequestException("Invalid MFA code. Please try again.");

@@ -6,6 +6,7 @@ import pino, { type Logger } from "pino";
 import { ArtifactStore } from "./artifacts/artifact-store.js";
 import { routeCoordinatorHttp } from "./http/router.js";
 import { JobManager } from "./jobs/job-manager.js";
+import { DaemonLogStore } from "./logs/daemon-log-store.js";
 import { RoomManager } from "./rooms/room-manager.js";
 import { ResourceScheduler } from "./scheduler/scheduler.js";
 import { CoordinatorDatabase } from "./storage/sqlite.js";
@@ -41,6 +42,7 @@ export class CoordinatorServer {
   readonly isTls: boolean;
   private readonly benchResultsDir: string;
   private readonly apiKey?: string;
+  private readonly daemonLogs = new DaemonLogStore();
   private artifactSweepTimer: NodeJS.Timeout | null = null;
   private leaseWatchdogTimer: NodeJS.Timeout | null = null;
 
@@ -116,6 +118,7 @@ export class CoordinatorServer {
           scheduler: this.scheduler,
           artifacts: this.artifacts,
           jobs: this.jobs,
+          daemonLogs: this.daemonLogs,
           logger: this.logger,
         },
         req,

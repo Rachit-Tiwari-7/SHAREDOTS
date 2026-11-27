@@ -79,7 +79,7 @@ export function GalaxyDetailPanel({
             placeholder="Filter by machine hostname or engine..."
             aria-label="Filter machines"
           />
-          <div className="max-h-[calc(100vh-220px)] overflow-y-auto space-y-1 pr-1">
+          <div className="max-h-[calc(100vh-220px)] overflow-y-auto dark-scrollbar space-y-1 pr-1">
             {filteredPrograms.map((prog: any) => (
               <button
                 key={prog.name}
@@ -126,7 +126,7 @@ export function GalaxyDetailPanel({
           <p className="xDyCiW_figure text-xs text-neutral-400">
             Partitioned parallel workloads and algorithmic kernels
           </p>
-          <div className="max-h-[calc(100vh-180px)] overflow-y-auto space-y-4 pr-1">
+          <div className="max-h-[calc(100vh-180px)] overflow-y-auto dark-scrollbar space-y-4 pr-1">
             {(layoutData?.classes || []).map((cls: any) => (
               <div key={cls.id} className="space-y-1">
                 <h3 className="text-xs font-bold text-[#B9F046] tracking-wide uppercase px-2">
@@ -212,7 +212,7 @@ export function GalaxyDetailPanel({
             <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
               Partition Kernels in this Cluster
             </h3>
-            <div className="space-y-1 max-h-[340px] overflow-y-auto pr-1">
+            <div className="space-y-1 max-h-[340px] overflow-y-auto dark-scrollbar pr-1">
               {[...(focusCls.weaks || [])]
                 .sort((a: any, b: any) => b.count - a.count)
                 .map((w: any) => (
@@ -278,7 +278,7 @@ export function GalaxyDetailPanel({
               <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                 Sample Task Partitions
               </h3>
-              <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-[300px] overflow-y-auto dark-scrollbar pr-1">
                 {focusWeak.leaves.slice(0, 10).map((leaf: any) => (
                   <button
                     key={leaf.d[0]}

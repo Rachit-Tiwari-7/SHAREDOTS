@@ -1,12 +1,14 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { COORDINATOR_ROUTES } from "@sharedots/protocol";
 import type { JobManager } from "../../jobs/job-manager.js";
+import type { DaemonLogStore } from "../../logs/daemon-log-store.js";
 import type { RoomManager } from "../../rooms/room-manager.js";
 import { readJsonBody, requireRoomAuth, sendJson } from "../responder.js";
 
 export interface JobRouteContext {
   rooms: RoomManager;
   jobs: JobManager;
+  daemonLogs: DaemonLogStore;
 }
 
 export async function handleJobRoutes(
@@ -57,6 +59,19 @@ export async function handleJobRoutes(
     return true;
   }
 
+  if (method === "POST" && pathname === COORDINATOR_ROUTES.DAEMON_LOGS) {
+    const auth = requireRoomAuth(ctx.rooms, req, method, pathname);
+    if (!auth.ok) {
+      sendJson(res, 401, { code: "AUTH_FAILED", error: auth.reason });
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const entries = Array.isArray(body.logs) ? body.logs : [];
+    ctx.daemonLogs.append(auth.room.roomId, entries);
+    sendJson(res, 200, { ok: true, count: entries.length });
+    return true;
+  }
+
   if (method === "GET" && pathname === COORDINATOR_ROUTES.LOGS) {
     const rawLimit = Number(url.searchParams.get("limit") ?? 500);
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 2000) : 500;
@@ -64,7 +79,8 @@ export async function handleJobRoutes(
     const logs = jobIdFilter
       ? ctx.jobs.getJobLogs(jobIdFilter, limit)
       : ctx.jobs.getRecentLogs(limit);
-    sendJson(res, 200, { logs });
+    const daemonLogs = jobIdFilter ? [] : ctx.daemonLogs.list(limit);
+    sendJson(res, 200, { logs, daemonLogs });
     return true;
   }
 
