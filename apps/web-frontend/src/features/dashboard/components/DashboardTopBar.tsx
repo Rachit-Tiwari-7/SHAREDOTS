@@ -100,15 +100,15 @@ export function DashboardTopNav({
   cliRoomId,
 }: SubNavProps) {
   const tabClass = (active: boolean) =>
-    `shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] lg:px-3.5 lg:text-xs font-extrabold transition-all cursor-pointer ${
+    `shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] xl:px-3.5 xl:text-xs font-extrabold transition-all cursor-pointer ${
       active
         ? "bg-[#153026] text-white shadow-xs"
         : "text-[#64748B] hover:text-[#101828] hover:bg-[#F2F4F7]"
     }`;
 
   return (
-    <div className="flex flex-col lg:flex-row lg:h-14 shrink-0 lg:items-center lg:justify-between gap-2 border-b border-[#D8DCE3] bg-white px-3 py-2.5 lg:py-0 lg:px-6">
-      <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 lg:gap-2 min-w-0">
+    <div className="flex flex-col lg:flex-row lg:min-h-14 shrink-0 lg:items-center lg:justify-between gap-2 border-b border-[#D8DCE3] bg-white px-3 py-2.5 lg:py-2 lg:px-5 xl:px-6">
+      <div className="flex flex-wrap items-center gap-1.5 xl:gap-2 min-w-0">
         <button type="button" onClick={() => onSelectTab("overview")} className={tabClass(topTab === "overview")}>
           Overview
         </button>
@@ -148,7 +148,7 @@ export function DashboardTopNav({
         <button
           type="button"
           onClick={onEnterGalaxy}
-          className="shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] lg:px-3.5 lg:text-xs font-extrabold text-[#0A0B0D] bg-[#B9F046] hover:bg-[#A3E635] transition-all shadow-xs cursor-pointer"
+          className="shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] xl:px-3.5 xl:text-xs font-extrabold text-[#0A0B0D] bg-[#B9F046] hover:bg-[#A3E635] transition-all shadow-xs cursor-pointer"
           title="Explore the interactive mesh map"
         >
           <Sparkles className="h-3.5 w-3.5 text-black" />
@@ -156,10 +156,13 @@ export function DashboardTopNav({
         </button>
       </div>
 
-      <div className="hidden lg:flex shrink-0 items-center gap-2.5">
+      <div className="hidden lg:flex shrink-0 items-center gap-2 xl:gap-2.5">
         {cliRoomId && (
-          <span className="inline-flex whitespace-nowrap font-mono text-xs text-[#64748B] bg-[#F2F4F7] px-2 py-1 rounded border border-[#E2E8F0]">
-            Room: <b className="ml-1 text-black">{cliRoomId}</b>
+          <span
+            className="inline-flex items-center max-w-[200px] whitespace-nowrap font-mono text-xs text-[#64748B] bg-[#F2F4F7] px-2 py-1 rounded border border-[#E2E8F0]"
+            title={cliRoomId}
+          >
+            Room: <b className="ml-1 text-black truncate">{cliRoomId}</b>
           </span>
         )}
         {onOpenJoinModal && (
