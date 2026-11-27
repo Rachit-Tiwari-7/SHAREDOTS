@@ -325,7 +325,7 @@ async function collectWindowsTelemetry(): Promise<HostTelemetrySnapshot> {
   const { stdout } = await execFileAsync(
     "powershell",
     ["-NoProfile", "-NonInteractive", "-EncodedCommand", ENCODED_WIN_SCRIPT],
-    { timeout: 12000, maxBuffer: 2 * 1024 * 1024 },
+    { timeout: 12000, maxBuffer: 2 * 1024 * 1024, windowsHide: true },
   );
 
   const parsed = JSON.parse(stdout.trim() || "{}") as {
@@ -432,7 +432,7 @@ async function probeUnixNvidiaGpus(): Promise<GpuAdapterTelemetry[]> {
         "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
         "--format=csv,noheader,nounits",
       ],
-      { timeout: 2500 },
+      { timeout: 2500, windowsHide: true },
     );
     return parseNvidiaSmiOutput(stdout.split(/\r?\n/)).map((nv) => ({
       name: nv.name,

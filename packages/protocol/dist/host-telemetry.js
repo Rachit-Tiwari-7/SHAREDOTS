@@ -265,7 +265,7 @@ function buildWindowsGpuAdapters(winGpus, nvRows, gpuEngPct, gpuSharedMb) {
 }
 async function collectWindowsTelemetry() {
     const hostname = os.hostname();
-    const { stdout } = await execFileAsync("powershell", ["-NoProfile", "-NonInteractive", "-EncodedCommand", ENCODED_WIN_SCRIPT], { timeout: 12000, maxBuffer: 2 * 1024 * 1024 });
+    const { stdout } = await execFileAsync("powershell", ["-NoProfile", "-NonInteractive", "-EncodedCommand", ENCODED_WIN_SCRIPT], { timeout: 12000, maxBuffer: 2 * 1024 * 1024, windowsHide: true });
     const parsed = JSON.parse(stdout.trim() || "{}");
     const nvRows = parseNvidiaSmiOutput(parsed.nvidia || []);
     const gpuAdapters = buildWindowsGpuAdapters(parsed.gpus || [], nvRows, parsed.gpuEngPct, parsed.gpuSharedMb);
@@ -338,7 +338,7 @@ async function probeUnixNvidiaGpus() {
         const { stdout } = await execFileAsync("nvidia-smi", [
             "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
             "--format=csv,noheader,nounits",
-        ], { timeout: 2500 });
+        ], { timeout: 2500, windowsHide: true });
         return parseNvidiaSmiOutput(stdout.split(/\r?\n/)).map((nv) => ({
             name: nv.name,
             kind: "dedicated",

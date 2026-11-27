@@ -67,11 +67,10 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, columns }) => {
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      const next = now.toTimeString().slice(0, 5);
-      setTimeStr((prev) => (prev === next ? prev : next));
+      setTimeStr(now.toTimeString().split(" ")[0] || "");
     };
     updateTime();
-    const timer = setInterval(updateTime, 15_000);
+    const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
   }, []);
 
