@@ -129,6 +129,7 @@ scraped_static/
 !compiled_apps/sharedots-remote-win64.zip
 !compiled_apps/android/
 !compiled_apps/android/*.apk
+compiled_apps/android/remotedots-ai-mobile.apk
 !apps/web-frontend/public/downloads/
 !apps/web-frontend/public/downloads/*.exe
 !apps/web-frontend/public/downloads/*.apk

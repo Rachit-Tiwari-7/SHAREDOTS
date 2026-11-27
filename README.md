@@ -669,6 +669,7 @@ bash ./scripts/e2e.sh                         # Full 8-step E2E (2 workers · 20
 | Guide | Topic |
 |:------|:------|
 | [`docs/setup.md`](docs/setup.md) | Step-by-step installation, local launch, multi-device join & UI walkthrough |
+| [`docs/REMOTEDOTS_AI_GUIDE.md`](docs/REMOTEDOTS_AI_GUIDE.md) | RemoteDots AI desktop/mobile setup, joystick controls, multi-model & CLI subscription guide |
 | [`docs/audit-1.md`](docs/audit-1.md) | System audit scorecard, architecture diagrams, test proof & security checklist |
 | [`docs/future.md`](docs/future.md) | Upcoming feature blueprints: Output Artifacts Preview & Everyday Workload Templates |
 | [`docs/HOSTED_VS_LOCAL.md`](docs/HOSTED_VS_LOCAL.md) | Render vs Local (`:4000`) Coordinator behavior & persistence guide |
