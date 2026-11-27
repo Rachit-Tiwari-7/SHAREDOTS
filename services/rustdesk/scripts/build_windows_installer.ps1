@@ -58,6 +58,22 @@ if (-not (Test-Path $AppExe)) {
     throw "Installation failed: Remote-Dots.exe not found in $InstallDir"
 }
 
+# Clear any stale stop-service = 'Y' flag so --silent-install always registers and starts the service
+$ConfigDir = Join-Path $env:APPDATA "Remote-Dots\config"
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+foreach ($CfgName in @("Remote-Dots2.toml", "Remote-Dots.toml")) {
+    $CfgPath = Join-Path $ConfigDir $CfgName
+    if (Test-Path $CfgPath) {
+        $Lines = Get-Content -LiteralPath $CfgPath -ErrorAction SilentlyContinue
+        if ($Lines) {
+            $Filtered = @($Lines | Where-Object { $_ -notmatch '^\s*stop-service\s*=' })
+            if ($Filtered.Count -ne $Lines.Count) {
+                [System.IO.File]::WriteAllLines($CfgPath, [string[]]$Filtered, $Utf8NoBom)
+            }
+        }
+    }
+}
+
 # Attempt full system-service install (--silent-install) so Remote-Dots starts at Windows boot
 # and works across UAC prompts / lock screen without requiring manual "Install" or "Start service".
 $SystemDir = Join-Path $env:ProgramFiles "Remote-Dots"
@@ -65,15 +81,36 @@ $SystemExe = Join-Path $SystemDir "Remote-Dots.exe"
 $SystemInstalled = $false
 $RegRunPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 
+function Wait-RemoteDotsServiceRunning {
+    param([int]$Attempts = 15, [int]$DelayMs = 300)
+    for ($i = 0; $i -lt $Attempts; $i++) {
+        $svc = Get-Service -Name "Remote-Dots" -ErrorAction SilentlyContinue
+        if ($svc -and $svc.Status -eq 'Running') {
+            return $svc
+        }
+        Start-Sleep -Milliseconds $DelayMs
+    }
+    return (Get-Service -Name "Remote-Dots" -ErrorAction SilentlyContinue)
+}
+
 try {
     Write-Host "Configuring Remote-Dots Windows service and boot auto-start (accept UAC prompt once)..." -ForegroundColor Cyan
     $proc = Start-Process -FilePath $AppExe -ArgumentList "--silent-install" -WorkingDirectory $InstallDir -PassThru -Wait
     Start-Sleep -Milliseconds 600
-    if ($proc.ExitCode -eq 0 -and (Test-Path $SystemExe)) {
-        $SystemInstalled = $true
-    } elseif (Test-Path $SystemExe) {
-        $svc = Get-Service -Name "Remote-Dots" -ErrorAction SilentlyContinue
-        if ($svc) { $SystemInstalled = $true }
+    if (Test-Path $SystemExe) {
+        $svc = Wait-RemoteDotsServiceRunning -Attempts 10 -DelayMs 300
+        if (-not $svc -or $svc.Status -ne 'Running') {
+            Write-Host "Ensuring Remote-Dots Windows service is registered and running..." -ForegroundColor Cyan
+            try {
+                Start-Process -FilePath $SystemExe -ArgumentList @('--service-control', 'create-service', 'Remote-Dots', $SystemExe) -Verb RunAs -PassThru -Wait | Out-Null
+            } catch {
+                # User may have cancelled UAC or service control exited non-zero
+            }
+            $svc = Wait-RemoteDotsServiceRunning -Attempts 15 -DelayMs 300
+        }
+        if ($svc -and $svc.Status -eq 'Running') {
+            $SystemInstalled = $true
+        }
     }
 } catch {
     $SystemInstalled = $false
@@ -87,7 +124,18 @@ if ($SystemInstalled) {
     Remove-ItemProperty -Path $RegRunPath -Name "Remote-Dots" -ErrorAction SilentlyContinue
     Remove-Item -Path $InstallDir -Recurse -Force -ErrorAction SilentlyContinue
 
-    Write-Host "Remote-Dots system service installed and enabled for automatic startup!" -ForegroundColor Green
+    # Wait briefly for the service's --server IPC pipe before opening the GUI so it connects cleanly without "Start service"
+    for ($i = 0; $i -lt 20; $i++) {
+        try {
+            $pipeNames = [System.IO.Directory]::GetFiles("\\.\pipe\", "Remote-Dots*")
+            if ($pipeNames -contains "\\.\pipe\Remote-Dots\query") { break }
+        } catch {
+            # Ignore transient pipe enumeration errors while service starts
+        }
+        Start-Sleep -Milliseconds 250
+    }
+
+    Write-Host "Remote-Dots system service installed and running automatically!" -ForegroundColor Green
     Start-Process -FilePath $SystemExe -WorkingDirectory $SystemDir
     exit 0
 }
