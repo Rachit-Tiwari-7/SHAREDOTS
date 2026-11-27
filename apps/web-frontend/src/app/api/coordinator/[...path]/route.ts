@@ -75,6 +75,7 @@ async function proxy(req: NextRequest, params: { path: string[] }) {
       headers,
       body: bodyStr,
       cache: "no-store",
+      signal: AbortSignal.timeout(14_000),
     });
 
     const body = await upstream.text();

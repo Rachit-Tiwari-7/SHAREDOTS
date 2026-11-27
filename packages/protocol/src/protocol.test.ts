@@ -195,6 +195,16 @@ describe("@sharedots/protocol", () => {
         token: "sec_xyz",
       });
 
+      // Legacy standard base64 sd_join_ payload (with +, /, =)
+      const legacyBase64 = Buffer.from(
+        JSON.stringify({ c: "https://coord.example.com", r: "room+legacy/1", t: "sec_123==" }),
+      ).toString("base64");
+      expect(decodeInviteCode(`sd_join_${legacyBase64}`)).toEqual({
+        coordinatorUrl: "https://coord.example.com",
+        roomId: "room+legacy/1",
+        token: "sec_123==",
+      });
+
       // Dashboard query URL without sd_join_ token
       const queryUrl =
         "https://sharedots.vercel.app/dashboard?room=room_u1&token=sec_u2&coordinator=https%3A%2F%2Fcoord.example.com%2F";

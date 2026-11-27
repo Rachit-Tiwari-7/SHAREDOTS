@@ -211,8 +211,13 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
     );
   }
 
+  const rootHeight =
+    process.platform === "win32" && stdout?.isTTY
+      ? Math.max(MIN_ROWS - 1, (dims.rows || MIN_ROWS) - 1)
+      : dims.rows || MIN_ROWS;
+
   return (
-    <Box flexDirection="column" width="100%" height={dims.rows || MIN_ROWS} overflow="hidden">
+    <Box flexDirection="column" width="100%" height={rootHeight} overflow="hidden">
       <Header activeTab={activeTab} columns={dims.columns} />
 
       <Box marginY={0} flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0} overflow="hidden">

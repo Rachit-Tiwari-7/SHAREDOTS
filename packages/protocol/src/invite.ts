@@ -15,10 +15,11 @@ function toBase64Url(str: string): string {
 }
 
 function fromBase64Url(b64url: string): string {
+  const normalized = b64url.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   if (typeof Buffer !== "undefined") {
-    return Buffer.from(b64url, "base64url").toString("utf8");
+    return Buffer.from(normalized, "base64url").toString("utf8");
   }
-  let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+  let b64 = normalized.replace(/-/g, "+").replace(/_/g, "/");
   while (b64.length % 4 !== 0) {
     b64 += "=";
   }
@@ -49,7 +50,7 @@ export function decodeInviteCode(rawInput: string): DecodedInvite | null {
   const trimmed = rawInput.trim();
 
   // 1. Extract sd_join_ token if present in a URL, CLI command, fragment, or bare string
-  const match = trimmed.match(/sd_join_[A-Za-z0-9_-]+/);
+  const match = trimmed.match(/sd_join_[A-Za-z0-9_+/=-]+/);
   if (match) {
     const code = match[0];
     const b64 = code.slice("sd_join_".length);

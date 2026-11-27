@@ -31,6 +31,7 @@ export interface CoordinatorTelemetryState {
   cliToken: string | null;
   cliCoordinator: string | null;
   setCoordinatorUrl: (url: string | null) => void;
+  joinRoom: (params: { coordinatorUrl?: string | null; roomId: string; token: string }) => void;
 }
 
 /** Polls live coordinator telemetry and persists room/snapshot state across navigation. */
@@ -155,6 +156,54 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
     }
   };
 
+  const joinRoom = useCallback(
+    ({
+      coordinatorUrl,
+      roomId,
+      token,
+    }: {
+      coordinatorUrl?: string | null;
+      roomId: string;
+      token: string;
+    }) => {
+      const cleanRoom = roomId.trim();
+      const cleanToken = token.trim();
+      const cleanCoord = coordinatorUrl !== undefined ? coordinatorUrl?.trim().replace(/\/+$/, "") || null : cliCoordinator;
+
+      if (!cleanRoom || !cleanToken) return;
+
+      setCliRoomId(cleanRoom);
+      setCliToken(cleanToken);
+
+      if (coordinatorUrl !== undefined && cleanCoord !== cliCoordinator) {
+        setCoordinatorUrl(cleanCoord);
+      }
+
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("sharedots_room_id", cleanRoom);
+        window.localStorage.setItem("sharedots_room_id", cleanRoom);
+        window.sessionStorage.setItem("sharedots_room_token", cleanToken);
+        window.localStorage.setItem("sharedots_room_token", cleanToken);
+        if (cleanCoord) {
+          window.localStorage.setItem("sharedots_coordinator_url", cleanCoord);
+        }
+
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("room", cleanRoom);
+          url.searchParams.set("token", cleanToken);
+          if (cleanCoord) {
+            url.searchParams.set("coordinator", cleanCoord);
+          }
+          window.history.replaceState(null, "", url.toString());
+        } catch {
+          // ignore URL history errors
+        }
+      }
+    },
+    [cliCoordinator],
+  );
+
   useEffect(() => {
     if (!hydratedStorage) return;
     let active = true;
@@ -165,7 +214,7 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
 
       inFlightRef.current = true;
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timeoutTimer = controller ? setTimeout(() => controller.abort(), 12_000) : null;
+      const timeoutTimer = controller ? setTimeout(() => controller.abort(), 15_000) : null;
 
       try {
         const headers: Record<string, string> = {};
@@ -251,8 +300,8 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
       } catch (err) {
         if (!active) return;
         consecutiveFailuresRef.current += 1;
-        // Tolerate 2 transient Render/network hiccups; on sustained loss mark offline without wiping last snapshot
-        if (consecutiveFailuresRef.current >= 3) {
+        // Tolerate transient Render/network hiccups; on sustained loss mark offline without wiping last snapshot
+        if (consecutiveFailuresRef.current >= 5) {
           setOnline(false);
           setErrorMsg(err instanceof Error ? err.message : "Coordinator unreachable");
           if (!overviewRef.current) {
@@ -275,7 +324,7 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
     };
 
     void refresh();
-    const timer = setInterval(() => void refresh(), 2500);
+    const timer = setInterval(() => void refresh(), 5000);
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", handleVisibility);
     }
@@ -313,5 +362,6 @@ export function useCoordinatorTelemetry(): CoordinatorTelemetryState {
     cliToken,
     cliCoordinator,
     setCoordinatorUrl,
+    joinRoom,
   };
 }
