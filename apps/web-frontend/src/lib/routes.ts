@@ -1,5 +1,7 @@
 export const APP_ROUTES = {
   home: "/",
+  howItWorks: "/how-it-works",
+  animatedExplainer: "/animated-explainer",
   login: "/login",
   signinAlias: "/signin",
   signup: "/signup",
@@ -11,6 +13,11 @@ export const APP_ROUTES = {
   accountAlias: "/account",
   sessions: "/sessions",
   dashboard: "/dashboard",
+} as const;
+
+export const EXTERNAL_ROUTES = {
+  githubRepo: "https://github.com/Rachit-Tiwari-7/SHAREDOTS",
+  githubStarsApi: "https://api.github.com/repos/Rachit-Tiwari-7/SHAREDOTS",
 } as const;
 
 export const PROTECTED_ACCOUNT_ROUTES = [

@@ -46,6 +46,39 @@ export function SharedotsLandingPage() {
     document.body.classList.add("homepage-v3");
     const signal = { cancelled: false };
 
+    const sweepVisibleSections = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      document.querySelectorAll(".reveal:not(.is-visible)").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= vh + 140) {
+          el.classList.add("is-visible");
+        }
+      });
+    };
+
+    const revealObserver =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("is-visible");
+                  revealObserver?.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.01, rootMargin: "140px 0px 140px 0px" },
+          )
+        : null;
+
+    if (revealObserver) {
+      document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+    }
+    sweepVisibleSections();
+    window.addEventListener("scroll", sweepVisibleSections, { passive: true });
+    window.addEventListener("hashchange", sweepVisibleSections);
+    const safetyTimer = window.setTimeout(sweepVisibleSections, 350);
+
     const timer = window.setTimeout(async () => {
       if (signal.cancelled) return;
 
@@ -54,11 +87,16 @@ export function SharedotsLandingPage() {
         if (signal.cancelled) return;
         await loadScriptSequentially(src, signal);
       }
+      sweepVisibleSections();
     }, 0);
 
     return () => {
       signal.cancelled = true;
       window.clearTimeout(timer);
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener("scroll", sweepVisibleSections);
+      window.removeEventListener("hashchange", sweepVisibleSections);
+      revealObserver?.disconnect();
       document.body.classList.remove("homepage-v3");
       delete (window as unknown as { __heroSplitDone?: boolean }).__heroSplitDone;
       document.querySelectorAll("script[data-sharedots-engine]").forEach((el) => el.remove());
