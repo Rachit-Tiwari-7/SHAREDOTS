@@ -194,7 +194,7 @@ export function BenchmarksPanel({ benchmarks }: Props) {
                 Single-Machine vs. Distributed Execution Time
               </h2>
             </div>
-            <p className="mt-1.5 text-xs text-[#64748B] font-medium flex items-center gap-1.5">
+            <p className="hidden md:flex mt-1.5 text-xs text-[#64748B] font-medium items-center gap-1.5">
               <span>Empirical benchmark profiling from</span>
               <code className="font-mono bg-[#F1F5F9] text-[#101828] px-1.5 py-0.5 rounded text-[11px] border border-[#E2E8F0]">
                 scripts/bench/results/
@@ -412,21 +412,70 @@ export function BenchmarksPanel({ benchmarks }: Props) {
 
       {/* 3. Recorded Benchmark Runs Table */}
       <div className="rounded-2xl bg-white p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] border border-[#E2E8F0]">
-        <div className="flex items-center justify-between mb-4">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+          <div className="min-w-0 flex-1">
             <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
               Empirical Benchmark Runs Table
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="hidden md:block text-xs text-[#64748B]">
               Detailed breakdown of latency, compute vs transfer overhead, and speedup multipliers
             </p>
           </div>
-          <span className="text-xs font-mono text-[#64748B] font-semibold bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]">
+          <span className="shrink-0 whitespace-nowrap text-xs font-mono text-[#64748B] font-semibold bg-[#F1F5F9] px-2.5 py-0.5 rounded border border-[#E2E8F0]">
             {benchmarks.length} runs recorded
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+        {/* Mobile Benchmark Cards (< md) */}
+        <div className="md:hidden space-y-2.5">
+          {benchmarks.map((b, idx) => {
+            const isTopRun = b.speedup === maxSpeedup;
+            return (
+              <div
+                key={b.file || idx}
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[#101828]">
+                      {b.matrixSize}×{b.matrixSize}
+                    </div>
+                    <div className="text-[11px] text-[#64748B]">
+                      {b.partitions} micro-chunks · {b.workload || "matmul"} · {b.workerCount} node{b.workerCount === 1 ? "" : "s"}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 whitespace-nowrap inline-flex items-center font-mono font-bold px-2 py-0.5 rounded-full text-[11px] ${
+                      isTopRun
+                        ? "bg-[#153026] text-[#B9F046] border border-[#153026]"
+                        : "bg-white text-[#101828] border border-[#E2E8F0]"
+                    }`}
+                  >
+                    {b.speedup.toFixed(2)}x
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E2E8F0] font-mono text-[11px]">
+                  <div>
+                    <span className="block text-[10px] uppercase text-[#64748B] font-sans">Single vs Dist</span>
+                    <span className="font-bold text-[#101828]">
+                      {formatDuration(b.singleMachineMs)} → {formatDuration(b.distributedWallClockMs)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase text-[#64748B] font-sans">Transfer / Eff.</span>
+                    <span className="font-semibold text-[#059669]">
+                      {formatDuration(b.transferOverheadMs)} · {(b.parallelEfficiency * 100).toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop Benchmarks Table (>= md, unchanged) */}
+        <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E2E8F0]">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#101828] font-bold uppercase tracking-wider text-[11px]">

@@ -260,29 +260,29 @@ export function JobStudioPanel({
   return (
     <div className="space-y-5">
       {/* Studio Header & Configuration */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+      <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-xs">
         {/* Top Title + Compact Room / Secret Pill */}
-        <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <CircuitLogoSvg size="36px" />
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
                 Distributed Job Studio
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Parallel workload dispatch &amp; work-stealing across mesh nodes
               </p>
             </div>
           </div>
 
-          <div className="inline-flex shrink-0 items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] text-xs self-start lg:self-auto">
-            <label className="flex items-center gap-2 px-3 py-1.5 cursor-pointer">
+          <div className="flex w-full flex-col sm:w-auto sm:inline-flex sm:flex-row shrink-0 sm:items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0] text-xs self-start lg:self-auto">
+            <label className="flex min-w-0 items-center gap-2 px-3 py-1.5 cursor-pointer">
               <Globe className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
-              <span className="text-[11px] font-semibold text-[#64748B]">Room</span>
+              <span className="shrink-0 text-[11px] font-semibold text-[#64748B]">Room</span>
               <select
                 value={selectedRoomId}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
+                className="min-w-0 flex-1 sm:flex-initial truncate bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer"
               >
                 {rooms.map((r) => (
                   <option key={r.roomId} value={r.roomId}>
@@ -292,22 +292,22 @@ export function JobStudioPanel({
               </select>
             </label>
 
-            <label className="flex items-center gap-2 px-3 py-1.5">
+            <label className="flex min-w-0 items-center gap-2 px-3 py-1.5">
               <Key className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
-              <span className="text-[11px] font-semibold text-[#64748B]">Secret</span>
+              <span className="shrink-0 text-[11px] font-semibold text-[#64748B]">Secret</span>
               <input
                 type="text"
                 value={roomToken}
                 onChange={(e) => setRoomToken(e.target.value)}
                 placeholder="sec_..."
-                className="w-24 bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none"
+                className="min-w-0 flex-1 sm:flex-initial sm:w-24 bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none"
               />
             </label>
           </div>
         </div>
 
         {/* Clean Pro Underlined Workload Tab Bar (Matches NodeOnboardingModal) */}
-        <div className="mb-5 flex flex-wrap items-center gap-1 border-b border-[#E2E8F0]">
+        <div className="mb-5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 border-b border-[#E2E8F0]">
           {(
             [
               { id: "python", label: "Custom Python", icon: Terminal },
@@ -325,12 +325,12 @@ export function JobStudioPanel({
                 key={tab.id}
                 type="button"
                 onClick={() => setPreset(tab.id)}
-                className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+                className={`relative flex items-center gap-2 px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   isActive ? "text-[#153026]" : "text-[#64748B] hover:text-[#101828]"
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-[#153026]" : "text-[#94A3B8]"}`} />
-                <span>{tab.label}</span>
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? "text-[#153026]" : "text-[#94A3B8]"}`} />
+                <span className="truncate">{tab.label}</span>
                 {isActive && (
                   <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[#153026] rounded-full" />
                 )}
@@ -355,7 +355,7 @@ export function JobStudioPanel({
           )}
 
           {/* Clean Aligned 2-Column Adjustment Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-3.5 sm:p-5">
             {preset === "stress" && (
               <SegmentedControl
                 label="Sustained Duration"

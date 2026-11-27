@@ -13,18 +13,18 @@ export function WorkersPanel({ rooms, workers }: Props) {
   return (
     <div className="space-y-6">
       {/* 1. Compute Rooms Table */}
-      <div className="machined-silver-card rounded-lg p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-3.5">
-          <div>
+      <div className="machined-silver-card rounded-lg p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-3.5">
+          <div className="min-w-0 flex-1">
             <h2 className="text-sm font-black text-black tracking-tight uppercase flex items-center gap-2">
-              <Server className="h-4 w-4" />
+              <Server className="h-4 w-4 shrink-0" />
               Active Compute Rooms
             </h2>
-            <p className="text-xs font-semibold text-silver-700">
+            <p className="hidden md:block text-xs font-semibold text-silver-700 mt-0.5">
               Mesh domains managing distributed task reservations and work-stealing queues
             </p>
           </div>
-          <span className="rounded bg-black text-white px-2 py-0.5 font-mono text-[11px] font-black">
+          <span className="shrink-0 whitespace-nowrap rounded bg-black text-white px-2.5 py-0.5 font-mono text-[11px] font-black">
             {rooms.length} room{rooms.length !== 1 ? "s" : ""}
           </span>
         </div>
@@ -38,52 +38,91 @@ export function WorkersPanel({ rooms, workers }: Props) {
             or start the TUI.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-silver-400 text-black font-black uppercase tracking-wider">
-                  <th className="py-2.5 pr-4">Room ID</th>
-                  <th className="py-2.5 pr-4">Name</th>
-                  <th className="py-2.5 pr-4">Workers (Online)</th>
-                  <th className="py-2.5 pr-4">Aggregate CPU</th>
-                  <th className="py-2.5 pr-4">Available RAM</th>
-                  <th className="py-2.5">GPUs</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-silver-300 font-mono">
-                {rooms.map((r) => (
-                  <tr key={r.roomId} className="hover:bg-silver-200/60 transition-colors">
-                    <td className="py-3 pr-4 font-black text-black">{r.roomId}</td>
-                    <td className="py-3 pr-4 font-sans font-bold text-silver-900">{r.name}</td>
-                    <td className="py-3 pr-4">
-                      <span className="rounded bg-silver-300 text-black px-2 py-0.5 font-black border border-silver-500">
-                        {r.onlineWorkerCount} / {r.workerCount} online
-                      </span>
-                    </td>
-                    <td className="py-3 pr-4 font-black text-black">{r.totalCpuCores} cores</td>
-                    <td className="py-3 pr-4 font-semibold text-silver-800">{formatBytes(r.availableMemoryBytes)}</td>
-                    <td className="py-3 font-black text-black">{r.totalGpus}</td>
+          <>
+            {/* Mobile Room Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {rooms.map((r) => (
+                <div
+                  key={r.roomId}
+                  className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#101828] truncate">{r.name}</div>
+                      <div className="font-mono text-[11px] font-bold text-[#64748B] truncate">
+                        {r.roomId}
+                      </div>
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap rounded bg-silver-300 text-black px-2 py-0.5 font-mono text-[11px] font-black border border-silver-500">
+                      {r.onlineWorkerCount} / {r.workerCount} online
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E2E8F0] font-mono text-[11px]">
+                    <div>
+                      <span className="block text-[10px] uppercase text-[#64748B] font-sans">CPU</span>
+                      <span className="font-black text-black">{r.totalCpuCores} cores</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase text-[#64748B] font-sans">RAM</span>
+                      <span className="font-bold text-[#101828]">{formatBytes(r.availableMemoryBytes)}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase text-[#64748B] font-sans">GPUs</span>
+                      <span className="font-black text-black">{r.totalGpus}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Rooms Table (>= md, unchanged) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-silver-400 text-black font-black uppercase tracking-wider">
+                    <th className="py-2.5 pr-4">Room ID</th>
+                    <th className="py-2.5 pr-4">Name</th>
+                    <th className="py-2.5 pr-4">Workers (Online)</th>
+                    <th className="py-2.5 pr-4">Aggregate CPU</th>
+                    <th className="py-2.5 pr-4">Available RAM</th>
+                    <th className="py-2.5">GPUs</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-silver-300 font-mono">
+                  {rooms.map((r) => (
+                    <tr key={r.roomId} className="hover:bg-silver-200/60 transition-colors">
+                      <td className="py-3 pr-4 font-black text-black">{r.roomId}</td>
+                      <td className="py-3 pr-4 font-sans font-bold text-silver-900">{r.name}</td>
+                      <td className="py-3 pr-4">
+                        <span className="whitespace-nowrap rounded bg-silver-300 text-black px-2 py-0.5 font-black border border-silver-500">
+                          {r.onlineWorkerCount} / {r.workerCount} online
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-black text-black">{r.totalCpuCores} cores</td>
+                      <td className="py-3 pr-4 font-semibold text-silver-800">{formatBytes(r.availableMemoryBytes)}</td>
+                      <td className="py-3 font-black text-black">{r.totalGpus}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
       {/* 2. Connected Worker Nodes */}
-      <div className="machined-silver-card rounded-lg p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-3.5">
-          <div>
+      <div className="machined-silver-card rounded-lg p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-3.5">
+          <div className="min-w-0 flex-1">
             <h2 className="text-sm font-black text-black tracking-tight uppercase flex items-center gap-2">
-              <Laptop className="h-4 w-4" />
+              <Laptop className="h-4 w-4 shrink-0" />
               Connected Fleet Nodes
             </h2>
-            <p className="text-xs font-semibold text-silver-700">
+            <p className="hidden md:block text-xs font-semibold text-silver-700 mt-0.5">
               Active peer devices executing distributed micro-chunks via Guided Self-Scheduling
             </p>
           </div>
-          <span className="rounded bg-black text-white px-2 py-0.5 font-mono text-[11px] font-black">
+          <span className="shrink-0 whitespace-nowrap rounded bg-black text-white px-2.5 py-0.5 font-mono text-[11px] font-black">
             {workers.length} registered
           </span>
         </div>

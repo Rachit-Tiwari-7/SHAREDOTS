@@ -169,7 +169,7 @@ export function SettingsPanel({
                 {online ? "Coordinator Connected" : "Coordinator Offline"}
               </span>
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
               Coordinator endpoint metadata, room credentials, and telemetry preferences.
             </p>
           </div>
@@ -209,7 +209,7 @@ export function SettingsPanel({
       <section className="py-6 space-y-4">
         <div>
           <h2 className="text-sm font-extrabold text-[#101828]">Active Coordinator &amp; Room</h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="hidden md:block text-xs text-[#64748B]">
             Configure which Sharedots coordinator URL and room secret the dashboard connects to.
           </p>
         </div>
@@ -326,7 +326,7 @@ export function SettingsPanel({
       <section className="py-6 space-y-3">
         <div>
           <h2 className="text-sm font-extrabold text-[#101828]">Runtime &amp; Telemetry Preferences</h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="hidden md:block text-xs text-[#64748B]">
             Control live polling behavior, cryptographic manifest verification, and hardware probes.
           </p>
         </div>
@@ -402,7 +402,7 @@ export function SettingsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-[#101828]">Saved Compute Rooms</h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="hidden md:block text-xs text-[#64748B]">
               Sync room IDs and coordinator endpoints to your Sharedots account across browsers.
             </p>
           </div>

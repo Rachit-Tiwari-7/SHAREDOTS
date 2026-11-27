@@ -129,7 +129,7 @@ const EnableMfa = () => {
           )}
         </div>
 
-        <p className="pb-4 text-xs text-[#64748B] font-normal">
+        <p className="hidden md:block pb-4 text-xs text-[#64748B] font-normal">
           Protect your Sharedots account by adding an extra verification step with an authenticator app.
         </p>
         {user?.userPreferences?.enable2FA ? (

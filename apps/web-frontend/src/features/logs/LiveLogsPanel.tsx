@@ -372,7 +372,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
               <h2 className="text-sm font-extrabold text-[#101828] tracking-tight">
                 Live Backend &amp; Process Logs
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Unified real-time stream across coordinator, worker daemons, and distributed jobs
               </p>
             </div>

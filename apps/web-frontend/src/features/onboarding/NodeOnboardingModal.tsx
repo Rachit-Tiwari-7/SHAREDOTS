@@ -150,7 +150,7 @@ export function NodeOnboardingModal({
               <h2 className="text-sm font-bold text-[#101828] tracking-tight">
                 Connect a Worker Node
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
                 Join any machine to your mesh room with a single command
               </p>
             </div>
