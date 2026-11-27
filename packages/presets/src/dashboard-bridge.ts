@@ -73,7 +73,7 @@ export function copyTextToClipboard(text: string): boolean {
   if (!text) return false;
   try {
     if (process.platform === "win32") {
-      const res = spawnSync("clip", [], { input: text, encoding: "utf8" });
+      const res = spawnSync("clip", [], { input: text, encoding: "utf8", windowsHide: true });
       return res.status === 0;
     }
     if (process.platform === "darwin") {

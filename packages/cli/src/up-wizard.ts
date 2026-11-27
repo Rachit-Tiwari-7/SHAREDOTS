@@ -2,7 +2,6 @@ import { execSync } from "node:child_process";
 import os from "node:os";
 import readline from "node:readline";
 import { decodeInviteCode } from "@sharedots/protocol";
-import { Sharedots } from "sharedots";
 import { readConfig, startDaemonProcess, writeConfig } from "./daemon-runner.js";
 
 export interface SystemSpecs {
@@ -190,21 +189,21 @@ export async function runUpWizard(options: UpWizardOptions = {}): Promise<void> 
     }
 
     if (joinNow) {
-      // Reuse matching saved room credentials if present; otherwise create a room with a valid secret
-      const saved = readConfig();
-      let roomId = saved && saved.coordinator === detectedCoord ? saved.roomId : "";
-      let token = saved && saved.coordinator === detectedCoord ? saved.token : "";
-
-      if (!roomId || !token) {
-        try {
-          const client = new Sharedots({ coordinator: detectedCoord });
-          const created = await client.createRoom("mesh-default");
-          roomId = created.roomId;
-          token = created.secret;
-        } catch {
-          roomId = "mesh-default";
-          token = "sec_auto";
+      // Fetch or probe active rooms
+      let roomId = "mesh-default";
+      let token = "sec_auto";
+      try {
+        const roomsRes = await fetch(`${detectedCoord}/api/rooms`, {
+          signal: AbortSignal.timeout(2000),
+        });
+        if (roomsRes.ok) {
+          const body = (await roomsRes.json()) as { rooms?: Array<{ roomId: string }> };
+          if (body.rooms && body.rooms.length > 0 && body.rooms[0]) {
+            roomId = body.rooms[0].roomId;
+          }
         }
+      } catch {
+        // ignore
       }
 
       writeConfig({

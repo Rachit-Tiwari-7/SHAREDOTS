@@ -82,11 +82,6 @@ export interface StartDaemonOptions {
 }
 
 export function startDaemonProcess(options: StartDaemonOptions): { pid?: number; foreground: boolean } {
-  const prev = stopDaemonProcess();
-  if (prev.stopped && prev.pid) {
-    console.log(`Stopped previous worker daemon (PID ${prev.pid}) before restarting.`);
-  }
-
   const nativeBin = resolveDaemonBinary();
   const nodeWorker = resolveNodeWorkerScript();
   const home = getHomeDir();
@@ -128,6 +123,7 @@ export function startDaemonProcess(options: StartDaemonOptions): { pid?: number;
   const logFd = openSync(logPath(), "a");
   const child = spawn(bin, args, {
     detached: true,
+    windowsHide: true,
     stdio: ["ignore", logFd, logFd],
   });
   child.on("error", (err) => {
