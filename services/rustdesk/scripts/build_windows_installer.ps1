@@ -1,0 +1,124 @@
+param(
+    [string]$ZipPath,
+    [string]$OutputExePath
+)
+
+$ErrorActionPreference = "Stop"
+
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
+if (-not $ZipPath) {
+    $ZipPath = Join-Path $RepoRoot "compiled_apps\sharedots-remote-win64.zip"
+}
+if (-not $OutputExePath) {
+    $OutputExePath = Join-Path $RepoRoot "compiled_apps\Remote-Dots-Setup.exe"
+}
+
+if (-not (Test-Path $ZipPath)) {
+    throw "Source Windows zip payload not found at $ZipPath"
+}
+
+$Rustc = Get-Command "rustc" -ErrorAction SilentlyContinue
+if (-not $Rustc) {
+    throw "rustc was not found on PATH; cannot compile native single-file Remote-Dots-Setup.exe."
+}
+
+$StubSource = Join-Path $PSScriptRoot "windows_installer_stub.rs"
+if (-not (Test-Path $StubSource)) {
+    throw "Installer Rust source not found at $StubSource"
+}
+
+$OutDir = Split-Path -Parent $OutputExePath
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+
+$StagingDir = Join-Path ([System.IO.Path]::GetTempPath()) ("remotedots-setup-build-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Force -Path $StagingDir | Out-Null
+
+try {
+    $InstallPs1Path = Join-Path $StagingDir "install-remote-dots.ps1"
+    $InstallPs1 = @'
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$PayloadZip
+)
+
+$ErrorActionPreference = "Stop"
+
+$InstallDir = Join-Path $env:LOCALAPPDATA "Programs\Remote-Dots"
+Write-Host "Installing Remote-Dots to $InstallDir..." -ForegroundColor Cyan
+
+# Stop any running Remote-Dots instance before replacing DLLs/executable
+Get-Process -Name "Remote-Dots" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 300
+
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+Expand-Archive -LiteralPath $PayloadZip -DestinationPath $InstallDir -Force
+
+$AppExe = Join-Path $InstallDir "Remote-Dots.exe"
+if (-not (Test-Path $AppExe)) {
+    throw "Installation failed: Remote-Dots.exe not found in $InstallDir"
+}
+
+# Generate clean per-user uninstaller script
+$UninstallScript = Join-Path $InstallDir "uninstall-remote-dots.ps1"
+$UninstallBody = @"
+Get-Process -Name "Remote-Dots" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 300
+Remove-Item -Path "`$env:USERPROFILE\Desktop\Remote-Dots.lnk" -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "`$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Remote-Dots.lnk" -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Remote-Dots" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "$InstallDir" -Recurse -Force -ErrorAction SilentlyContinue
+"@
+Set-Content -Path $UninstallScript -Value $UninstallBody -Encoding UTF8
+
+# Create Desktop and Start Menu shortcuts
+$WshShell = New-Object -ComObject WScript.Shell
+$DesktopShortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Remote-Dots.lnk"
+$StartMenuShortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Remote-Dots.lnk"
+
+foreach ($ShortcutPath in @($DesktopShortcut, $StartMenuShortcut)) {
+    $Shortcut = $WshShell.CreateShortcut($ShortcutPath)
+    $Shortcut.TargetPath = $AppExe
+    $Shortcut.WorkingDirectory = $InstallDir
+    $Shortcut.IconLocation = "$AppExe,0"
+    $Shortcut.Description = "Sharedots Remote-Dots P2P Remote Desktop"
+    $Shortcut.Save()
+}
+
+# Register per-user Apps & Features entry
+$RegPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Remote-Dots"
+New-Item -Path $RegPath -Force | Out-Null
+Set-ItemProperty -Path $RegPath -Name "DisplayName" -Value "Remote-Dots Desktop"
+Set-ItemProperty -Path $RegPath -Name "Publisher" -Value "Sharedots"
+Set-ItemProperty -Path $RegPath -Name "InstallLocation" -Value $InstallDir
+Set-ItemProperty -Path $RegPath -Name "DisplayIcon" -Value "$AppExe,0"
+Set-ItemProperty -Path $RegPath -Name "UninstallString" -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$UninstallScript`""
+Set-ItemProperty -Path $RegPath -Name "NoModify" -Value 1 -Type DWord
+Set-ItemProperty -Path $RegPath -Name "NoRepair" -Value 1 -Type DWord
+
+Write-Host "Remote-Dots installed successfully! Launching application..." -ForegroundColor Green
+Start-Process -FilePath $AppExe -WorkingDirectory $InstallDir
+'@
+    Set-Content -Path $InstallPs1Path -Value $InstallPs1 -Encoding UTF8
+
+    if (Test-Path $OutputExePath) {
+        Remove-Item $OutputExePath -Force
+    }
+
+    $env:REMOTE_DOTS_PAYLOAD_ZIP = (Resolve-Path $ZipPath).Path
+    $env:REMOTE_DOTS_INSTALL_PS1 = $InstallPs1Path
+
+    & $Rustc.Source $StubSource "-C" "opt-level=2" "-C" "debuginfo=0" "-o" $OutputExePath
+    $PdbPath = [System.IO.Path]::ChangeExtension($OutputExePath, ".pdb")
+    Remove-Item -Path $PdbPath -Force -ErrorAction SilentlyContinue
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $OutputExePath)) {
+        throw "rustc failed to compile installer (exit code $LASTEXITCODE)"
+    }
+
+    $Info = Get-Item $OutputExePath
+    Write-Host "Built Windows installer: $($Info.FullName) ($([Math]::Round($Info.Length / 1MB, 2)) MB)" -ForegroundColor Green
+}
+finally {
+    Remove-Item Env:REMOTE_DOTS_PAYLOAD_ZIP -ErrorAction SilentlyContinue
+    Remove-Item Env:REMOTE_DOTS_INSTALL_PS1 -ErrorAction SilentlyContinue
+    Remove-Item -Path $StagingDir -Recurse -Force -ErrorAction SilentlyContinue
+}

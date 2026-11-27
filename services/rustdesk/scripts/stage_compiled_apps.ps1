@@ -16,25 +16,35 @@ $WebDownloadsDir = Join-Path $RepoRoot "apps\web-frontend\public\downloads"
 
 New-Item -ItemType Directory -Force -Path $CompiledWinDir, $CompiledAndroidDir, $WebDownloadsDir | Out-Null
 
-# 1. Stage Windows Release bundle (Remote-Dots.exe + DLLs + data/)
+# 1. Stage Windows Release bundle (Remote-Dots.exe + DLLs + data/) and build single-file Setup.exe
 if ($Target -in @("all", "windows")) {
     $WinReleaseDir = Join-Path $RustDeskRoot "flutter\build\windows\x64\runner\Release"
     $WinExe = Join-Path $WinReleaseDir "Remote-Dots.exe"
+    $WinZipCompiled = Join-Path $CompiledRoot "sharedots-remote-win64.zip"
+    $WinSetupCompiled = Join-Path $CompiledRoot "Remote-Dots-Setup.exe"
+    $WinSetupWeb = Join-Path $WebDownloadsDir "Remote-Dots-Setup.exe"
+
     if (Test-Path $WinExe) {
         Write-Host "Staging Windows Release from $WinReleaseDir -> $CompiledWinDir"
         Get-ChildItem $CompiledWinDir -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
         Copy-Item -Path (Join-Path $WinReleaseDir "*") -Destination $CompiledWinDir -Recurse -Force
 
         if (-not $SkipZip) {
-            $WinZipCompiled = Join-Path $CompiledRoot "sharedots-remote-win64.zip"
-            $WinZipWeb = Join-Path $WebDownloadsDir "sharedots-remote-win64.zip"
             if (Test-Path $WinZipCompiled) { Remove-Item $WinZipCompiled -Force }
             Compress-Archive -Path (Join-Path $CompiledWinDir "*") -DestinationPath $WinZipCompiled -CompressionLevel Optimal
-            Copy-Item -Path $WinZipCompiled -Destination $WinZipWeb -Force
-            Write-Host "Updated $WinZipCompiled and $WinZipWeb"
+            Write-Host "Updated payload archive $WinZipCompiled"
         }
     } else {
-        Write-Warning "Windows Release not found at $WinExe — skipping Windows staging."
+        Write-Warning "Windows Release not found at $WinExe -- using existing zip payload if present."
+    }
+
+    if (Test-Path $WinZipCompiled) {
+        $BuildInstallerScript = Join-Path $PSScriptRoot "build_windows_installer.ps1"
+        & $BuildInstallerScript -ZipPath $WinZipCompiled -OutputExePath $WinSetupCompiled
+        Copy-Item -Path $WinSetupCompiled -Destination $WinSetupWeb -Force
+        Write-Host "Updated installer $WinSetupCompiled and $WinSetupWeb"
+    } else {
+        Write-Warning "Windows zip payload not found at $WinZipCompiled -- skipping installer generation."
     }
 }
 
@@ -48,6 +58,6 @@ if ($Target -in @("all", "android")) {
         Copy-Item -Path $AndroidApkSrc -Destination $AndroidApkWeb -Force
         Write-Host "Updated $AndroidApkCompiled and $AndroidApkWeb"
     } else {
-        Write-Warning "Android APK not found at $AndroidApkSrc — skipping Android staging."
+        Write-Warning "Android APK not found at $AndroidApkSrc -- skipping Android staging."
     }
 }

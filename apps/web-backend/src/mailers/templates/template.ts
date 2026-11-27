@@ -395,7 +395,7 @@ export const accountCreatedTemplate = ({
   const cleanAppUrl = appUrl.replace(/\/+$/, "");
   const dashboardUrl = `${cleanAppUrl}/dashboard`;
   const downloadSectionUrl = `${cleanAppUrl}/#download`;
-  const winDownloadUrl = `${cleanAppUrl}/downloads/sharedots-remote-win64.zip`;
+  const winDownloadUrl = `${cleanAppUrl}/downloads/Remote-Dots-Setup.exe`;
   const androidDownloadUrl = `${cleanAppUrl}/downloads/sharedots-remote-android.apk`;
   const loginUrl = `${cleanAppUrl}/login`;
   const styledEmail = renderStyledEmailLink(email);
@@ -447,7 +447,7 @@ export const accountCreatedTemplate = ({
               NVENC / AMF / QSV hardware streaming with unattended background service for lock-screen &amp; UAC access.
             </div>
             <a href="${escapeHtml(winDownloadUrl)}" style="display:inline-block;font-size:12px;font-weight:600;color:#09090b;text-decoration:underline;">
-              Download Windows (.zip) &rarr;
+              Download Windows Installer (.exe) &rarr;
             </a>
           </div>
         </td>
