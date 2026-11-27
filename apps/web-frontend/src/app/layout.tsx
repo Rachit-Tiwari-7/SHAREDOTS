@@ -11,6 +11,11 @@ const dmSans = DM_Sans({
 });
 
 const siteUrl = getSiteUrl();
+const googleSiteVerification = (
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+  process.env.GOOGLE_SITE_VERIFICATION ||
+  ""
+).trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -87,6 +92,9 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  ...(googleSiteVerification
+    ? { verification: { google: googleSiteVerification } }
+    : {}),
 };
 
 export const viewport: Viewport = {
