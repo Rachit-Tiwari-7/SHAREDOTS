@@ -64,7 +64,7 @@ pnpm --filter @sharedots/tui dev`;
   };
 
   return (
-    <div className="w-full min-w-0 bg-white px-8 py-8 sm:px-12 sm:py-10">
+    <div className="w-full min-w-0 bg-white px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
       <div className="w-full max-w-4xl min-w-0 space-y-9">
         {/* Clean, Spacious Header */}
         <div className="space-y-5 border-b border-[#E2E8F0] pb-6">
@@ -573,7 +573,7 @@ const result = await job.result();`}
               Common <code className="font-mono text-[#101828]">sharedots</code> subcommands for rooms, worker daemons, TUI, and distributed jobs.
             </p>
 
-            <div className="overflow-hidden rounded-xl border border-[#E2E8F0]">
+            <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                   <tr>

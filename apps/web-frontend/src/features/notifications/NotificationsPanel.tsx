@@ -83,13 +83,13 @@ export function NotificationsPanel({ online, onNavigateTarget }: Props) {
   }, [items, filter, searchQuery]);
 
   return (
-    <div className="w-full px-8 py-7 bg-white divide-y divide-[#EAECF0]">
+    <div className="w-full px-4 py-5 sm:px-6 lg:px-8 lg:py-7 bg-white divide-y divide-[#EAECF0]">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
           <CircuitLogoSvg size="36px" />
-          <div>
-            <div className="flex items-center gap-2.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-base font-extrabold text-[#101828] tracking-tight">
                 Live Activity &amp; Notifications
               </h1>
@@ -212,7 +212,7 @@ export function NotificationsPanel({ online, onNavigateTarget }: Props) {
           })}
         </div>
 
-        <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+        <div className="relative min-w-0 w-full sm:min-w-[220px] sm:flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#98A2B3]" />
           <input
             type="text"

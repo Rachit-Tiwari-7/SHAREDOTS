@@ -32,7 +32,7 @@ export function LiveToastOverlay({ onNavigateTarget }: Props) {
   if (activeToasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 w-full max-w-sm">
+    <div className="pointer-events-none fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2.5 sm:w-full sm:max-w-sm">
       {activeToasts.map((toast) => (
         <div
           key={toast.id}

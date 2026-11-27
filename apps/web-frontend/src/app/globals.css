@@ -109,56 +109,19 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom polished pill scrollbars across light & dark surfaces */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Hide ugly browser scrollbars cleanly while keeping wheel/touch scrolling active */
+html,
+body,
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.42);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.72);
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-.dark-scrollbar::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.dark-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.dark-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.24);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-.dark-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(185, 240, 70, 0.45);
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-.dark-scrollbar::-webkit-scrollbar-corner {
+::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
   background: transparent;
 }
 
