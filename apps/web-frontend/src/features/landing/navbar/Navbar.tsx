@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import useAuth from "@/hooks/use-auth";
 import { CircuitLogoSvg } from "@/components/logo";
+import { APP_ROUTES } from "@/lib/routes";
 
 export default function Navbar() {
   const [mounted, setMounted] = useState(false);
@@ -19,7 +20,7 @@ export default function Navbar() {
     <header className="site-nav" data-nav-shell="">
       <nav className="navbar" aria-label="Main">
         <div className="navbar-inner">
-          <Link href="/" className="navbar-logo" aria-label="Sharedots">
+          <Link href={APP_ROUTES.home} className="navbar-logo" aria-label="Sharedots">
             <span className="navbar-logo-wordmark">
               <span className="inline-flex items-center gap-2.5 leading-none">
                 <CircuitLogoSvg size="30px" />
@@ -52,13 +53,13 @@ export default function Navbar() {
           <div className="navbar-actions">
             {isAuthenticated ? (
               <>
-                <Link href="/home" className="btn btn-secondary btn-sm navbar-cta-demo">
+                <Link href={APP_ROUTES.account} className="btn btn-secondary btn-sm navbar-cta-demo">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Account</span>
                     <span className="btn-text-clone">Account</span>
                   </span>
                 </Link>
-                <Link href="/dashboard" className="btn btn-primary btn-sm navbar-cta-signup">
+                <Link href={APP_ROUTES.dashboard} className="btn btn-primary btn-sm navbar-cta-signup">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Dashboard</span>
                     <span className="btn-text-clone">Dashboard</span>
@@ -67,13 +68,13 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <Link href="/login" className="btn btn-secondary btn-sm navbar-cta-demo">
+                <Link href={APP_ROUTES.login} className="btn btn-secondary btn-sm navbar-cta-demo">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Log in</span>
                     <span className="btn-text-clone">Log in</span>
                   </span>
                 </Link>
-                <Link href="/signup" className="btn btn-primary btn-sm navbar-cta-signup">
+                <Link href={APP_ROUTES.signup} className="btn btn-primary btn-sm navbar-cta-signup">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Sign up</span>
                     <span className="btn-text-clone">Sign up</span>
@@ -126,13 +127,13 @@ export default function Navbar() {
           <div className="mobile-nav-footer">
             {isAuthenticated ? (
               <>
-                <Link href="/home" className="btn btn-secondary btn-sm" data-mobile-nav-close="">
+                <Link href={APP_ROUTES.account} className="btn btn-secondary btn-sm" data-mobile-nav-close="">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Account</span>
                     <span className="btn-text-clone">Account</span>
                   </span>
                 </Link>
-                <Link href="/dashboard" className="btn btn-primary btn-sm" data-mobile-nav-close="">
+                <Link href={APP_ROUTES.dashboard} className="btn btn-primary btn-sm" data-mobile-nav-close="">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Dashboard</span>
                     <span className="btn-text-clone">Dashboard</span>
@@ -141,13 +142,13 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <Link href="/login" className="btn btn-secondary btn-sm" data-mobile-nav-close="">
+                <Link href={APP_ROUTES.login} className="btn btn-secondary btn-sm" data-mobile-nav-close="">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Log in</span>
                     <span className="btn-text-clone">Log in</span>
                   </span>
                 </Link>
-                <Link href="/signup" className="btn btn-primary btn-sm" data-mobile-nav-close="">
+                <Link href={APP_ROUTES.signup} className="btn btn-primary btn-sm" data-mobile-nav-close="">
                   <span className="btn-text-wrapper">
                     <span className="btn-text">Sign up</span>
                     <span className="btn-text-clone">Sign up</span>

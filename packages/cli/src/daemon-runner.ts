@@ -2,15 +2,18 @@ import { spawn } from "node:child_process";
 import {
   closeSync,
   existsSync,
-  mkdirSync,
   openSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  getSharedotsHome,
+  resolveDaemonBinary as resolveSharedDaemonBinary,
+  resolveNodeWorkerScript as resolveSharedNodeWorkerScript,
+} from "@sharedots/presets";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -22,11 +25,7 @@ export interface LocalWorkerConfig {
 }
 
 export function getHomeDir(): string {
-  const dir = process.env.SHAREDOTS_HOME
-    ? resolve(process.env.SHAREDOTS_HOME)
-    : join(homedir(), ".sharedots");
-  mkdirSync(dir, { recursive: true });
-  return dir;
+  return getSharedotsHome();
 }
 
 export function configPath(): string {
@@ -56,39 +55,11 @@ export function writeConfig(cfg: LocalWorkerConfig): void {
 }
 
 export function resolveDaemonBinary(): string | null {
-  if (process.env.SHAREDOTS_DAEMON_BIN && existsSync(process.env.SHAREDOTS_DAEMON_BIN)) {
-    return process.env.SHAREDOTS_DAEMON_BIN;
-  }
-  const exe = process.platform === "win32" ? "sharedots-daemon.exe" : "sharedots-daemon";
-  const repoRoot = resolve(__dirname, "../../..");
-  const appDataNpm = process.env.APPDATA ? join(process.env.APPDATA, "npm", exe) : null;
-  const candidates = [
-    join(__dirname, "..", "bin", exe),
-    join(__dirname, "bin", exe),
-    join(getHomeDir(), "bin", exe),
-    ...(appDataNpm ? [appDataNpm] : []),
-    join(repoRoot, "target", "release", exe),
-    join(repoRoot, "target", "debug", exe),
-    join(process.cwd(), "target", "release", exe),
-    join(process.cwd(), "target", "debug", exe),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c)) return c;
-  }
-  return null;
+  return resolveSharedDaemonBinary(__dirname);
 }
 
 export function resolveNodeWorkerScript(): string | null {
-  const candidates = [
-    join(__dirname, "node-worker.js"),
-    join(__dirname, "..", "dist", "node-worker.js"),
-    join(__dirname, "node-worker.ts"),
-    join(__dirname, "..", "src", "node-worker.ts"),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c)) return c;
-  }
-  return null;
+  return resolveSharedNodeWorkerScript(__dirname);
 }
 
 export function isProcessRunning(pid: number): boolean {

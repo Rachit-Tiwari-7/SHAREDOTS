@@ -1,6 +1,6 @@
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import Asidebar from "./_components/Asidebar";
-import Header from "./_components/Header";
+import Asidebar from "@/features/account/components/Asidebar";
+import Header from "@/features/account/components/Header";
 import { AuthProvider } from "@/context/auth-provider";
 
 export default function MainLayout({

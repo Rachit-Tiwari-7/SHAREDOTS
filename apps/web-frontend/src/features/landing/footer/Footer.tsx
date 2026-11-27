@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { APP_ROUTES } from '@/lib/routes';
 import styles from './footer.module.css';
 
 export default function Footer() {
@@ -26,9 +28,9 @@ export default function Footer() {
             <br />
             your entire mesh?
           </h2>
-          <a href="/signup" className={styles.contactBtn}>
+          <Link href={APP_ROUTES.signup} className={styles.contactBtn}>
             Get Started
-          </a>
+          </Link>
         </div>
 
         {/* Middle Section: Newsletter + Navigation Columns */}
@@ -116,14 +118,14 @@ export default function Footer() {
                   </a>
                 </li>
                 <li>
-                  <a href="/login" className={styles.navLink}>
+                  <Link href={APP_ROUTES.login} className={styles.navLink}>
                     Log in
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/signup" className={styles.navLink}>
+                  <Link href={APP_ROUTES.signup} className={styles.navLink}>
                     Sign up
-                  </a>
+                  </Link>
                 </li>
               </ul>
 

@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { loginMutationFn } from "@/lib/api";
+import { APP_ROUTES } from "@/lib/routes";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
 
@@ -49,10 +50,10 @@ export default function Login() {
     mutate(values, {
       onSuccess: (response) => {
         if (response.data.mfaRequired) {
-          router.replace(`/verify-mfa?email=${values.email}`);
+          router.replace(`${APP_ROUTES.verifyMfa}?email=${values.email}`);
           return;
         }
-        router.replace(`/home`);
+        router.replace(APP_ROUTES.account);
       },
       onError: (error) => {
         toast({
@@ -67,7 +68,7 @@ export default function Login() {
   const handleJudgeLogin = () => {
     document.cookie = "accessToken=judge-bypass; path=/; max-age=86400; SameSite=Lax";
     document.cookie = "judgeMode=1; path=/; max-age=86400; SameSite=Lax";
-    window.location.assign("/dashboard");
+    window.location.assign(APP_ROUTES.dashboard);
   };
 
   return (
@@ -80,7 +81,7 @@ export default function Login() {
         <p className="text-sm text-gray-500 mt-1">
           Don&apos;t have an account?{" "}
           <Link
-            href="/signup"
+            href={APP_ROUTES.signup}
             className="font-semibold text-gray-900 hover:underline underline-offset-4"
           >
             Sign up
@@ -122,7 +123,7 @@ export default function Login() {
                   </FormLabel>
                   <Link
                     className="text-xs text-gray-500 hover:text-gray-900 transition-colors font-medium"
-                    href={`/forgot-password?email=${form.getValues().email}`}
+                    href={`${APP_ROUTES.forgotPassword}?email=${form.getValues().email}`}
                   >
                     Forgot password?
                   </Link>

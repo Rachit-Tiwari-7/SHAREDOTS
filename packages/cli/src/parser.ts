@@ -1,3 +1,5 @@
+export type ParsedFlags = Record<string, string | boolean>;
+
 const BOOLEAN_FLAGS = new Set([
   "help",
   "h",
@@ -12,9 +14,9 @@ const BOOLEAN_FLAGS = new Set([
   "json",
 ]);
 
-export function parseFlags(argv: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
+export function parseFlags(argv: string[]): { positional: string[]; flags: ParsedFlags } {
   const positional: string[] = [];
-  const flags: Record<string, string | boolean> = {};
+  const flags: ParsedFlags = {};
   let endOfFlags = false;
 
   for (let i = 0; i < argv.length; i++) {

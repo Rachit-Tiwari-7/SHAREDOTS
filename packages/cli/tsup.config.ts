@@ -13,6 +13,7 @@ export default defineConfig({
   shims: true,
   external: ["qrcode-terminal", "ws"],
   noExternal: [
+    "@sharedots/presets",
     "@sharedots/protocol",
     "@sharedots/tui",
     "sharedots",

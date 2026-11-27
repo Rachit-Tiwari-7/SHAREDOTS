@@ -1,5 +1,6 @@
-import Login from "../login/page";
+import { redirect } from "next/navigation";
+import { APP_ROUTES } from "@/lib/routes";
 
-export default function SignInPage() {
-  return <Login />;
+export default function SignInRedirectPage() {
+  redirect(APP_ROUTES.login);
 }

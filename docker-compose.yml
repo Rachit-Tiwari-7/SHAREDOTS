@@ -12,6 +12,22 @@ services:
     volumes:
       - coordinator_data:/data
 
+  web-backend:
+    build:
+      context: .
+      dockerfile: apps/web-backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - APP_ORIGIN=http://localhost:3000
+      - BASE_PATH=/api/v1
+      - MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/sharedots}
+      - JWT_SECRET=${JWT_SECRET:-dev-jwt-secret}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev-jwt-refresh-secret}
+      - MAILER_SENDER=${MAILER_SENDER:-noreply@sharedots.local}
+      - RESEND_API_KEY=${RESEND_API_KEY:-re_dev_placeholder}
+
   web-frontend:
     build:
       context: .
@@ -20,8 +36,10 @@ services:
       - "3000:3000"
     environment:
       - COORDINATOR_URL=http://coordinator:4000
+      - WEB_BACKEND_URL=http://web-backend:8000
     depends_on:
       - coordinator
+      - web-backend
 
 volumes:
   coordinator_data:

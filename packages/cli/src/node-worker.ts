@@ -8,14 +8,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  COORDINATOR_ROUTES,
   computeRequestSignature,
   createEnvelope,
   decodeEnvelope,
   encodeEnvelope,
+  type ArtifactRef,
   type MessageEnvelope,
   type TaskManifest,
 } from "@sharedots/protocol";
-import { WebSocket } from "ws";
+import { WebSocket, type RawData } from "ws";
 
 export interface NodeWorkerOptions {
   coordinator: string;
@@ -91,16 +93,17 @@ export class NodeWorkerDaemon {
       this.startHeartbeat();
     });
 
-    this.ws.on("message", (data: Buffer) => {
+    this.ws.on("message", (data: RawData) => {
       try {
-        const env = decodeEnvelope(data);
+        const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
+        const env = decodeEnvelope(buf);
         void this.handleEnvelope(env);
       } catch (err) {
         console.error(`[node-worker] Failed to decode incoming envelope:`, err);
       }
     });
 
-    this.ws.on("close", (code, reason) => {
+    this.ws.on("close", (code: number, reason: Buffer) => {
       console.log(`[node-worker] Connection closed (${code}: ${reason.toString()}).`);
       this.cleanup();
       if (this.isRunning) {
@@ -109,7 +112,7 @@ export class NodeWorkerDaemon {
       }
     });
 
-    this.ws.on("error", (err) => {
+    this.ws.on("error", (err: Error) => {
       console.error(`[node-worker] WebSocket error: ${err.message}`);
     });
   }
@@ -143,8 +146,10 @@ export class NodeWorkerDaemon {
         status: "online",
         limits: {
           gpuEnabled: false,
-          cpuLimit: this.options.cpuLimit,
-          memoryLimitMb: this.options.memoryLimitMb,
+          cpuLimitPercent: this.options.cpuLimit,
+          memoryLimitBytes: this.options.memoryLimitMb
+            ? this.options.memoryLimitMb * 1024 * 1024
+            : undefined,
         },
       },
     });
@@ -180,10 +185,13 @@ export class NodeWorkerDaemon {
       const freeMem = os.freemem();
 
       const hb = createEnvelope("worker.heartbeat", this.workerId, {
+        workerId: this.workerId,
         roomId: this.options.roomId,
         status: this.activeTasks.size > 0 ? "busy" : "online",
         cpuUtilization: 15,
-        memoryAvailableBytes: freeMem,
+        memoryAvailable: freeMem,
+        memoryUtilization: Math.round(((totalMem - freeMem) / totalMem) * 100),
+        gpuUtilizations: [],
         activeTaskIds: Array.from(this.activeTasks),
       });
 
@@ -207,7 +215,8 @@ export class NodeWorkerDaemon {
   }
 
   private async executeTask(manifest: TaskManifest): Promise<void> {
-    const { taskId, jobId } = manifest;
+    const { taskId, jobId, attempt } = manifest;
+    const taskStartMs = Date.now();
     this.activeTasks.add(taskId);
     console.log(`[node-worker] Starting task ${taskId} (job ${jobId}, entrypoint: ${manifest.entrypoint || "script"})...`);
 
@@ -217,6 +226,8 @@ export class NodeWorkerDaemon {
         taskId,
         jobId,
         workerId: this.workerId,
+        attempt,
+        startedAt: taskStartMs,
       });
       this.ws.send(encodeEnvelope(startEnv));
     }
@@ -284,10 +295,13 @@ export class NodeWorkerDaemon {
       console.log(`[node-worker] Task ${taskId} compute completed successfully.`);
 
       // 3. Upload output artifact if exists
-      let outputArtifactId: string | undefined;
+      const ulStartMs = Date.now();
+      let outputRef: ArtifactRef | undefined;
       if (existsSync(outputPath)) {
-        outputArtifactId = await this.uploadArtifact(outputPath, "output.json");
+        outputRef = await this.uploadArtifact(outputPath, manifest.outputFilename || "output.json", jobId);
       }
+      const uploadMs = Date.now() - ulStartMs;
+      const durationMs = Date.now() - taskStartMs;
 
       // 4. Send task.completed
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -295,12 +309,13 @@ export class NodeWorkerDaemon {
           taskId,
           jobId,
           workerId: this.workerId,
-          outputArtifactId,
-          metrics: {
-            durationMs: 120,
-            cpuTimeMs: 100,
-            peakRssBytes: 15 * 1024 * 1024,
-          },
+          attempt,
+          durationMs,
+          downloadMs: 0,
+          computeMs: Math.max(0, durationMs - uploadMs),
+          uploadMs,
+          output: outputRef,
+          exitCode: 0,
         });
         this.ws.send(encodeEnvelope(compEnv));
       }
@@ -313,11 +328,10 @@ export class NodeWorkerDaemon {
           taskId,
           jobId,
           workerId: this.workerId,
-          error: {
-            code: "TASK_EXECUTION_FAILED",
-            message: err instanceof Error ? err.message : String(err),
-            retryable: false,
-          },
+          attempt,
+          code: "EXECUTION_FAILED",
+          message: err instanceof Error ? err.message : String(err),
+          retryable: false,
         });
         this.ws.send(encodeEnvelope(failEnv));
       }
@@ -349,13 +363,13 @@ export class NodeWorkerDaemon {
     writeFileSync(destPath, buf);
   }
 
-  private async uploadArtifact(filePath: string, filename: string): Promise<string> {
+  private async uploadArtifact(filePath: string, filename: string, jobId: string): Promise<ArtifactRef> {
     const { coordinator, token, roomId } = this.options;
     const buf = readFileSync(filePath);
     const sha = createHash("sha256").update(buf).digest("hex");
     const ts = Math.floor(Date.now() / 1000);
 
-    const initPath = "/api/artifacts/init";
+    const initPath = COORDINATOR_ROUTES.ARTIFACTS_INIT;
     const initSig = computeRequestSignature(token, "POST", initPath, ts, roomId);
     const initRes = await fetch(`${coordinator}${initPath}`, {
       method: "POST",
@@ -365,7 +379,7 @@ export class NodeWorkerDaemon {
         "x-sharedots-ts": String(ts),
         "x-sharedots-sig": initSig,
       },
-      body: JSON.stringify({ filename, sizeBytes: buf.byteLength, sha256: sha }),
+      body: JSON.stringify({ jobId, filename, sizeBytes: buf.byteLength, sha256: sha }),
     });
 
     if (!initRes.ok) {
@@ -373,7 +387,7 @@ export class NodeWorkerDaemon {
     }
     const { artifactId } = (await initRes.json()) as { artifactId: string };
 
-    const chunkPath = `/api/artifacts/${artifactId}/chunks/0`;
+    const chunkPath = COORDINATOR_ROUTES.artifactChunk(artifactId, 0);
     const chunkSig = computeRequestSignature(token, "PUT", chunkPath, ts, roomId);
     await fetch(`${coordinator}${chunkPath}`, {
       method: "PUT",
@@ -386,9 +400,9 @@ export class NodeWorkerDaemon {
       body: buf,
     });
 
-    const finPath = `/api/artifacts/${artifactId}/finalize`;
+    const finPath = COORDINATOR_ROUTES.artifactFinalize(artifactId);
     const finSig = computeRequestSignature(token, "POST", finPath, ts, roomId);
-    await fetch(`${coordinator}${finPath}`, {
+    const finRes = await fetch(`${coordinator}${finPath}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -399,7 +413,10 @@ export class NodeWorkerDaemon {
       body: JSON.stringify({ totalChunks: 1, sha256: sha }),
     });
 
-    return artifactId;
+    if (!finRes.ok) {
+      throw new Error(`Failed to finalize artifact upload: HTTP ${finRes.status}`);
+    }
+    return (await finRes.json()) as ArtifactRef;
   }
 
   public stop(): void {
@@ -432,9 +449,9 @@ if (argv1.endsWith("node-worker.js") || argv1.endsWith("node-worker.ts")) {
   let token = process.env.SHAREDOTS_TOKEN || "";
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--coordinator" && args[i + 1]) coordinator = args[++i];
-    if (args[i] === "--room-id" && args[i + 1]) roomId = args[++i];
-    if (args[i] === "--token" && args[i + 1]) token = args[++i];
+    if (args[i] === "--coordinator" && args[i + 1]) coordinator = args[++i]!;
+    if (args[i] === "--room-id" && args[i + 1]) roomId = args[++i]!;
+    if (args[i] === "--token" && args[i + 1]) token = args[++i]!;
   }
 
   if (!roomId || !token) {

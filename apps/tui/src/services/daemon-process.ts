@@ -1,7 +1,11 @@
 import { ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import {
+  getSharedotsHome,
+  resolveDaemonBinary as resolveSharedDaemonBinary,
+  resolveNodeWorkerScript as resolveSharedNodeWorkerScript,
+} from "@sharedots/presets";
 
 export type DaemonStatus = "STOPPED" | "SPAWNING" | "RUNNING" | "DETACHED";
 
@@ -30,64 +34,13 @@ export interface DaemonInfo {
 
 export type DaemonLogListener = (line: string, level: "INFO" | "WARN" | "ERROR" | "DEBUG") => void;
 
-function getSharedotsHome(): string {
-  const dir = process.env.SHAREDOTS_HOME
-    ? path.resolve(process.env.SHAREDOTS_HOME)
-    : path.join(os.homedir(), ".sharedots");
-  mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
 export function resolveDaemonBinary(): string {
-  if (process.env.SHAREDOTS_DAEMON_BIN && existsSync(process.env.SHAREDOTS_DAEMON_BIN)) {
-    return process.env.SHAREDOTS_DAEMON_BIN;
-  }
-
-  const isWin = process.platform === "win32";
-  const exe = isWin ? "sharedots-daemon.exe" : "sharedots-daemon";
-
-  // Check known repo and package locations
-  const cwd = process.cwd();
-  const home = getSharedotsHome();
-  const appDataNpm = process.env.APPDATA ? path.join(process.env.APPDATA, "npm", exe) : null;
-  const candidates = [
-    path.join(__dirname, "..", "bin", exe),
-    path.join(__dirname, "bin", exe),
-    path.join(home, "bin", exe),
-    ...(appDataNpm ? [appDataNpm] : []),
-    path.resolve(__dirname, "../../../packages/cli/bin", exe),
-    path.resolve(__dirname, "../../packages/cli/bin", exe),
-    path.join(cwd, "packages", "cli", "bin", exe),
-    path.join(cwd, "target", "release", exe),
-    path.join(cwd, "target", "debug", exe),
-    path.join(cwd, "..", "target", "release", exe),
-    path.join(cwd, "..", "target", "debug", exe),
-    path.join(cwd, "..", "..", "target", "release", exe),
-    path.join(cwd, "..", "..", "target", "debug", exe),
-  ];
-
-  for (const cand of candidates) {
-    if (existsSync(cand)) return path.resolve(cand);
-  }
-
-  return exe; // PATH fallback
+  const exe = process.platform === "win32" ? "sharedots-daemon.exe" : "sharedots-daemon";
+  return resolveSharedDaemonBinary(__dirname) ?? exe;
 }
 
 export function resolveNodeWorkerScript(): string | null {
-  const candidates = [
-    path.resolve(__dirname, "node-worker.js"),
-    path.resolve(__dirname, "..", "dist", "node-worker.js"),
-    path.resolve(__dirname, "../../../packages/cli/dist/node-worker.js"),
-    path.resolve(__dirname, "../../packages/cli/dist/node-worker.js"),
-    path.resolve(__dirname, "../../../packages/cli/src/node-worker.ts"),
-    path.resolve(__dirname, "../../packages/cli/src/node-worker.ts"),
-    path.join(process.cwd(), "packages", "cli", "dist", "node-worker.js"),
-    path.join(process.cwd(), "packages", "cli", "src", "node-worker.ts"),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c)) return path.resolve(c);
-  }
-  return null;
+  return resolveSharedNodeWorkerScript(__dirname);
 }
 
 export function buildDaemonArgs(opts: DaemonLaunchOptions): string[] {

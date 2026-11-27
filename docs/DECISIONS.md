@@ -21,4 +21,4 @@
 - **Rationale**: Preserves the mandated technology stack while keeping the initial scope honest and avoiding unverified sandbox claims.
 
 ## ADR-006: Package Naming for Developer Ergonomics
-- **Decision**: Name `packages/sdk` as `sharedots` so developer code uses `import { Sharedots } from "sharedots"`, while internal packages use `@sharedots/*` (`@sharedots/protocol`, `@sharedots/cli`, `@sharedots/coordinator`, `@sharedots/dashboard`).
+- **Decision**: Name `packages/sdk` as `sharedots` so developer code uses `import { Sharedots } from "sharedots"`, while internal packages use `@sharedots/*` (`@sharedots/protocol`, `@sharedots/presets`, `@sharedots/cli`, `@sharedots/coordinator`, `@sharedots/web-frontend`, `@sharedots/web-backend`).

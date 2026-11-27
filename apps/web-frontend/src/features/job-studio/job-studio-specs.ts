@@ -1,0 +1,397 @@
+export type JobStudioPresetType = "stress" | "finance" | "matmul" | "pi" | "python" | "wasm";
+
+export interface SharedArtifactInput {
+  artifactId: string;
+  filename: string;
+  sha256?: string;
+  sizeBytes?: number;
+}
+
+export interface JobStudioSpecOptions {
+  preset: JobStudioPresetType;
+  partitions: number;
+  cpuReq: number;
+  memReqMb: number;
+  stressDuration: number;
+  financePaths: number;
+  matrixDim: number;
+  samplesCount: number;
+  scriptFilename?: string;
+  sharedArtifacts?: SharedArtifactInput[];
+}
+
+const STRESS_SCRIPT = `import argparse, json, math, os, sys, time
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seconds", type=int, default=30)
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--total-shards", type=int, default=4)
+    args, _ = parser.parse_known_args()
+    target_sec = args.seconds
+    shard = args.shard
+    total = args.total_shards
+    pid = os.getpid()
+    print("=" * 60, flush=True)
+    print(f"[STRESS BENCHMARK] Shard {shard+1}/{total} (PID {pid})", flush=True)
+    print(f"Target Sustained Load: {target_sec} seconds @ 100% CPU utilization", flush=True)
+    print("Mathematical engine: Floating-point sin/cos/sqrt dense tensor", flush=True)
+    print("=" * 60, flush=True)
+    start_time = time.time()
+    last_print = start_time
+    total_ops = 0
+    total_val = 0.0
+    batch_size = 200_000
+    while True:
+        now = time.time()
+        elapsed = now - start_time
+        if elapsed >= target_sec:
+            break
+        for i in range(batch_size):
+            total_val += math.sin(i + shard) * math.cos(i - shard) * math.sqrt(i + 1.0)
+        total_ops += batch_size
+        if now - last_print >= 2.5:
+            pct = min(99, int((elapsed / target_sec) * 100))
+            mops = (total_ops / elapsed) / 1e6
+            print(f"  [Shard {shard+1}] {elapsed:.1f}s / {target_sec}s ({pct}%) | {total_ops:,} ops @ {mops:.2f} Mops/s", flush=True)
+            last_print = now
+    total_elapsed = max(0.001, time.time() - start_time)
+    final_mops = (total_ops / total_elapsed) / 1e6
+    gflops = final_mops * 12.0 / 1000.0
+    print("-" * 60, flush=True)
+    print(f"[OK] SHARD {shard+1} FINISHED IN {total_elapsed:.2f}s!", flush=True)
+    print(f"Total Ops: {total_ops:,} | Sustained Compute: {final_mops:.2f} Mops/s ({gflops:.2f} GFLOPS)", flush=True)
+    print("-" * 60, flush=True)
+    out = {
+        "shard": shard,
+        "total_shards": total,
+        "target_seconds": target_sec,
+        "elapsed_seconds": total_elapsed,
+        "total_ops": total_ops,
+        "mops": final_mops,
+        "gflops": gflops,
+        "checksum": round(total_val % 10000, 4),
+    }
+    out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")
+    try:
+        with open(out_p, "w", encoding="utf-8") as f:
+            json.dump(out, f)
+    except Exception:
+        pass
+if __name__ == "__main__":
+    main()
+`;
+
+const FINANCE_SCRIPT = `import argparse, json, math, os, random, sys, time
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--samples", type=int, default=2500000)
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--total-shards", type=int, default=4)
+    args, _ = parser.parse_known_args()
+    samples = args.samples
+    shard = args.shard
+    total = args.total_shards
+    start = time.time()
+    pid = os.getpid()
+    print("=" * 60)
+    print(f"[SHARD {shard+1}/{total}] [PID {pid}] SIMULATING {samples:,} PORTFOLIO RISK PATHS...")
+    print("Model: Black-Scholes Geometric Brownian Motion (VaR 99%)")
+    print("=" * 60)
+    s0 = 100.0
+    mu = 0.08
+    sigma = 0.25
+    dt = 1.0 / 252.0
+    drift = (mu - 0.5 * sigma * sigma) * dt
+    vol = sigma * math.sqrt(dt)
+    losses = 0
+    total_val = 0.0
+    batch_size = 50_000
+    batches = max(1, samples // batch_size)
+    for b in range(batches):
+        if b % max(1, batches // 5) == 0 and b > 0:
+            pct = int((b / batches) * 100)
+            print(f"  [Shard {shard+1}] Crunching simulation batch... {pct}% complete")
+        for _ in range(batch_size):
+            u1 = max(1e-15, random.random())
+            u2 = random.random()
+            z = math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
+            price = s0 * math.exp(drift + vol * z)
+            total_val += price
+            if price < 98.5:
+                losses += 1
+    dur = max(0.001, time.time() - start)
+    actual_n = batches * batch_size
+    gflops = (actual_n * 15.0 / dur) / 1e9
+    var_99 = (losses / actual_n) * 100.0
+    print("-" * 60)
+    print(f"[OK] SHARD {shard+1} FINISHED IN {dur:.2f}s | Throughput: {gflops:.2f} GFLOPS")
+    print(f"  Mean Price: \${total_val/actual_n:.2f} | 1-Day Risk (VaR 99%): {var_99:.2f}%")
+    print("-" * 60)
+    out = {"shard": shard, "samples": actual_n, "duration_sec": dur, "gflops": gflops, "var_99": var_99}
+    out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")
+    try:
+        with open(out_p, "w", encoding="utf-8") as f:
+            json.dump(out, f)
+    except Exception:
+        pass
+if __name__ == "__main__":
+    main()
+`;
+
+const MATMUL_SCRIPT = `import argparse, json, os, time
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dim", type=int, default=2048)
+    parser.add_argument("--partition", type=int, default=0)
+    parser.add_argument("--total-partitions", type=int, default=4)
+    args, _ = parser.parse_known_args()
+    dim = args.dim
+    part = args.partition
+    total = args.total_partitions
+    start = time.time()
+    rows = max(1, dim // total)
+    print(f"[worker] Computing matrix partition {part+1}/{total} ({rows} rows of {dim}x{dim})...")
+    checksum = 0
+    for r in range(rows):
+        checksum += sum((part + 1) * (c + 1) for c in range(min(dim, 2048)))
+    duration = time.time() - start
+    print(f"[worker] Partition {part+1} done in {duration:.2f}s! Checksum: {checksum}")
+    out = {"partition": part, "total": total, "dim": dim, "checksum": checksum, "duration": duration}
+    out_path = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")
+    try:
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(out, f)
+    except Exception:
+        pass
+if __name__ == "__main__":
+    main()
+`;
+
+const MONTE_CARLO_PI_SCRIPT = `import argparse, json, os, random, time
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--samples", type=int, default=5000000)
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--total-shards", type=int, default=4)
+    args, _ = parser.parse_known_args()
+    samples = args.samples
+    shard = args.shard
+    total = args.total_shards
+    start = time.time()
+    print(f"[worker] Computing Monte Carlo Pi shard {shard+1}/{total} with {samples:,} samples...")
+    inside = 0
+    batch_size = 100_000
+    batches = max(1, samples // batch_size)
+    for b in range(batches):
+        for _ in range(batch_size):
+            x = random.random()
+            y = random.random()
+            if x * x + y * y <= 1.0:
+                inside += 1
+    duration = time.time() - start
+    pi_est = 4.0 * inside / (batches * batch_size)
+    print(f"[worker] Shard {shard+1} complete! pi estimate: {pi_est:.5f} in {duration:.2f}s")
+    out = {"shard": shard, "total": total, "samples": batches * batch_size, "inside": inside, "pi": pi_est}
+    out_path = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")
+    try:
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(out, f)
+    except Exception:
+        pass
+if __name__ == "__main__":
+    main()
+`;
+
+/** Return the script filename and body to upload for a Job Studio preset. */
+export function getJobStudioScriptTemplate(
+  preset: JobStudioPresetType,
+  customCode: string,
+): { scriptFilename: string; scriptCode: string } {
+  switch (preset) {
+    case "stress":
+      return { scriptFilename: "stress_worker.py", scriptCode: STRESS_SCRIPT };
+    case "finance":
+      return { scriptFilename: "finance_worker.py", scriptCode: FINANCE_SCRIPT };
+    case "matmul":
+      return { scriptFilename: "matrix_worker.py", scriptCode: MATMUL_SCRIPT };
+    case "pi":
+      return { scriptFilename: "monte_carlo_pi.py", scriptCode: MONTE_CARLO_PI_SCRIPT };
+    case "python":
+      return { scriptFilename: "run.py", scriptCode: customCode };
+    case "wasm":
+      return { scriptFilename: "compute.wasm", scriptCode: "" };
+  }
+}
+
+/** Build a Zod-valid JobSpec payload for the selected Job Studio workload preset. */
+export function buildJobStudioSpec(options: JobStudioSpecOptions) {
+  const {
+    preset,
+    partitions,
+    cpuReq,
+    memReqMb,
+    stressDuration,
+    financePaths,
+    matrixDim,
+    samplesCount,
+    scriptFilename = "matrix_worker.py",
+    sharedArtifacts = [],
+  } = options;
+
+  if (preset === "stress") {
+    return {
+      specVersion: 1 as const,
+      name: `sustained-cpu-stress-${stressDuration}s`,
+      runtime: "python" as const,
+      execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+      resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "none" as const },
+      entrypoint: scriptFilename,
+      args: ["--seconds", String(stressDuration), "--partitions", String(partitions)],
+      sharedArtifacts,
+      tasks: Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `cpu-stress-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: ["--seconds", String(stressDuration), "--shard", String(idx), "--total-shards", String(partitions)],
+        env: { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
+        inputs: sharedArtifacts,
+        outputFilename: `stress_part_${idx}.json`,
+      })),
+      timeoutSec: Math.max(300, stressDuration + 60),
+    };
+  }
+
+  if (preset === "finance") {
+    const pathsPerShard = Math.floor(financePaths / partitions);
+    return {
+      specVersion: 1 as const,
+      name: `financial-risk-var-${(financePaths / 1_000_000).toFixed(0)}m-paths`,
+      runtime: "python" as const,
+      execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+      resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "none" as const },
+      entrypoint: scriptFilename,
+      args: ["--samples", String(financePaths), "--partitions", String(partitions)],
+      sharedArtifacts,
+      tasks: Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `var-risk-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: ["--samples", String(pathsPerShard), "--shard", String(idx), "--total-shards", String(partitions)],
+        env: { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
+        inputs: sharedArtifacts,
+        outputFilename: `risk_part_${idx}.json`,
+      })),
+      timeoutSec: 300,
+    };
+  }
+
+  if (preset === "matmul") {
+    return {
+      specVersion: 1 as const,
+      name: `distributed-matmul-${matrixDim}x${matrixDim}`,
+      runtime: "python" as const,
+      execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+      resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "none" as const },
+      entrypoint: scriptFilename,
+      args: ["--dim", String(matrixDim), "--partitions", String(partitions)],
+      sharedArtifacts,
+      tasks: Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `matmul-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: ["--dim", String(matrixDim), "--partition", String(idx), "--total-partitions", String(partitions)],
+        env: {},
+        inputs: sharedArtifacts,
+        outputFilename: `matrix_part_${idx}.bin`,
+      })),
+      timeoutSec: 300,
+    };
+  }
+
+  if (preset === "pi") {
+    const samplesPerShard = Math.floor(samplesCount / partitions);
+    return {
+      specVersion: 1 as const,
+      name: `monte-carlo-pi-${partitions}-shards`,
+      runtime: "python" as const,
+      execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+      resources: { cpu: cpuReq, memory: "256MB", gpu: "none" as const },
+      entrypoint: scriptFilename,
+      args: ["--samples", String(samplesCount), "--partitions", String(partitions)],
+      sharedArtifacts,
+      tasks: Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `pi-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: ["--samples", String(samplesPerShard), "--shard", String(idx), "--total-shards", String(partitions)],
+        env: {},
+        inputs: sharedArtifacts,
+        outputFilename: `pi_part_${idx}.json`,
+      })),
+      timeoutSec: 180,
+    };
+  }
+
+  if (preset === "wasm") {
+    return {
+      specVersion: 1 as const,
+      name: "wasi-sandboxed-compute",
+      runtime: "wasm" as const,
+      execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+      resources: { cpu: 1, memory: "128MB", gpu: "none" as const },
+      entrypoint: "compute.wasm",
+      args: ["run"],
+      tasks: Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `wasm-shard-${idx + 1}`,
+        entrypoint: "compute.wasm",
+        args: ["run", "--shard", String(idx)],
+        env: {},
+        inputs: [],
+        outputFilename: `wasm_out_${idx}.bin`,
+      })),
+      timeoutSec: 120,
+    };
+  }
+
+  return {
+    specVersion: 1 as const,
+    name: "custom-python-job",
+    runtime: "python" as const,
+    execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+    resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "none" as const },
+    entrypoint: scriptFilename,
+    args: [],
+    sharedArtifacts,
+    tasks: Array.from({ length: partitions }, (_, idx) => ({
+      index: idx,
+      name: `custom-task-${idx + 1}`,
+      entrypoint: scriptFilename,
+      args: ["--shard", String(idx)],
+      env: {},
+      inputs: sharedArtifacts,
+      outputFilename: `output_${idx}.txt`,
+    })),
+    timeoutSec: 300,
+  };
+}

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { APP_ROUTES, PROTECTED_ACCOUNT_ROUTES, isRoutePrefixMatch } from "./routes";
 
 const options = {
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1",
@@ -11,11 +12,11 @@ const API = axios.create(options);
 export const APIRefresh = axios.create(options);
 APIRefresh.interceptors.response.use((response) => response);
 
-const PROTECTED_PATH_PREFIXES = ["/home", "/sessions", "/dashboard"];
-
 function isProtectedPath(pathname: string): boolean {
-  return PROTECTED_PATH_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  return (
+    isRoutePrefixMatch(pathname, PROTECTED_ACCOUNT_ROUTES) ||
+    pathname === APP_ROUTES.dashboard ||
+    pathname.startsWith(`${APP_ROUTES.dashboard}/`)
   );
 }
 
@@ -33,7 +34,7 @@ API.interceptors.response.use(
           return APIRefresh(error.config);
         } catch {
           if (typeof window !== "undefined" && isProtectedPath(window.location.pathname)) {
-            window.location.href = "/login";
+            window.location.href = APP_ROUTES.login;
           }
         }
       }

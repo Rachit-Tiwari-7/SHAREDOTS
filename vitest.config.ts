@@ -31,6 +31,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@sharedots/protocol": resolve(__dirname, "packages/protocol/src/index.ts"),
+      "@sharedots/presets": resolve(__dirname, "packages/presets/src/index.ts"),
       "@sharedots/sdk": resolve(__dirname, "packages/sdk/src/index.ts"),
     },
   },
