@@ -37,6 +37,7 @@ export const SITE_META = {
   shortDescription:
     "Pool idle CPU, RAM, and GPU across machines into one distributed compute mesh with 60fps P2P Remote-Dots desktop streaming.",
   repoUrl: "https://github.com/Rachit-Tiwari-7/SHAREDOTS",
+  githubStars: 2,
   ogImagePath: "/og-preview.jpg",
   iconPath: "/sharedots-icon.png",
   faviconPath: "/favicon.svg",

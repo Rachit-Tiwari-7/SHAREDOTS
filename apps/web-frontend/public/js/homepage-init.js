@@ -11,7 +11,7 @@
   };
   var headline = document.querySelector('.homepage-v3 .hero-headline') || document.querySelector('.hero-headline');
   var sub = document.querySelector('.homepage-v3 .hero-sub') || document.querySelector('.hero-sub');
-  if (!headline || !sub) return;
+  if (!headline || !sub || headline.getAttribute('data-react-hero') === '1') return;
 
   function resolveHeadlineHtml(variant) {
     return HEADLINES.control;
@@ -104,10 +104,35 @@
 const heroReveals = document.querySelectorAll('.hero-section .reveal');
 const heroSkip = new Set(heroReveals);
 const revealEls = Array.from(document.querySelectorAll('.reveal')).filter(el => !heroSkip.has(el));
+function markVisible(el) {
+  if (el && !el.classList.contains('is-visible')) {
+    el.classList.add('is-visible');
+  }
+}
 const revealObs = new IntersectionObserver((entries) => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-visible'); revealObs.unobserve(e.target); } });
-}, { threshold: 0.15 });
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      markVisible(e.target);
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.01, rootMargin: '120px 0px 120px 0px' });
 revealEls.forEach(el => revealObs.observe(el));
+
+function sweepVisibleReveals() {
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+  revealEls.forEach(el => {
+    if (el.classList.contains('is-visible')) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= vh + 120) {
+      markVisible(el);
+      try { revealObs.unobserve(el); } catch (_) { /* ignore */ }
+    }
+  });
+}
+sweepVisibleReveals();
+window.addEventListener('scroll', sweepVisibleReveals, { passive: true });
+window.addEventListener('hashchange', sweepVisibleReveals);
 
 /* Hero reveals — desktop: wait for a small scroll so the fade feels tied
    to scrolling (not first paint). Mobile: show as soon as in view; on narrow

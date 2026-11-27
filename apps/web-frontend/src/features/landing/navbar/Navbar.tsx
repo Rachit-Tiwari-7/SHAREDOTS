@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import useAuth from "@/hooks/use-auth";
 import { CircuitLogoSvg } from "@/components/logo";
+import { GitHubStarsButton } from "@/components/GitHubStarsButton";
 import { APP_ROUTES } from "@/lib/routes";
 
 const NAV_ITEMS = [
@@ -14,6 +15,11 @@ const NAV_ITEMS = [
   { hash: "#platform", label: "Platform" },
   { hash: "#download", label: "Download" },
   { hash: "#footer", label: "Contact" },
+] as const;
+
+const ROUTE_NAV_LINKS = [
+  { href: APP_ROUTES.howItWorks, label: "RemoteDots AI Guide" },
+  { href: APP_ROUTES.animatedExplainer, label: "Animated Explainer" },
 ] as const;
 
 export default function Navbar() {
@@ -74,6 +80,7 @@ export default function Navbar() {
           </div>
 
           <div className="navbar-actions">
+            <GitHubStarsButton variant="navbar" />
             {isAuthenticated ? (
               <>
                 <Link href={APP_ROUTES.account} className="btn btn-secondary btn-sm navbar-cta-demo">
@@ -174,6 +181,18 @@ export default function Navbar() {
                   {item.label}
                 </Link>
               ))}
+              {ROUTE_NAV_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="mobile-nav-link"
+                  data-mobile-nav-close=""
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <GitHubStarsButton variant="drawer" />
             </nav>
           </div>
 

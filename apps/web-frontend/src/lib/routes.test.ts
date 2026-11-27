@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   APP_ROUTES,
   AUTH_ROUTES,
+  EXTERNAL_ROUTES,
   PROTECTED_ACCOUNT_ROUTES,
   VALID_SIDEBAR_NAVS,
   VALID_TOP_TABS,
@@ -11,6 +12,12 @@ import {
 } from "./routes";
 
 describe("Frontend Route Helpers (APP_ROUTES)", () => {
+  it("exposes public explainer and GitHub repository routes consistently", () => {
+    expect(APP_ROUTES.howItWorks).toBe("/how-it-works");
+    expect(APP_ROUTES.animatedExplainer).toBe("/animated-explainer");
+    expect(EXTERNAL_ROUTES.githubRepo).toBe("https://github.com/Rachit-Tiwari-7/SHAREDOTS");
+  });
+
   it("keeps protected and auth route lists disjoint", () => {
     const protectedSet = new Set<string>(PROTECTED_ACCOUNT_ROUTES);
     for (const authRoute of AUTH_ROUTES) {

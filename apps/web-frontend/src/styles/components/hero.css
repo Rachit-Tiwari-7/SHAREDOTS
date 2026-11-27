@@ -951,6 +951,12 @@
 
 .homepage-v3 .announce-pill .pill-badge{white-space:nowrap;flex-shrink:0;}
 
+/* Guarantee hero text never stays trapped at opacity:0 during client navigation or HMR */
+.js .homepage-v3 .hero-headline.is-split,
+.js .homepage-v3 .hero-sub.is-split{opacity:1;}
+.homepage-v3 .hero-headline .hero-line,
+.homepage-v3 .hero-sub .hero-line{transition-duration:1.05s;}
+
 @media (max-width:768px){
   body.homepage-v3{--hp-hero-top:86px;--hp-hero-column-gap:16px;}
   .homepage-v3 .hero-section{gap:16px;min-height:auto;}
