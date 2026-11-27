@@ -92,7 +92,7 @@ const Sessions = () => {
         <h3 className="text-base tracking-tight text-[#101828] font-bold mb-1">
           Active Sessions
         </h3>
-        <p className="mb-6 max-w-xl text-xs text-[#64748B] font-normal leading-relaxed">
+        <p className="hidden md:block mb-6 max-w-xl text-xs text-[#64748B] font-normal leading-relaxed">
           Devices currently signed into your Sharedots account. You can sign out any active session below.
         </p>
         {isLoading ? (

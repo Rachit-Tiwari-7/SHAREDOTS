@@ -160,7 +160,7 @@ export function WorkerProcessInspector({
                 {caps.hostname || targetWorker.workerId}
               </span>
             </div>
-            <p className="text-[11px] text-[#64748B]">
+            <p className="hidden md:block text-[11px] text-[#64748B]">
               {caps.operatingSystem} ({caps.architecture}) · {caps.cpu.cores} cores · CPU {cpuPct}% · RAM {ramPct}%
               {sys?.uptimeSec ? ` · Uptime ${Math.floor(sys.uptimeSec / 3600)}h` : ""}
             </p>
@@ -284,7 +284,38 @@ export function WorkerProcessInspector({
                   )}
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile Host Process Cards */}
+                <div className="md:hidden space-y-2">
+                  {hostProcesses.map((p) => (
+                    <div
+                      key={`${p.pid}-${p.name}`}
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-mono text-xs font-bold text-[#101828]">
+                          {p.name}
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#64748B]">
+                          PID {p.pid}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="font-sans text-[#475467]">{p.role || "host-process"}</span>
+                        <div className="flex items-center gap-3">
+                          <span className="text-[#101828]">
+                            {p.memoryMb !== undefined ? `${p.memoryMb} MB` : "—"}
+                          </span>
+                          <span className="text-[#64748B]">
+                            {p.cpuPct !== undefined ? `${p.cpuPct.toFixed(1)}%` : "—"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Host Processes Table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#E2E8F0] text-[11px] font-bold uppercase text-[#64748B]">
@@ -352,37 +383,84 @@ export function WorkerProcessInspector({
                 Submit a job from <strong>Job Shards</strong> to watch partitions execute here.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[11px] font-bold uppercase text-[#64748B]">
-                      <th className="py-2 pr-4">Job / Shard</th>
-                      <th className="py-2 pr-4">Runtime</th>
-                      <th className="py-2 pr-4">Status</th>
-                      <th className="py-2 pr-4">Attempt</th>
-                      <th className="py-2">Compute / Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] font-mono">
-                    {assignedTasks.map((t) => (
-                      <tr key={t.taskId} className="hover:bg-[#F9FAFB]">
-                        <td className="py-2 pr-4">
-                          <div className="font-bold text-[#101828]">{t.jobName}</div>
-                          <div className="text-[10px] text-[#64748B]">
+              <>
+                {/* Mobile Assigned Shard Cards */}
+                <div className="md:hidden space-y-2">
+                  {assignedTasks.map((t) => (
+                    <div
+                      key={t.taskId}
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2 font-mono"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold text-[#101828]">{t.jobName}</div>
+                          <div className="truncate text-[10px] text-[#64748B]">
                             shard #{t.taskIndex + 1} · {t.taskId}
                           </div>
-                        </td>
-                        <td className="py-2 pr-4 text-[#475467]">{t.runtime}</td>
-                        <td className="py-2 pr-4 uppercase font-bold text-[#153026]">{t.status}</td>
-                        <td className="py-2 pr-4 text-[#64748B]">#{t.attempt}</td>
-                        <td className="py-2 text-[#101828]">
-                          {formatDuration(t.computeMs)} / {formatDuration(t.durationMs)}
-                        </td>
+                        </div>
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-bold uppercase text-[#153026]">
+                          {t.status}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 border-t border-[#E2E8F0]/80 pt-2 text-[10px]">
+                        <div>
+                          <span className="block font-sans text-[9px] font-bold uppercase text-[#94A3B8]">
+                            Runtime
+                          </span>
+                          <span className="text-[#475467]">{t.runtime}</span>
+                        </div>
+                        <div>
+                          <span className="block font-sans text-[9px] font-bold uppercase text-[#94A3B8]">
+                            Attempt
+                          </span>
+                          <span className="text-[#64748B]">#{t.attempt}</span>
+                        </div>
+                        <div>
+                          <span className="block font-sans text-[9px] font-bold uppercase text-[#94A3B8]">
+                            Compute / Total
+                          </span>
+                          <span className="text-[#101828]">
+                            {formatDuration(t.computeMs)} / {formatDuration(t.durationMs)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Assigned Shards Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-[11px] font-bold uppercase text-[#64748B]">
+                        <th className="py-2 pr-4">Job / Shard</th>
+                        <th className="py-2 pr-4">Runtime</th>
+                        <th className="py-2 pr-4">Status</th>
+                        <th className="py-2 pr-4">Attempt</th>
+                        <th className="py-2">Compute / Total</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F5F9] font-mono">
+                      {assignedTasks.map((t) => (
+                        <tr key={t.taskId} className="hover:bg-[#F9FAFB]">
+                          <td className="py-2 pr-4">
+                            <div className="font-bold text-[#101828]">{t.jobName}</div>
+                            <div className="text-[10px] text-[#64748B]">
+                              shard #{t.taskIndex + 1} · {t.taskId}
+                            </div>
+                          </td>
+                          <td className="py-2 pr-4 text-[#475467]">{t.runtime}</td>
+                          <td className="py-2 pr-4 uppercase font-bold text-[#153026]">{t.status}</td>
+                          <td className="py-2 pr-4 text-[#64748B]">#{t.attempt}</td>
+                          <td className="py-2 text-[#101828]">
+                            {formatDuration(t.computeMs)} / {formatDuration(t.durationMs)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}

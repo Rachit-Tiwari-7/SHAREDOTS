@@ -35,7 +35,7 @@ export function AccountPanel({ section = "security" }: AccountPanelProps) {
                 {user?.userPreferences?.enable2FA ? "2FA Enabled" : "2FA Optional"}
               </span>
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
               {user
                 ? `${user.name} · ${user.email}`
                 : "Manage your Sharedots authenticator, recovery codes, and active devices."}

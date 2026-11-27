@@ -106,7 +106,7 @@ export function NotificationsPanel({ online, onNavigateTarget }: Props) {
                 {online ? "Streaming Live" : "Coordinator Offline"}
               </span>
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
               High-signal cluster alerts, resource guardrails, job transitions, and security changes. Raw output streams live in{" "}
               <button
                 type="button"

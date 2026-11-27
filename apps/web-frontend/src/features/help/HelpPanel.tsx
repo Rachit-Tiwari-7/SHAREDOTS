@@ -75,7 +75,7 @@ pnpm --filter @sharedots/tui dev`;
                 <h1 className="text-xl font-bold text-[#101828] tracking-tight">
                   Installation &amp; CLI Guide
                 </h1>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
                   Install <code className="font-mono font-semibold text-[#101828]">@sharedots/cli</code>,
                   connect a node, and run distributed compute workloads.
                 </p>
@@ -132,7 +132,7 @@ pnpm --filter @sharedots/tui dev`;
             <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
               How Sharedots Mesh Works
             </h2>
-            <p className="text-xs text-[#64748B] mt-1">
+            <p className="hidden md:block text-xs text-[#64748B] mt-1">
               Sharedots splits heavy workloads into verifiable shards and steals work across laptops, desktops, and servers inside isolated HMAC-signed compute rooms.
             </p>
           </div>
@@ -194,7 +194,7 @@ pnpm --filter @sharedots/tui dev`;
         {/* Requirements */}
         <section id="help-requirements" className="scroll-mt-4 space-y-3">
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Requirements</h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="hidden md:block text-xs text-[#64748B]">
             Make sure your machine has these runtimes before installing the Sharedots CLI or joining a worker node:
           </p>
           <ul className="space-y-2 text-xs text-[#344054]">
@@ -240,7 +240,7 @@ pnpm --filter @sharedots/tui dev`;
         {/* Use the CLI (Mac Light Terminal + Package Manager Tabs) */}
         <section id="help-use-cli" className="scroll-mt-4 space-y-3">
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Use the CLI</h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="hidden md:block text-xs text-[#64748B]">
             Run the interactive onboarding wizard directly from your terminal with zero global setup, or install{" "}
             <code className="rounded bg-[#F2F4F7] px-1.5 py-0.5 font-mono text-[11px] text-[#101828]">
               sharedots
@@ -287,7 +287,7 @@ pnpm --filter @sharedots/tui dev`;
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
             1-Click Worker Onboarding
           </h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="hidden md:block text-xs text-[#64748B]">
             Paste these two lines into your terminal on Windows, macOS, or Linux to save{" "}
             <code className="font-mono text-[#101828]">~/.sharedots/worker-config.json</code> and start a worker connected to{" "}
             <code className="font-mono text-[#101828]">{coordinatorUrl}</code>:
@@ -333,7 +333,7 @@ pnpm --filter @sharedots/tui dev`;
             <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
               Set up step by step
             </h2>
-            <p className="text-xs text-[#64748B] mt-1">
+            <p className="hidden md:block text-xs text-[#64748B] mt-1">
               First time using Sharedots? Follow these 5 steps in order to install the CLI, create a room, connect a worker, launch the TUI, and run a distributed job.
             </p>
           </div>
@@ -345,7 +345,7 @@ pnpm --filter @sharedots/tui dev`;
                 1
               </span>
               <h3 className="text-sm font-extrabold text-[#101828]">Install the Sharedots CLI</h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Install{" "}
                 <code className="rounded bg-[#F2F4F7] px-1.5 py-0.5 font-mono text-[11px] text-[#101828]">
                   @sharedots/cli
@@ -381,7 +381,7 @@ pnpm --filter @sharedots/tui dev`;
                 2
               </span>
               <h3 className="text-sm font-extrabold text-[#101828]">Create an isolated compute room</h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Create a room on your Coordinator. This prints your{" "}
                 <code className="font-mono text-[#101828]">ROOM_ID</code>,{" "}
                 <code className="font-mono text-[#101828]">ROOM_SECRET</code>, and a 1-command{" "}
@@ -399,7 +399,7 @@ pnpm --filter @sharedots/tui dev`;
                 3
               </span>
               <h3 className="text-sm font-extrabold text-[#101828]">Join &amp; start your worker node</h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Paste the invite code printed in Step 2 (or join with explicit room flags) and enforce CPU/RAM guardrails.
               </p>
               <MacTerminalBlock
@@ -414,7 +414,7 @@ pnpm --filter @sharedots/tui dev`;
                 4
               </span>
               <h3 className="text-sm font-extrabold text-[#101828]">Launch the Terminal UI (Ink TUI)</h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Monitor connected peers, tune CPU/RAM limits live, scan QR onboarding codes, and launch preset jobs directly from your shell.
               </p>
               <MacTerminalBlock
@@ -429,7 +429,7 @@ pnpm --filter @sharedots/tui dev`;
                 5
               </span>
               <h3 className="text-sm font-extrabold text-[#101828]">Run your first distributed workload</h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="hidden md:block text-xs text-[#64748B]">
                 Partition a Python script across connected workers or run the built-in matrix multiplication benchmark.
               </p>
               <MacTerminalBlock
@@ -447,7 +447,7 @@ pnpm --filter @sharedots/tui dev`;
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
             Python &amp; TypeScript SDKs
           </h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="hidden md:block text-xs text-[#64748B]">
             Call distributed functions directly from your application code using{" "}
             <code className="font-mono text-[#101828]">@client.remote</code> in Python or{" "}
             <code className="font-mono text-[#101828]">Sharedots</code> in TypeScript.
@@ -543,7 +543,7 @@ const result = await job.result();`}
               <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
                 Local Monorepo &amp; TUI Testing
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
                 Developing directly from your local Sharedots monorepo checkout? Start the local Coordinator and Ink TUI from source:
               </p>
             </div>
@@ -569,11 +569,27 @@ const result = await job.result();`}
                 CLI Reference
               </h2>
             </div>
-            <p className="text-xs text-[#64748B]">
+            <p className="hidden md:block text-xs text-[#64748B]">
               Common <code className="font-mono text-[#101828]">sharedots</code> subcommands for rooms, worker daemons, TUI, and distributed jobs.
             </p>
 
-            <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+            {/* Mobile CLI Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#F1F5F9] rounded-xl border border-[#E2E8F0] bg-white">
+              {CLI_COMMANDS.map((item) => (
+                <div key={item.cmd} className="p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-mono text-[12px] [overflow-wrap:anywhere] min-w-0 flex-1">
+                      {highlightLine(item.cmd)}
+                    </div>
+                    <CopyIconButton text={item.cmd} label={`Copy ${item.cmd}`} />
+                  </div>
+                  <p className="text-[11px] text-[#475467]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop CLI Reference Table (>= md, unchanged) */}
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E2E8F0]">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                   <tr>
@@ -636,7 +652,7 @@ const result = await job.result();`}
             <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
               Notifications vs Live Logs &amp; Troubleshooting
             </h2>
-            <p className="text-xs text-[#64748B] mt-1">
+            <p className="hidden md:block text-xs text-[#64748B] mt-1">
               Quick answers for monitoring alerts, daemon loops, and room authentication.
             </p>
           </div>
