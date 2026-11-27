@@ -398,7 +398,7 @@ SHAREDOTS/
 ├── scripts/
 │   ├── bench/              ← Matrix benchmark runner + real JSON results
 │   └── e2e.sh              ← 8-step E2E acceptance suite
-└── docs/                   ← 01_GETTING_STARTED.md .. 21_TUI_BUILD_PROMPT.md
+└── docs/                   ← 01_GETTING_STARTED.md .. 22_SEO.md
 ```
 
 ---
@@ -688,6 +688,7 @@ bash ./scripts/e2e.sh                         # Full 8-step E2E (2 workers · 20
 | [`docs/17_ROADMAP.md`](docs/17_ROADMAP.md) | Completed milestones (`M0–M9`) & upcoming hardening |
 | [`docs/18_FUTURE.md`](docs/18_FUTURE.md) | Upcoming feature blueprints: Output Artifacts Preview & Everyday Workload Templates |
 | [`docs/19_AUDIT_1.md`](docs/19_AUDIT_1.md) | System audit scorecard, architecture diagrams, test proof & security checklist |
+| [`docs/22_SEO.md`](docs/22_SEO.md) | Google Search Console verification, `sitemap.xml`, `robots.txt` & indexing guide |
 
 </div>
 
