@@ -2,7 +2,7 @@
  * Embedded Pure Node.js Worker Daemon Fallback
  * Provides transparent worker execution when the native Rust binary is not installed or available.
  */
-import { execSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -14,12 +14,16 @@ import {
   decodeEnvelope,
   encodeEnvelope,
   type ArtifactRef,
-  type HostProcessInfo,
   type HostServiceInfo,
   type MessageEnvelope,
   type SystemTelemetry,
   type TaskManifest,
 } from "@sharedots/protocol";
+import {
+  getHostTelemetrySnapshot,
+  gpuAdaptersToWorkerGpus,
+  sampleCpuUtilizationPct,
+} from "@sharedots/protocol/host-telemetry";
 import { WebSocket, type RawData } from "ws";
 
 export interface NodeWorkerOptions {
@@ -28,6 +32,7 @@ export interface NodeWorkerOptions {
   token: string;
   cpuLimit?: number;
   memoryLimitMb?: number;
+  gpu?: boolean;
   stateDir?: string;
   workDir?: string;
   workerId?: string;
@@ -90,9 +95,11 @@ export class NodeWorkerDaemon {
       },
     });
 
-    this.ws.on("open", () => {
+    void getHostTelemetrySnapshot().catch(() => null);
+
+    this.ws.on("open", async () => {
       console.log(`[node-worker] Connected to coordinator over WebSocket.`);
-      this.register();
+      await this.register();
       this.startHeartbeat();
     });
 
@@ -120,64 +127,8 @@ export class NodeWorkerDaemon {
     });
   }
 
-  private collectSystemTelemetry(): SystemTelemetry {
-    const processes: HostProcessInfo[] = [];
-    try {
-      if (process.platform === "win32") {
-        const out = execSync("tasklist /FO CSV /NH", {
-          encoding: "utf8",
-          timeout: 1500,
-          stdio: ["ignore", "pipe", "ignore"],
-        });
-        for (const rawLine of out.split(/\r?\n/)) {
-          if (!rawLine.trim()) continue;
-          const cols = rawLine.split('","').map((c) => c.replace(/^"|"$/g, ""));
-          const name = cols[0];
-          const pid = Number(cols[1]);
-          const memStr = (cols[4] || "").replace(/[^\d]/g, "");
-          const memoryMb = memStr ? Math.round(Number(memStr) / 1024) : 0;
-          if (name && Number.isFinite(pid)) {
-            const lower = name.toLowerCase();
-            const role = lower.includes("python")
-              ? "python-runtime"
-              : lower.includes("node") || lower.includes("sharedots")
-                ? "mesh-daemon"
-                : lower.includes("docker") || lower.includes("wsl")
-                  ? "container"
-                  : "host-process";
-            processes.push({ pid, name, memoryMb, role });
-          }
-        }
-      } else {
-        const out = execSync("ps -eo pid=,comm=,pcpu=,rss=", {
-          encoding: "utf8",
-          timeout: 1500,
-          stdio: ["ignore", "pipe", "ignore"],
-        });
-        for (const rawLine of out.split(/\r?\n/)) {
-          const m = rawLine.trim().match(/^(\d+)\s+(\S+)\s+([\d.]+)\s+(\d+)/);
-          if (!m) continue;
-          const pid = Number(m[1]);
-          const name = m[2]!;
-          const cpuPct = Number(m[3]);
-          const memoryMb = Math.round(Number(m[4]) / 1024);
-          const lower = name.toLowerCase();
-          const role = lower.includes("python")
-            ? "python-runtime"
-            : lower.includes("node") || lower.includes("sharedots")
-              ? "mesh-daemon"
-              : lower.includes("docker") || lower.includes("containerd")
-                ? "container"
-                : "host-process";
-          processes.push({ pid, name, cpuPct, memoryMb, role });
-        }
-      }
-    } catch {
-      // Host process inspection unavailable in restricted sandbox
-    }
-
-    processes.sort((a, b) => (b.memoryMb ?? 0) - (a.memoryMb ?? 0));
-
+  private async collectSystemTelemetry(): Promise<SystemTelemetry> {
+    const snap = await getHostTelemetrySnapshot().catch(() => null);
     const services: HostServiceInfo[] = [
       {
         name: "sharedots-node-worker",
@@ -202,19 +153,25 @@ export class NodeWorkerDaemon {
     ];
 
     return {
-      uptimeSec: Math.round(os.uptime()),
-      loadAvg: os.loadavg().map((n) => Number(n.toFixed(2))),
-      processes: processes.slice(0, 12),
+      uptimeSec: snap?.systemTelemetry.uptimeSec ?? Math.round(os.uptime()),
+      loadAvg: snap?.systemTelemetry.loadAvg ?? os.loadavg().map((n) => Number(n.toFixed(2))),
+      processes: (snap?.systemTelemetry.processes ?? []).slice(0, 12),
       services,
+      ...(snap?.systemTelemetry.gpuAdapters ? { gpuAdapters: snap.systemTelemetry.gpuAdapters } : {}),
+      ...(snap?.systemTelemetry.network ? { network: snap.systemTelemetry.network } : {}),
+      ...(snap?.systemTelemetry.disk ? { disk: snap.systemTelemetry.disk } : {}),
+      ...(snap?.systemTelemetry.taskManager ? { taskManager: snap.systemTelemetry.taskManager } : {}),
     };
   }
 
-  private register(): void {
+  private async register(): Promise<void> {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     const cpus = os.cpus();
     const totalMem = os.totalmem();
     const freeMem = os.freemem();
-    const systemTelemetry = this.collectSystemTelemetry();
+    const cpuUtil = sampleCpuUtilizationPct();
+    const systemTelemetry = await this.collectSystemTelemetry();
+    const gpus = gpuAdaptersToWorkerGpus(systemTelemetry.gpuAdapters);
 
     const reg = createEnvelope("worker.register", this.workerId, {
       roomId: this.options.roomId,
@@ -227,14 +184,14 @@ export class NodeWorkerDaemon {
         cpu: {
           model: cpus[0]?.model || "Node Runtime Host CPU",
           cores: cpus.length || 4,
-          utilization: 10,
+          utilization: cpuUtil,
         },
         memory: {
           total: totalMem,
           available: freeMem,
-          utilization: Math.round(((totalMem - freeMem) / totalMem) * 100),
+          utilization: totalMem > 0 ? Math.min(100, Math.round(((totalMem - freeMem) / totalMem) * 100)) : 0,
         },
-        gpus: [],
+        gpus,
         supportedRuntimes: ["python", "wasm"],
         status: "online",
         limits: {
@@ -242,14 +199,16 @@ export class NodeWorkerDaemon {
           memoryLimitBytes: this.options.memoryLimitMb
             ? this.options.memoryLimitMb * 1024 * 1024
             : undefined,
-          gpuEnabled: false,
+          gpuEnabled: Boolean(this.options.gpu && gpus.length > 0),
         },
         systemTelemetry,
       },
     });
 
     this.ws.send(encodeEnvelope(reg));
-    console.log(`[node-worker] Registered capabilities (${cpus.length} cores, ${Math.round(totalMem / (1024 ** 3))}GB RAM).`);
+    console.log(
+      `[node-worker] Registered capabilities (${cpus.length} cores, ${Math.round(totalMem / (1024 ** 3))}GB RAM, ${gpus.length} GPU(s)).`,
+    );
     this.pullNextTask();
   }
 
@@ -273,15 +232,16 @@ export class NodeWorkerDaemon {
 
   private startHeartbeat(): void {
     const intervalSec = this.options.heartbeatIntervalSec || 5;
-    this.heartbeatTimer = setInterval(() => {
+    this.heartbeatTimer = setInterval(async () => {
       if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
       const totalMem = os.totalmem();
       const freeMem = os.freemem();
       const memUtil = totalMem > 0 ? Math.min(100, Math.round(((totalMem - freeMem) / totalMem) * 100)) : 0;
-      const load1 = os.loadavg()[0] || 0;
-      const cores = os.cpus().length || 1;
-      const cpuUtil = Math.min(100, Math.max(5, Math.round((load1 / cores) * 100)));
-      const systemTelemetry = this.collectSystemTelemetry();
+      const cpuUtil = sampleCpuUtilizationPct();
+      const systemTelemetry = await this.collectSystemTelemetry();
+      const gpuUtilizations = (systemTelemetry.gpuAdapters ?? [])
+        .filter((g) => g.kind !== "virtual")
+        .map((g) => g.utilizationPct ?? 0);
 
       const hb = createEnvelope("worker.heartbeat", this.workerId, {
         workerId: this.workerId,
@@ -290,7 +250,7 @@ export class NodeWorkerDaemon {
         cpuUtilization: cpuUtil,
         memoryAvailable: freeMem,
         memoryUtilization: memUtil,
-        gpuUtilizations: [],
+        gpuUtilizations,
         activeTaskIds: Array.from(this.activeTasks),
         systemTelemetry,
       });
@@ -548,10 +508,13 @@ if (argv1.endsWith("node-worker.js") || argv1.endsWith("node-worker.ts")) {
   let roomId = process.env.SHAREDOTS_ROOM_ID || "";
   let token = process.env.SHAREDOTS_TOKEN || "";
 
+  let gpu = false;
+
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--coordinator" && args[i + 1]) coordinator = args[++i]!;
     if (args[i] === "--room-id" && args[i + 1]) roomId = args[++i]!;
     if (args[i] === "--token" && args[i + 1]) token = args[++i]!;
+    if (args[i] === "--gpu") gpu = true;
   }
 
   if (!roomId || !token) {
@@ -559,7 +522,7 @@ if (argv1.endsWith("node-worker.js") || argv1.endsWith("node-worker.ts")) {
     process.exit(1);
   }
 
-  const worker = new NodeWorkerDaemon({ coordinator, roomId, token });
+  const worker = new NodeWorkerDaemon({ coordinator, roomId, token, gpu });
   void worker.start();
 
   process.on("SIGINT", () => {

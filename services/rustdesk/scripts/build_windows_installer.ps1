@@ -44,11 +44,11 @@ param(
 $ErrorActionPreference = "Stop"
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\Remote-Dots"
-Write-Host "Installing Remote-Dots to $InstallDir..." -ForegroundColor Cyan
+Write-Host "Staging Remote-Dots files..." -ForegroundColor Cyan
 
 # Stop any running Remote-Dots instance before replacing DLLs/executable
 Get-Process -Name "Remote-Dots" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 300
+Start-Sleep -Milliseconds 400
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Expand-Archive -LiteralPath $PayloadZip -DestinationPath $InstallDir -Force
@@ -58,6 +58,42 @@ if (-not (Test-Path $AppExe)) {
     throw "Installation failed: Remote-Dots.exe not found in $InstallDir"
 }
 
+# Attempt full system-service install (--silent-install) so Remote-Dots starts at Windows boot
+# and works across UAC prompts / lock screen without requiring manual "Install" or "Start service".
+$SystemDir = Join-Path $env:ProgramFiles "Remote-Dots"
+$SystemExe = Join-Path $SystemDir "Remote-Dots.exe"
+$SystemInstalled = $false
+$RegRunPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+
+try {
+    Write-Host "Configuring Remote-Dots Windows service and boot auto-start (accept UAC prompt once)..." -ForegroundColor Cyan
+    $proc = Start-Process -FilePath $AppExe -ArgumentList "--silent-install" -WorkingDirectory $InstallDir -PassThru -Wait
+    Start-Sleep -Milliseconds 600
+    if ($proc.ExitCode -eq 0 -and (Test-Path $SystemExe)) {
+        $SystemInstalled = $true
+    } elseif (Test-Path $SystemExe) {
+        $svc = Get-Service -Name "Remote-Dots" -ErrorAction SilentlyContinue
+        if ($svc) { $SystemInstalled = $true }
+    }
+} catch {
+    $SystemInstalled = $false
+}
+
+if ($SystemInstalled) {
+    # Clean up temporary per-user staging/duplicates if a previous non-service install existed
+    Remove-Item -Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Remote-Dots.lnk") -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path (Join-Path ([Environment]::GetFolderPath("Programs")) "Remote-Dots.lnk") -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Remote-Dots" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $RegRunPath -Name "Remote-Dots" -ErrorAction SilentlyContinue
+    Remove-Item -Path $InstallDir -Recurse -Force -ErrorAction SilentlyContinue
+
+    Write-Host "Remote-Dots system service installed and enabled for automatic startup!" -ForegroundColor Green
+    Start-Process -FilePath $SystemExe -WorkingDirectory $SystemDir
+    exit 0
+}
+
+Write-Warning "System service install was skipped or declined; falling back to per-user install with login tray auto-start."
+
 # Generate clean per-user uninstaller script
 $UninstallScript = Join-Path $InstallDir "uninstall-remote-dots.ps1"
 $UninstallBody = @"
@@ -66,6 +102,7 @@ Start-Sleep -Milliseconds 300
 Remove-Item -Path "`$env:USERPROFILE\Desktop\Remote-Dots.lnk" -Force -ErrorAction SilentlyContinue
 Remove-Item -Path "`$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Remote-Dots.lnk" -Force -ErrorAction SilentlyContinue
 Remove-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Remote-Dots" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "Remote-Dots" -ErrorAction SilentlyContinue
 Remove-Item -Path "$InstallDir" -Recurse -Force -ErrorAction SilentlyContinue
 "@
 Set-Content -Path $UninstallScript -Value $UninstallBody -Encoding UTF8
@@ -84,7 +121,7 @@ foreach ($ShortcutPath in @($DesktopShortcut, $StartMenuShortcut)) {
     $Shortcut.Save()
 }
 
-# Register per-user Apps & Features entry
+# Register per-user Apps & Features entry and lightweight tray login startup
 $RegPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Remote-Dots"
 New-Item -Path $RegPath -Force | Out-Null
 Set-ItemProperty -Path $RegPath -Name "DisplayName" -Value "Remote-Dots Desktop"
@@ -95,7 +132,10 @@ Set-ItemProperty -Path $RegPath -Name "UninstallString" -Value "powershell.exe -
 Set-ItemProperty -Path $RegPath -Name "NoModify" -Value 1 -Type DWord
 Set-ItemProperty -Path $RegPath -Name "NoRepair" -Value 1 -Type DWord
 
-Write-Host "Remote-Dots installed successfully! Launching application..." -ForegroundColor Green
+New-Item -Path $RegRunPath -Force | Out-Null
+Set-ItemProperty -Path $RegRunPath -Name "Remote-Dots" -Value "`"$AppExe`" --tray"
+
+Write-Host "Remote-Dots installed with login tray auto-start! Launching application..." -ForegroundColor Green
 Start-Process -FilePath $AppExe -WorkingDirectory $InstallDir
 '@
     Set-Content -Path $InstallPs1Path -Value $InstallPs1 -Encoding UTF8

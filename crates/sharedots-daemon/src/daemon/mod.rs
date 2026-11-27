@@ -55,8 +55,23 @@ pub async fn run_daemon_with_shutdown(
     };
 
     let probe_wasm = crate::executor::wasm::WasmExecutor::new().is_available();
-    let (caps, discovery) =
+    let (mut caps, discovery) =
         discover_capabilities(&config.worker_id, limits.clone(), "online", probe_wasm);
+    let hb_monitor = Arc::new(std::sync::Mutex::new(ResourceMonitor::with_context(
+        config.gpu_enabled,
+        config.coordinator_url.clone(),
+        config.work_dir.display().to_string(),
+    )));
+    if let Ok(initial_snap) = tokio::task::spawn_blocking({
+        let m = Arc::clone(&hb_monitor);
+        move || m.lock().map(|mut guard| guard.sample_with_tasks(0)).ok()
+    })
+    .await
+    {
+        if let Some(snap) = initial_snap {
+            caps.system_telemetry = Some(snap.system_telemetry);
+        }
+    }
     info!(
         worker_id = %caps.worker_id,
         hostname = %caps.hostname,
@@ -161,15 +176,25 @@ pub async fn run_daemon_with_shutdown(
         let hb_room_id = config.room_id.clone();
         let hb_guard = Arc::clone(&resource_guard);
         let hb_interval_sec = config.heartbeat_interval_sec.max(1);
-        let hb_gpu = config.gpu_enabled;
+        let hb_monitor_loop = Arc::clone(&hb_monitor);
         let hb_handle = tokio::spawn(async move {
-            let mut monitor = ResourceMonitor::new(hb_gpu);
             let mut ticker = tokio::time::interval(Duration::from_secs(hb_interval_sec));
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 ticker.tick().await;
-                let snap = monitor.sample();
                 let active_ids = hb_guard.active_task_ids();
+                let active_count = active_ids.len();
+                let monitor_ref = Arc::clone(&hb_monitor_loop);
+                let Ok(Some(snap)) = tokio::task::spawn_blocking(move || {
+                    monitor_ref
+                        .lock()
+                        .map(|mut guard| guard.sample_with_tasks(active_count))
+                        .ok()
+                })
+                .await
+                else {
+                    continue;
+                };
                 let status = if active_ids.is_empty() {
                     "online".to_string()
                 } else {
@@ -184,6 +209,7 @@ pub async fn run_daemon_with_shutdown(
                     memory_utilization: snap.memory_utilization,
                     gpu_utilizations: snap.gpu_utilizations,
                     active_task_ids: active_ids,
+                    system_telemetry: Some(snap.system_telemetry),
                 };
                 if let Ok(env) = create_envelope("worker.heartbeat", &hb_worker_id, &payload) {
                     if let Ok(bytes) = encode_envelope(&env) {

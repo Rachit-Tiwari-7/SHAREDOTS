@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),
+      "@sharedots/protocol/host-telemetry": resolve(__dirname, "../../packages/protocol/src/host-telemetry.ts"),
       "@sharedots/protocol": resolve(__dirname, "../../packages/protocol/src/index.ts"),
     },
   },
