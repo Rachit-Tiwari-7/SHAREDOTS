@@ -287,6 +287,7 @@ pub fn discover_capabilities(
         supported_runtimes,
         status: status.to_string(),
         limits: Some(limits),
+        system_telemetry: None,
     };
 
     let discovery = HardwareDiscovery {

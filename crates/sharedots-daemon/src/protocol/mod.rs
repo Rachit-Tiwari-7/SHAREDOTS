@@ -7,10 +7,11 @@ pub use crypto::{compute_request_signature, verify_task_manifest};
 pub use envelope::{create_envelope, decode_envelope, encode_envelope, now_ms, now_sec};
 #[allow(unused_imports)]
 pub use messages::{
-    AckPayload, ArtifactRef, CpuInfo, ErrorPayload, GpuInfo, JobCancelPayload, JobLogPayload,
-    MemoryInfo, TaskAssignPayload, TaskCompletedPayload, TaskFailedPayload, TaskManifest,
-    TaskResources, TaskStartedPayload, WorkerCapabilities, WorkerHeartbeatPayload, WorkerLimits,
-    WorkerRegisterPayload,
+    AckPayload, ArtifactRef, CpuInfo, DiskTelemetry, ErrorPayload, GpuAdapterTelemetry, GpuInfo,
+    HostProcessInfo, HostServiceInfo, JobCancelPayload, JobLogPayload, MemoryInfo,
+    NetworkTelemetry, SystemTelemetry, TaskAssignPayload, TaskCompletedPayload, TaskFailedPayload,
+    TaskManagerDetails, TaskManifest, TaskResources, TaskStartedPayload, WorkerCapabilities,
+    WorkerHeartbeatPayload, WorkerLimits, WorkerRegisterPayload,
 };
 
 #[cfg(test)]
@@ -123,5 +124,30 @@ mod tests {
         let oversized = vec![0u8; MAX_CONTROL_FRAME_BYTES + 1];
         let err = decode_envelope(&oversized).unwrap_err();
         assert!(err.to_string().contains("FRAME_TOO_LARGE"));
+    }
+
+    #[test]
+    fn serializes_system_telemetry_in_camel_case() {
+        let telemetry = SystemTelemetry {
+            uptime_sec: Some(120),
+            gpu_adapters: Some(vec![GpuAdapterTelemetry {
+                name: "NVIDIA GeForce RTX 4060".to_string(),
+                kind: "dedicated".to_string(),
+                utilization_pct: Some(35.0),
+                vram_used_mb: Some(1024.0),
+                vram_total_mb: Some(8192.0),
+                shared_used_mb: None,
+                temperature_c: Some(59.0),
+                driver_version: Some("560.94".to_string()),
+            }]),
+            ..Default::default()
+        };
+        let json = serde_json::to_value(&telemetry).unwrap();
+        assert_eq!(json["uptimeSec"], 120);
+        assert_eq!(json["gpuAdapters"][0]["kind"], "dedicated");
+        assert_eq!(json["gpuAdapters"][0]["utilizationPct"], 35.0);
+        assert_eq!(json["gpuAdapters"][0]["vramUsedMb"], 1024.0);
+        assert_eq!(json["gpuAdapters"][0]["vramTotalMb"], 8192.0);
+        assert!(json["gpuAdapters"][0].get("sharedUsedMb").is_none());
     }
 }
