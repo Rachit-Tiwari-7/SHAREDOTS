@@ -6,6 +6,7 @@ import { CircuitLogoSvg } from "@/components/logo";
 import LogoutDialog from "@/features/account/components/_common/LogoutDialog";
 import { DoodleAvatar } from "@/components/DoodleAvatar";
 import { useAuthContext } from "@/context/auth-provider";
+import { clearJudgeModeCookie, DEMO_PROFILE } from "@/lib/demo-profile";
 import { useNotificationsSnapshot } from "@/lib/notificationsStore";
 import { APP_ROUTES } from "@/lib/routes";
 import {
@@ -18,8 +19,10 @@ import {
   KeyRound,
   Layers,
   Lock,
+  LogIn,
   LogOut,
   Plus,
+  RefreshCw,
   Server,
   Settings,
   User,
@@ -75,11 +78,22 @@ export function DashboardSidebar({
   const [accountExpanded, setAccountExpanded] = useState(
     sidebarNav === "account" || sidebarNav === "sessions",
   );
-  const { user } = useAuthContext();
+  const { user, isLoading, isDemoMode, isBackendUnavailable, refetch } = useAuthContext();
   const { unreadCount } = useNotificationsSnapshot();
 
-  const displayName = user?.name || "Sharedots Operator";
-  const displayEmail = user?.email || "r.operator@mesh";
+  const displayName = isLoading
+    ? "Loading profile..."
+    : user?.name || (isBackendUnavailable ? "Session unavailable" : DEMO_PROFILE.name);
+  const displayEmail = isLoading
+    ? "Checking session..."
+    : user?.email || (isBackendUnavailable ? "Auth backend offline" : DEMO_PROFILE.email);
+  const mfaBadge = user
+    ? user.userPreferences?.enable2FA
+      ? "MFA On"
+      : "MFA Off"
+    : isDemoMode
+      ? DEMO_PROFILE.roleLabel
+      : null;
 
   const closeMobile = () => onCloseMobileNav?.();
 
@@ -343,28 +357,68 @@ export function DashboardSidebar({
           >
             <div className="h-8 w-8 shrink-0 rounded-full border border-white/15 flex items-center justify-center overflow-hidden">
               <DoodleAvatar
-                seed={user?.email || user?.name || "sharedots-operator"}
+                seed={user?.email || user?.name || DEMO_PROFILE.email}
                 alt={displayName}
                 className="h-8 w-8"
               />
             </div>
             <div className="flex flex-1 flex-col truncate">
-              <span className="text-xs font-bold text-white leading-tight truncate">{displayName}</span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-xs font-bold text-white leading-tight truncate">{displayName}</span>
+                {mfaBadge && (
+                  <span
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                      user?.userPreferences?.enable2FA
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : isDemoMode
+                          ? "bg-amber-500/20 text-amber-300"
+                          : "bg-white/10 text-[#9CA3AF]"
+                    }`}
+                  >
+                    {mfaBadge}
+                  </span>
+                )}
+              </div>
               <span className="text-[11px] text-[#6B7280] truncate">{displayEmail}</span>
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              closeMobile();
-              setLogoutOpen(true);
-            }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-[#9CA3AF] hover:bg-rose-500/15 hover:text-rose-400 transition-all cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Log out</span>
-          </button>
+          {isBackendUnavailable && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition-all cursor-pointer"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Retry session</span>
+            </button>
+          )}
+
+          {user ? (
+            <button
+              type="button"
+              onClick={() => {
+                closeMobile();
+                setLogoutOpen(true);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-[#9CA3AF] hover:bg-rose-500/15 hover:text-rose-400 transition-all cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Log out</span>
+            </button>
+          ) : (
+            <Link
+              href={APP_ROUTES.login}
+              onClick={() => {
+                clearJudgeModeCookie();
+                closeMobile();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-[#B9F046] hover:bg-[#B9F046]/15 transition-all cursor-pointer"
+            >
+              <LogIn className="h-4 w-4" />
+              <span>Sign in</span>
+            </Link>
+          )}
         </div>
       </aside>
       <LogoutDialog isOpen={logoutOpen} setIsOpen={setLogoutOpen} />

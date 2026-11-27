@@ -4,12 +4,14 @@ import { ChevronDown, Plus, Server } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuthContext } from "@/context/auth-provider";
 import { LiveToastOverlay } from "@/features/notifications/LiveToastOverlay";
 import { OverviewPanel } from "@/features/overview";
 import { useCoordinatorTelemetry } from "@/hooks/useCoordinatorTelemetry";
 import { useLiveNotifications } from "@/hooks/useLiveNotifications";
+import { clearJudgeModeCookie } from "@/lib/demo-profile";
 import { type NotificationNavTarget, pushAppNotification } from "@/lib/notificationsStore";
-import { parseDashboardNavParam, parseDashboardTabParam } from "@/lib/routes";
+import { APP_ROUTES, parseDashboardNavParam, parseDashboardTabParam } from "@/lib/routes";
 import { DEFAULT_COORDINATOR_URL } from "@/lib/siteConfig";
 import { DashboardSidebar, type SidebarNav } from "./DashboardSidebar";
 import { DashboardBrowserBar, DashboardTopNav, type TopSubTab } from "./DashboardTopBar";
@@ -93,6 +95,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { user, isDemoMode, isBackendUnavailable, refetch } = useAuthContext();
 
   const [viewMode, setViewMode] = useState<"standard" | "galaxy">("standard");
   const [sidebarNav, setSidebarNavState] = useState<SidebarNav>(
@@ -282,6 +285,44 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
             runningJobsCount={jobs.filter((j) => j.status === "running").length}
             cliRoomId={cliRoomId}
           />
+
+          {isBackendUnavailable && !user && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+              <span>
+                <strong>Auth backend unavailable.</strong> Could not resolve your session profile.
+              </span>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="rounded-md border border-amber-300 bg-white px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {isDemoMode && !user && !(cliRoomId && cliToken) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs text-[#334155]">
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+                  Read-only Demo
+                </span>
+                <span>
+                  Viewing sample mesh data as <strong>Sharedots Demo</strong>. Sign in to manage rooms, keys, and live actions.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  clearJudgeModeCookie();
+                  router.push(APP_ROUTES.login);
+                }}
+                className="rounded-md bg-[#153026] px-3 py-1 font-semibold text-[#B9F046] hover:bg-[#1e4235] cursor-pointer"
+              >
+                Sign in
+              </button>
+            </div>
+          )}
 
           {/* Compact Mobile/Tablet Node Switcher Bar (lg:hidden; preserves 290px rail untouched on desktop) */}
           {(sidebarNav === "servers" || sidebarNav === "reports" || sidebarNav === "backups") && (

@@ -22,15 +22,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { verifyMFALoginMutationFn } from "@/lib/api";
 import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
+const MFA_CHALLENGE_STORAGE_KEY = "sharedots_mfa_challenge";
+
 const VerifyMfa = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useSearchParams();
-  const email = params.get("email");
+  const challengeParam = params.get("challenge");
+  const challengeToken =
+    challengeParam ||
+    (typeof window !== "undefined"
+      ? sessionStorage.getItem(MFA_CHALLENGE_STORAGE_KEY)
+      : null);
   const [useBackupCode, setUseBackupCode] = useState(false);
 
   const { mutate, isPending } = useMutation({
@@ -53,31 +61,42 @@ const VerifyMfa = () => {
   });
 
   const onSubmit = async (values: z.infer<typeof FormSchema>) => {
-    if (!email) {
+    if (!challengeToken) {
+      toast({
+        title: "Session Expired",
+        description: "Your MFA challenge is missing or expired. Please sign in again.",
+        variant: "destructive",
+      });
       router.replace(APP_ROUTES.login);
       return;
     }
-    const data = {
-      code: values.pin,
-      email: email,
-    };
-    mutate(data, {
-      onSuccess: (response) => {
-        document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
-        router.replace(APP_ROUTES.dashboard);
-        toast({
-          title: "Success",
-          description: response?.data?.message,
-        });
+    mutate(
+      {
+        code: values.pin,
+        challengeToken,
       },
-      onError: (error) => {
-        toast({
-          title: "Error",
-          description: error.message,
-          variant: "destructive",
-        });
+      {
+        onSuccess: (response) => {
+          document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem(MFA_CHALLENGE_STORAGE_KEY);
+          }
+          queryClient.clear();
+          router.replace(APP_ROUTES.dashboard);
+          toast({
+            title: "Success",
+            description: response?.data?.message,
+          });
+        },
+        onError: (error) => {
+          toast({
+            title: "Error",
+            description: error.message,
+            variant: "destructive",
+          });
+        },
       },
-    });
+    );
   };
 
   return (

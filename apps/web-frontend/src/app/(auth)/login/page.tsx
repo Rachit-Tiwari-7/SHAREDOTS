@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Eye, EyeOff, Loader, ShieldCheck } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import Link from "next/link";
 import {
@@ -30,6 +30,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [unverifiedNotice, setUnverifiedNotice] = useState(false);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { mutate, isPending } = useMutation({
     mutationFn: loginMutationFn,
   });
@@ -55,8 +56,17 @@ export default function Login() {
     mutate(values, {
       onSuccess: (response) => {
         document.cookie = "judgeMode=; path=/; max-age=0; SameSite=Lax";
+        queryClient.clear();
         if (response.data.mfaRequired) {
-          router.replace(`${APP_ROUTES.verifyMfa}?email=${values.email}`);
+          const challengeToken = response.data.mfaChallengeToken as string | undefined;
+          if (challengeToken && typeof window !== "undefined") {
+            sessionStorage.setItem("sharedots_mfa_challenge", challengeToken);
+          }
+          router.replace(
+            challengeToken
+              ? `${APP_ROUTES.verifyMfa}?challenge=${encodeURIComponent(challengeToken)}`
+              : APP_ROUTES.verifyMfa,
+          );
           return;
         }
         router.replace(APP_ROUTES.dashboard);
@@ -75,8 +85,9 @@ export default function Login() {
   };
 
   const handleJudgeLogin = () => {
-    document.cookie = "accessToken=judge-bypass; path=/; max-age=86400; SameSite=Lax";
+    document.cookie = "accessToken=; path=/; max-age=0; SameSite=Lax";
     document.cookie = "judgeMode=1; path=/; max-age=86400; SameSite=Lax";
+    queryClient.clear();
     window.location.assign(APP_ROUTES.dashboard);
   };
 
@@ -247,7 +258,7 @@ export default function Login() {
             className="w-full h-10 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
           >
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Judge Login (1-Click Bypass)</span>
+            <span>Judge Bypass</span>
           </Button>
         </div>
       )}

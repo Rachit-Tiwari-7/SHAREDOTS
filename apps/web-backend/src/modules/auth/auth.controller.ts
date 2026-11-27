@@ -48,13 +48,14 @@ export class AuthController {
         userAgent,
       });
 
-      const { user, accessToken, refreshToken, mfaRequired } =
+      const { user, accessToken, refreshToken, mfaRequired, mfaChallengeToken } =
         await this.authService.login(body);
 
       if (mfaRequired) {
         return res.status(HTTPSTATUS.OK).json({
           message: "Verify MFA authentication",
           mfaRequired,
+          mfaChallengeToken,
           user,
         });
       }

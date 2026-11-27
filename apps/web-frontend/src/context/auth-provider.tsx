@@ -3,7 +3,7 @@
 import useAuth from "@/hooks/use-auth";
 import React, { createContext, useContext } from "react";
 
-type UserType = {
+export type UserType = {
   name: string;
   email: string;
   isEmailVerified: boolean;
@@ -19,20 +19,45 @@ type AuthContextType = {
   error: any;
   isLoading: boolean;
   isFetching: boolean;
+  isDemoMode: boolean;
+  isBackendUnavailable: boolean;
   refetch: () => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function isUnauthorizedError(error: any): boolean {
+  if (!error) return false;
+  if (error.status === 401) return true;
+  const code = String(error.errorCode || "");
+  return (
+    code === "AUTH_TOKEN_NOT_FOUND" ||
+    code === "AUTH_UNAUTHORIZED_ACCESS" ||
+    code === "AUTH_INVALID_TOKEN"
+  );
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { data, error, isLoading, isFetching, refetch } = useAuth();
-  const user = data?.data?.user;
+  const { data, error, isLoading, isFetching, isJudgeMode, refetch } = useAuth();
+  const user: UserType | undefined = data?.data?.user ?? undefined;
+
+  const isUnauthorized = isUnauthorizedError(error);
+  const isBackendUnavailable = Boolean(!isJudgeMode && !user && !isLoading && error && !isUnauthorized);
+  const isDemoMode = Boolean(isJudgeMode || (!isLoading && !user && !isBackendUnavailable));
 
   return (
     <AuthContext.Provider
-      value={{ user, error, isLoading, isFetching, refetch }}
+      value={{
+        user,
+        error,
+        isLoading,
+        isFetching,
+        isDemoMode,
+        isBackendUnavailable,
+        refetch,
+      }}
     >
       {children}
     </AuthContext.Provider>

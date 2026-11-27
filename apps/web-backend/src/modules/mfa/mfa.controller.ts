@@ -58,13 +58,13 @@ export class MfaController {
 
   public verifyMFAForLogin = asyncHandler(
     async (req: Request, res: Response) => {
-      const { code, email, userAgent } = verifyMfaForLoginSchema.parse({
+      const { code, challengeToken, userAgent } = verifyMfaForLoginSchema.parse({
         ...req.body,
         userAgent: req.headers["user-agent"],
       });
 
       const { accessToken, refreshToken, user } =
-        await this.mfaService.verifyMFAForLogin(code, email, userAgent);
+        await this.mfaService.verifyMFAForLogin(code, challengeToken, userAgent);
 
       return setAuthenticationCookies({
         res,

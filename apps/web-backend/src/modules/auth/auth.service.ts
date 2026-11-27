@@ -25,6 +25,7 @@ import UserModel from "../../database/models/user.model";
 import VerificationCodeModel from "../../database/models/verification.model";
 import { config } from "../../config/app.config";
 import {
+  mfaChallengeSignOptions,
   refreshTokenSignOptions,
   RefreshTPayload,
   signJwtToken,
@@ -219,12 +220,20 @@ export class AuthService {
       );
     }
 
-    // Check if the user enable 2fa retuen user= null
+    // Check if the user enable 2fa return a short-lived, account-bound challenge token
     if (user.userPreferences.enable2FA) {
       logger.info(`2FA required for user ID: ${user._id}`);
+      const mfaChallengeToken = signJwtToken(
+        {
+          userId: user._id,
+          purpose: "mfa_login",
+        },
+        mfaChallengeSignOptions
+      );
       return {
         user: null,
         mfaRequired: true,
+        mfaChallengeToken,
         accessToken: "",
         refreshToken: "",
       };

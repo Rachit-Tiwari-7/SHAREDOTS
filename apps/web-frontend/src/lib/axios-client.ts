@@ -53,6 +53,7 @@ API.interceptors.response.use(
       }
       return Promise.reject({
         ...data,
+        status,
         message: data?.message || error.message || "An unexpected error occurred",
       });
     }
