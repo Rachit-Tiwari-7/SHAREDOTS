@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveToastOverlay } from "@/features/notifications/LiveToastOverlay";
 import { OverviewPanel } from "@/features/overview";
 import { useCoordinatorTelemetry } from "@/hooks/useCoordinatorTelemetry";
@@ -132,12 +132,18 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
     [sidebarNav, syncRouteParams],
   );
 
+  const lastSyncedSearchRef = useRef<string>(searchParams.toString());
+
   useEffect(() => {
+    const currentSearch = searchParams.toString();
+    if (currentSearch === lastSyncedSearchRef.current) return;
+    lastSyncedSearchRef.current = currentSearch;
+
     const paramNav = parseDashboardNavParam(searchParams.get("nav"));
     const paramTab = parseDashboardTabParam(searchParams.get("tab"));
-    if (paramNav && paramNav !== sidebarNav) setSidebarNavState(paramNav);
-    if (paramTab && paramTab !== topTab) setTopTabState(paramTab);
-  }, [searchParams, sidebarNav, topTab]);
+    if (paramNav) setSidebarNavState(paramNav);
+    if (paramTab) setTopTabState(paramTab);
+  }, [searchParams]);
 
   const {
     online,

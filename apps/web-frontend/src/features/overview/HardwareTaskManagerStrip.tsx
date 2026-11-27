@@ -200,14 +200,18 @@ export function HardwareTaskManagerStrip({ telemetry, collectedAt, hostname, mes
     });
 
     setHistory(
-      appendHardwareChartHistory(hostHistoryKey, {
-        time: timeLabel,
-        igpu: Math.round(integratedGpu?.utilizationPct ?? 0),
-        dgpu: Math.round(dedicatedGpu?.utilizationPct ?? 0),
-        rxKbps: Math.round(net?.rxKbps ?? 0),
-        txKbps: Math.round(net?.txKbps ?? 0),
-        diskPct: Math.round(disk?.activePct ?? 0),
-      }),
+      appendHardwareChartHistory(
+        hostHistoryKey,
+        {
+          time: timeLabel,
+          igpu: Math.round(integratedGpu?.utilizationPct ?? 0),
+          dgpu: Math.round(dedicatedGpu?.utilizationPct ?? 0),
+          rxKbps: Math.round(net?.rxKbps ?? 0),
+          txKbps: Math.round(net?.txKbps ?? 0),
+          diskPct: Math.round(disk?.activePct ?? 0),
+        },
+        collectedAt,
+      ),
     );
   }, [
     hostHistoryKey,

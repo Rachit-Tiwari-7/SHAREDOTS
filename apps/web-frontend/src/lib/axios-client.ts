@@ -13,11 +13,24 @@ export const APIRefresh = axios.create(options);
 APIRefresh.interceptors.response.use((response) => response);
 
 function isProtectedPath(pathname: string): boolean {
-  return (
-    isRoutePrefixMatch(pathname, PROTECTED_ACCOUNT_ROUTES) ||
-    pathname === APP_ROUTES.dashboard ||
-    pathname.startsWith(`${APP_ROUTES.dashboard}/`)
-  );
+  if (isRoutePrefixMatch(pathname, PROTECTED_ACCOUNT_ROUTES)) {
+    return true;
+  }
+  const requireDashboardAuth = process.env.NEXT_PUBLIC_REQUIRE_AUTH === "true";
+  if (!requireDashboardAuth) {
+    return false;
+  }
+  if (pathname === APP_ROUTES.dashboard || pathname.startsWith(`${APP_ROUTES.dashboard}/`)) {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const hasBridge =
+        Boolean(sp.get("room") || sp.get("roomId")) &&
+        Boolean(sp.get("token") || sp.get("secret"));
+      if (hasBridge) return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 API.interceptors.response.use(

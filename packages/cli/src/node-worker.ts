@@ -42,6 +42,8 @@ export interface NodeWorkerOptions {
 export class NodeWorkerDaemon {
   private ws: WebSocket | null = null;
   private heartbeatTimer: NodeJS.Timeout | null = null;
+  private reconnectTimer: NodeJS.Timeout | null = null;
+  private reconnectAttempts = 0;
   private isRunning = false;
   private workerId: string;
   private options: NodeWorkerOptions;
@@ -74,7 +76,13 @@ export class NodeWorkerDaemon {
   }
 
   public async start(): Promise<void> {
-    if (this.isRunning) return;
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+    this.clearReconnectTimer();
     this.isRunning = true;
 
     const { coordinator, roomId, token } = this.options;
@@ -87,23 +95,27 @@ export class NodeWorkerDaemon {
 
     console.log(`[node-worker] Connecting to coordinator at ${coordinator} (room: ${roomId}, id: ${this.workerId})...`);
 
-    this.ws = new WebSocket(wsUrl, {
+    const ws = new WebSocket(wsUrl, {
       headers: {
         "x-sharedots-room": roomId,
         "x-sharedots-ts": String(ts),
         "x-sharedots-sig": sig,
       },
     });
+    this.ws = ws;
 
     void getHostTelemetrySnapshot().catch(() => null);
 
-    this.ws.on("open", async () => {
+    ws.on("open", async () => {
+      if (this.ws !== ws) return;
+      this.reconnectAttempts = 0;
       console.log(`[node-worker] Connected to coordinator over WebSocket.`);
       await this.register();
       this.startHeartbeat();
     });
 
-    this.ws.on("message", (data: RawData) => {
+    ws.on("message", (data: RawData) => {
+      if (this.ws !== ws) return;
       try {
         const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer);
         const env = decodeEnvelope(buf);
@@ -113,18 +125,31 @@ export class NodeWorkerDaemon {
       }
     });
 
-    this.ws.on("close", (code: number, reason: Buffer) => {
+    ws.on("close", (code: number, reason: Buffer) => {
+      if (this.ws !== ws) return;
       console.log(`[node-worker] Connection closed (${code}: ${reason.toString()}).`);
       this.cleanup();
-      if (this.isRunning) {
-        console.log(`[node-worker] Reconnecting in 3s...`);
-        setTimeout(() => void this.start(), 3000);
+      if (this.isRunning && !this.reconnectTimer) {
+        const delayMs = Math.min(15_000, 3_000 * 2 ** Math.min(this.reconnectAttempts, 3));
+        this.reconnectAttempts += 1;
+        console.log(`[node-worker] Reconnecting in ${Math.round(delayMs / 1000)}s...`);
+        this.reconnectTimer = setTimeout(() => {
+          this.reconnectTimer = null;
+          if (this.isRunning) void this.start();
+        }, delayMs);
       }
     });
 
-    this.ws.on("error", (err: Error) => {
+    ws.on("error", (err: Error) => {
       console.error(`[node-worker] WebSocket error: ${err.message}`);
     });
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
   }
 
   private async collectSystemTelemetry(): Promise<SystemTelemetry> {
@@ -481,6 +506,7 @@ export class NodeWorkerDaemon {
 
   public stop(): void {
     this.isRunning = false;
+    this.clearReconnectTimer();
     this.cleanup();
   }
 

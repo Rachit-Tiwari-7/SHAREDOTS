@@ -64,8 +64,9 @@ export function OverviewPanel({
   } | null>(() => getCachedHostTelemetry());
   const lastChartTsRef = React.useRef<number>(0);
 
-  // Poll Task Manager / GPU / Wi-Fi telemetry when an online worker is connected (wait until overview hydrates!)
+  // Poll fallback host telemetry only if online worker isn't already reporting systemTelemetry
   const hasOnlineWorker = Boolean(worker && worker.status !== "offline");
+  const workerHasSystemTelemetry = Boolean(worker?.capabilities.systemTelemetry);
   const coordinatorSettledEmpty = overview !== null && !hasOnlineWorker;
 
   useEffect(() => {
@@ -73,11 +74,15 @@ export function OverviewPanel({
       setLocalHostTelemetry(null);
       return;
     }
-    if (!hasOnlineWorker) {
+    if (!hasOnlineWorker || workerHasSystemTelemetry) {
       return;
     }
     let active = true;
+    let inFlight = false;
     const pollHost = async () => {
+      if (inFlight) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      inFlight = true;
       try {
         const res = await fetch("/api/host-telemetry", { cache: "no-store" });
         if (!res.ok || !active) return;
@@ -97,16 +102,18 @@ export function OverviewPanel({
         }
       } catch {
         // ignore transient errors
+      } finally {
+        inFlight = false;
       }
     };
 
     void pollHost();
-    const timer = setInterval(() => void pollHost(), 2500);
+    const timer = setInterval(() => void pollHost(), 3000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [hasOnlineWorker, coordinatorSettledEmpty]);
+  }, [hasOnlineWorker, workerHasSystemTelemetry, coordinatorSettledEmpty]);
 
   // Restore saved rolling chart history when switching back to a worker node
   useEffect(() => {
@@ -114,7 +121,7 @@ export function OverviewPanel({
     lastChartTsRef.current = 0;
   }, [workerHistoryKey]);
 
-  // Append real polled samples from Coordinator only when overview.ts advances (prevents duplicate cache spikes)
+  // Append real polled samples from Coordinator only when overview.ts advances (deduped across tab switches)
   useEffect(() => {
     if (!overview) return;
     const sampleTs = overview.ts || 0;
@@ -149,13 +156,17 @@ export function OverviewPanel({
     });
 
     setHistory(
-      appendOverviewChartHistory(workerHistoryKey, {
-        time: timeLabel,
-        cpu: Math.min(100, Math.max(0, sampleCpu)),
-        ram: Math.min(100, Math.max(0, sampleRam)),
-        activeJobs: overview.jobs.active,
-        completedJobs: overview.jobs.completed,
-      }),
+      appendOverviewChartHistory(
+        workerHistoryKey,
+        {
+          time: timeLabel,
+          cpu: Math.min(100, Math.max(0, sampleCpu)),
+          ram: Math.min(100, Math.max(0, sampleRam)),
+          activeJobs: overview.jobs.active,
+          completedJobs: overview.jobs.completed,
+        },
+        sampleTs,
+      ),
     );
   }, [
     workerHistoryKey,

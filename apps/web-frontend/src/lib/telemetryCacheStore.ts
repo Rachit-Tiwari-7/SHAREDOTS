@@ -73,7 +73,9 @@ let memorySnapshot: TelemetrySnapshotCache | null = null;
 let memoryHostTelemetry: { hostname: string; collectedAt: number; systemTelemetry: SystemTelemetry } | null = null;
 let memoryLogsCache: CachedLogsState | null = null;
 const overviewHistoryByWorker = new Map<string, OverviewChartPoint[]>();
+const overviewLastTsByWorker = new Map<string, number>();
 const hardwareHistoryByHost = new Map<string, HardwareChartPoint[]>();
+const hardwareLastTsByHost = new Map<string, number>();
 
 export function readCachedTelemetry(): TelemetrySnapshotCache | null {
   if (memorySnapshot) return memorySnapshot;
@@ -107,7 +109,9 @@ export function clearCachedTelemetry(): void {
   memoryHostTelemetry = null;
   memoryLogsCache = null;
   overviewHistoryByWorker.clear();
+  overviewLastTsByWorker.clear();
   hardwareHistoryByHost.clear();
+  hardwareLastTsByHost.clear();
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(SESSION_CACHE_KEY);
@@ -147,8 +151,15 @@ export function getOverviewChartHistory(key: string): OverviewChartPoint[] {
 export function appendOverviewChartHistory(
   key: string,
   point: OverviewChartPoint,
+  sampleTs?: number,
 ): OverviewChartPoint[] {
   const prev = overviewHistoryByWorker.get(key) ?? [];
+  if (sampleTs && sampleTs > 0 && overviewLastTsByWorker.get(key) === sampleTs) {
+    return prev;
+  }
+  if (sampleTs && sampleTs > 0) {
+    overviewLastTsByWorker.set(key, sampleTs);
+  }
   const next = [...prev, point].slice(-24);
   overviewHistoryByWorker.set(key, next);
   return next;
@@ -161,8 +172,15 @@ export function getHardwareChartHistory(key: string): HardwareChartPoint[] {
 export function appendHardwareChartHistory(
   key: string,
   point: HardwareChartPoint,
+  sampleTs?: number,
 ): HardwareChartPoint[] {
   const prev = hardwareHistoryByHost.get(key) ?? [];
+  if (sampleTs && sampleTs > 0 && hardwareLastTsByHost.get(key) === sampleTs) {
+    return prev;
+  }
+  if (sampleTs && sampleTs > 0) {
+    hardwareLastTsByHost.set(key, sampleTs);
+  }
   const next = [...prev, point].slice(-24);
   hardwareHistoryByHost.set(key, next);
   return next;

@@ -37,13 +37,32 @@ export function MeshTopologyGalaxy({
   roomToken = "sec_default",
   coordinatorUrl = DEFAULT_COORDINATOR_URL,
 }: MeshTopologyGalaxyProps) {
-  // Generate compute layout once from graph dataset enriched with live workers & active jobs
+  const workersRef = useRef(workers);
+  const jobsRef = useRef(jobs);
+  workersRef.current = workers;
+  jobsRef.current = jobs;
+
+  // Compute structural topology signature so 2.5s heartbeat ticks never tear down/reload the 60fps canvas
+  const topologySignature = useMemo(() => {
+    const wKey = (workers || [])
+      .map((w) => `${w.workerId}:${w.capabilities?.hostname || ""}:${w.capabilities?.cpu?.cores || 4}:${w.completedTasks || 0}`)
+      .join("|");
+    const jKey = (jobs || [])
+      .slice(0, 6)
+      .map((j) => `${j.jobId}:${j.name}:${j.status}:${j.progress?.completedTasks ?? 0}/${j.progress?.totalTasks ?? 1}`)
+      .join("|");
+    return `${wKey}##${jKey}`;
+  }, [workers, jobs]);
+
+  // Generate compute layout only when nodes or job progress structurally change
   const rawData = useMemo(() => {
-    const hasWorkers = workers && workers.length > 0;
-    const hasJobs = jobs && jobs.length > 0;
+    const curWorkers = workersRef.current || [];
+    const curJobs = jobsRef.current || [];
+    const hasWorkers = curWorkers.length > 0;
+    const hasJobs = curJobs.length > 0;
     if (!hasWorkers && !hasJobs) return rawGraphData;
 
-    const liveMachines = (workers || []).map((w, idx) => {
+    const liveMachines = curWorkers.map((w, idx) => {
       const cores = w.capabilities?.cpu?.cores || 4;
       const tasksCount = Math.max(w.completedTasks || 0, 10 + (idx + 1) * 15);
       const estGflops = Math.max(1200, cores * 420 + (w.completedTasks || 0) * 85);
@@ -62,7 +81,7 @@ export function MeshTopologyGalaxy({
       (p) => !existingNames.has(p.name.toLowerCase())
     );
 
-    const liveWaveEntries = (jobs || []).slice(0, 6).map((j) => ({
+    const liveWaveEntries = curJobs.slice(0, 6).map((j) => ({
       id: j.jobId,
       name: `${j.name} (${j.status} · ${j.progress?.completedTasks ?? 0}/${j.progress?.totalTasks ?? 1} tasks)`,
     }));
@@ -77,7 +96,7 @@ export function MeshTopologyGalaxy({
       topPrograms: [...liveMachines, ...rest],
       cveRing: mergedRing,
     };
-  }, [workers, jobs]);
+  }, [topologySignature]);
   const layoutData = useMemo(() => computeLayout(rawData), [rawData]);
 
   // View state

@@ -1,9 +1,11 @@
 import chalk from "chalk";
 import { Box, Text, useInput, useStdout } from "ink";
 import TextInput from "ink-text-input";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { copyTextToClipboard } from "@sharedots/presets";
 import { decodeInviteCode, encodeInviteCode } from "@sharedots/protocol";
 import { useCluster } from "../../context/ClusterContext.js";
+import { constructDashboardBridgeUrl } from "../../services/dashboard-bridge.js";
 import { generateQrCode, getLocalLanIPs } from "../../services/network.js";
 import { Badge } from "../common/Badge.js";
 import { CircuitLogo } from "../common/CircuitLogo.js";
@@ -53,8 +55,12 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
   } = useCluster();
 
   const [mode, setMode] = useState<"host" | "join">("host");
+  const [isEditingJoin, setIsEditingJoin] = useState<boolean>(false);
   const [qrCodeStr, setQrCodeStr] = useState<string>("");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const copyTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastAutoJoinedKeyRef = useRef<string>("");
 
   const getPreferredCoordinatorUrl = () => {
     if (coordinatorUrl && !coordinatorUrl.includes("127.0.0.1") && !coordinatorUrl.includes("localhost")) {
@@ -66,13 +72,19 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
     return coordinatorUrl || "https://sharedots.onrender.com";
   };
 
-  // Synchronize input focus state to prevent global hotkey hijacking
+  // Synchronize input focus state only while actively editing Join text inputs
   useEffect(() => {
-    setInputFocused?.(mode === "join");
+    setInputFocused?.(mode === "join" && isEditingJoin);
     return () => {
       setInputFocused?.(false);
     };
-  }, [mode, setInputFocused]);
+  }, [mode, isEditingJoin, setInputFocused]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // Join form fields
   const [inviteCode, setInviteCode] = useState("");
@@ -102,10 +114,16 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
     }
   };
 
-  const handleJoinExistingRoom = async () => {
-    if (!joinRoomId || !joinToken) return;
+  const handleJoinExistingRoom = async (
+    rId = joinRoomId,
+    tok = joinToken,
+    url = joinUrl,
+  ) => {
+    if (!rId || !tok) return;
+    setIsEditingJoin(false);
+    setInputFocused?.(false);
     try {
-      await joinRoom(joinRoomId, joinToken, joinUrl);
+      await joinRoom(rId, tok, url);
     } catch {
       // Error logged in context
     }
@@ -118,7 +136,28 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
       setJoinUrl(decoded.coordinatorUrl);
       setJoinRoomId(decoded.roomId);
       setJoinToken(decoded.token);
+      // Exit input capture synchronously so global hotkeys (like 'w') work right away
+      setIsEditingJoin(false);
+      setInputFocused?.(false);
+
+      const joinKey = `${decoded.coordinatorUrl}|${decoded.roomId}|${decoded.token}`;
+      if (lastAutoJoinedKeyRef.current !== joinKey) {
+        lastAutoJoinedKeyRef.current = joinKey;
+        void handleJoinExistingRoom(decoded.roomId, decoded.token, decoded.coordinatorUrl);
+      }
     }
+  };
+
+  const handleCopyText = (text: string, label = "Invite code") => {
+    if (!text) return;
+    const copied = copyTextToClipboard(text);
+    setCopyFeedback(
+      copied
+        ? `✔ ${label} copied to clipboard`
+        : `${label}: ${text}`,
+    );
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopyFeedback(null), 2500);
   };
 
   const handleRefreshAll = async () => {
@@ -130,10 +169,18 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
     }
   };
 
+  const boundMeshUrl = getPreferredCoordinatorUrl();
+  const activeInviteCoord = mode === "join" && coordinatorUrl ? coordinatorUrl : boundMeshUrl;
+  const hostInviteCode = roomId && roomToken
+    ? encodeInviteCode(activeInviteCoord, roomId, roomToken)
+    : "";
+
   // Keyboard navigation inside view with focus isolation
   useInput((input, key) => {
-    if (mode === "join") {
+    if (mode === "join" && isEditingJoin) {
       if (key.escape) {
+        setIsEditingJoin(false);
+        setInputFocused?.(false);
         setMode("host");
         return;
       }
@@ -165,7 +212,35 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
         }
         return;
       }
-      // In join mode, user is editing form fields; do not intercept letters/numbers
+      // While editing join fields, do not intercept letters/numbers
+      return;
+    }
+
+    // Decoded/idle Join mode hotkeys (global hotkeys like 'w', '1-5', 'q' remain unlocked!)
+    if (mode === "join") {
+      if (key.escape || input === "h" || input === "H") {
+        setIsEditingJoin(false);
+        setInputFocused?.(false);
+        setMode("host");
+        return;
+      }
+      if (input === "i" || input === "I" || input === "e" || input === "E" || input === "j" || input === "J") {
+        setFocusedField("code");
+        setIsEditingJoin(true);
+        setInputFocused?.(true);
+        return;
+      }
+      if ((input === "c" || input === "C") && hostInviteCode) {
+        handleCopyText(hostInviteCode, "Invite code");
+        return;
+      }
+      if (key.return && joinRoomId && joinToken) {
+        void handleJoinExistingRoom();
+        return;
+      }
+      if (input === "p" || input === "P") {
+        void handleRefreshAll();
+      }
       return;
     }
 
@@ -178,20 +253,31 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
     }
 
     if (input === "h" || input === "H") {
+      setIsEditingJoin(false);
+      setInputFocused?.(false);
       setMode("host");
     } else if (input === "j" || input === "J") {
+      lastAutoJoinedKeyRef.current = "";
+      setFocusedField("code");
+      setIsEditingJoin(true);
+      setInputFocused?.(true);
       setMode("join");
+    } else if ((input === "c" || input === "C") && hostInviteCode) {
+      handleCopyText(hostInviteCode, "Invite code");
     } else if (input === "p" || input === "P") {
       void handleRefreshAll();
     }
   });
 
-  const boundMeshUrl = getPreferredCoordinatorUrl();
-  const hostInviteCode = roomId && roomToken
-    ? encodeInviteCode(boundMeshUrl, roomId, roomToken)
-    : "";
   const joinCmd = roomId && roomToken
     ? `sharedots join ${hostInviteCode} --foreground`
+    : "";
+  const dashboardBridgeUrl = roomId
+    ? constructDashboardBridgeUrl({
+        coordinatorUrl: coordinatorUrl || boundMeshUrl,
+        roomId,
+        roomToken,
+      }).hostedUrl
     : "";
 
   // Dynamic line budget calculated against actual rendered QR string height
@@ -283,25 +369,29 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
                   <Text wrap="truncate-end">{chalk.dim("Bound Mesh URL:")} {chalk.cyan(boundMeshUrl)}</Text>
 
                   {hostInviteCode && (
-                    <Box marginTop={0} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
+                    <Box marginTop={0} flexDirection="column">
                       <Box justifyContent="space-between">
-                        <Text bold color="yellowBright">Worker Join Command:</Text>
-                        <Text color="gray">[Auto-P2P]</Text>
+                        <Text bold color="yellowBright">
+                          Pastable Invite Code {chalk.cyan("[C] Copy")}:
+                        </Text>
+                        <Text color="gray">
+                          {copyFeedback ? chalk.greenBright(copyFeedback) : "[Auto-P2P]"}
+                        </Text>
                       </Box>
-                      <Text color="green" wrap="wrap">
-                        sharedots join {hostInviteCode}
+                      <Text color="greenBright" wrap="truncate-end">
+                        {hostInviteCode}
+                      </Text>
+                      <Text color="gray" wrap="truncate-end">
+                        CLI: sharedots join {hostInviteCode}
                       </Text>
                     </Box>
                   )}
 
-                  {!fitsRelatively && (
+                  {!fitsRelatively && dashboardBridgeUrl && (
                     <Box marginTop={0} justifyContent="space-between" width="100%" minWidth={0}>
                       <Box flexShrink={1} minWidth={0}>
                         <Text color="cyanBright" wrap="truncate-end">
-                          🌐 Web Dashboard & QR:{" "}
-                          {chalk.underline(
-                            `https://sharedots.vercel.app/dashboard?room=${encodeURIComponent(roomId)}${roomToken ? `&token=${encodeURIComponent(roomToken)}` : ""}`,
-                          )}
+                          🌐 Web Dashboard: {chalk.underline(dashboardBridgeUrl)}
                         </Text>
                       </Box>
                       <Box flexShrink={0} marginLeft={1}>
@@ -333,56 +423,73 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
               </Text>
 
               {/* Unified 1-field Invite Code Input */}
-              <Box marginTop={0} flexDirection="column" borderStyle="single" borderColor="yellow" paddingX={1}>
-                <Text bold color="yellowBright">
-                  Single-Field Invite Code (Fast Join):
-                </Text>
+              <Box marginTop={0} flexDirection="column" borderStyle="single" borderColor={isEditingJoin ? "yellow" : "green"} paddingX={1}>
+                <Box justifyContent="space-between" minWidth={0}>
+                  <Text bold color={isEditingJoin ? "yellowBright" : "greenBright"} wrap="truncate-end">
+                    {isEditingJoin ? "Invite Code (Paste sd_join_...):" : "Invite Code (Hotkeys Active):"}
+                  </Text>
+                  <Box flexShrink={0} marginLeft={1}>
+                    <Text color="gray">
+                      {isEditingJoin ? "[Esc] Cancel" : "[I] Edit [W] Web"}
+                    </Text>
+                  </Box>
+                </Box>
                 <Box>
-                  <Text color={focusedField === "code" ? "yellow" : "gray"}>Invite Code: </Text>
+                  <Text color={isEditingJoin && focusedField === "code" ? "yellow" : "gray"}>Invite Code: </Text>
                   <TextInput
                     value={inviteCode}
                     onChange={handleInviteCodeInput}
-                    focus={focusedField === "code"}
+                    focus={isEditingJoin && focusedField === "code"}
                     placeholder="sd_join_... or full join URL"
                   />
                 </Box>
                 {joinRoomId && joinToken && (
-                  <Text color="greenBright">✔ Decoded: Room {joinRoomId} on {joinUrl}</Text>
+                  <Text color="greenBright">
+                    ✔ Decoded: Room {joinRoomId} on {joinUrl} — Press [w] for Web Dashboard
+                  </Text>
                 )}
               </Box>
 
               <Box marginTop={0} flexDirection="column">
                 <Text color="gray">Or configure manually:</Text>
                 <Box>
-                  <Text color={focusedField === "url" ? "cyan" : "gray"}>Coordinator URL: </Text>
+                  <Text color={isEditingJoin && focusedField === "url" ? "cyan" : "gray"}>Coordinator URL: </Text>
                   <TextInput
                     value={joinUrl}
                     onChange={setJoinUrl}
-                    focus={focusedField === "url"}
+                    focus={isEditingJoin && focusedField === "url"}
                   />
                 </Box>
                 <Box>
-                  <Text color={focusedField === "room" ? "cyan" : "gray"}>Room ID:         </Text>
+                  <Text color={isEditingJoin && focusedField === "room" ? "cyan" : "gray"}>Room ID:         </Text>
                   <TextInput
                     value={joinRoomId}
                     onChange={setJoinRoomId}
-                    focus={focusedField === "room"}
+                    focus={isEditingJoin && focusedField === "room"}
                   />
                 </Box>
                 <Box>
-                  <Text color={focusedField === "token" ? "cyan" : "gray"}>Secret Token:    </Text>
+                  <Text color={isEditingJoin && focusedField === "token" ? "cyan" : "gray"}>Secret Token:    </Text>
                   <TextInput
                     value={joinToken}
                     onChange={setJoinToken}
-                    focus={focusedField === "token"}
+                    focus={isEditingJoin && focusedField === "token"}
                     mask="*"
                   />
                 </Box>
               </Box>
 
               <Box marginTop={0} justifyContent="space-between">
-                <Text color="gray">Use [Tab] to switch fields, [Enter] to join</Text>
-                {isConnected && <Text color="greenBright">✔ Connected</Text>}
+                <Text color="gray">
+                  {isEditingJoin
+                    ? "[Tab] Switch fields  [Enter] Join  [Esc] Cancel"
+                    : "[W] Open Dashboard  [C] Copy Code  [I] Edit  [H] Host"}
+                </Text>
+                {copyFeedback ? (
+                  <Text color="greenBright">{copyFeedback}</Text>
+                ) : (
+                  isConnected && <Text color="greenBright">✔ Connected</Text>
+                )}
               </Box>
               {isConnecting && <Text color="yellow">Validating handshake...</Text>}
               {connectionError && <Text color="red">Failed: {connectionError}</Text>}
