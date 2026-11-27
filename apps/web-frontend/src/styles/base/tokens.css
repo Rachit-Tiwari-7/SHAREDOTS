@@ -3569,10 +3569,6 @@ html[data-nav-variant="enhanced"] .mega-menu-news-callout:hover .mega-menu-news-
 
 html[data-nav-variant="enhanced"] .mega-menu-news-callout:focus-visible{outline:2px solid var(--color-purple-400);outline-offset:-2px;}
 
-html[data-nav-variant="enhanced"] .navbar-links a[href="/pricing"]{color:rgba(255,255,255,0.68);transition:color var(--duration-160) var(--ease-out),transform var(--duration-160) var(--ease-out);}
-
-html[data-nav-variant="enhanced"] .navbar-links a[href="/pricing"]:hover,html[data-nav-variant="enhanced"] .navbar-links a[href="/pricing"]:focus-visible{color:#fff;transform:translateX(3px);}
-
 html[data-nav-variant="enhanced"] .navbar-links button:focus-visible,html[data-nav-variant="enhanced"] .mega-menu-item:focus-visible,html[data-nav-variant="enhanced"] .mega-menu-spotlight-link:focus-visible,html[data-nav-variant="enhanced"] .mega-menu-footer-link:focus-visible,html[data-nav-variant="enhanced"] .mega-menu-footer-cta:focus-visible{outline:2px solid var(--color-purple-400);outline-offset:2px;}
 
 html[data-nav-variant="enhanced"] .site-nav{position:relative;z-index:100;}

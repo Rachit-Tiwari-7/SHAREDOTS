@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { APP_ROUTES } from '@/lib/routes';
 
 export default function AgentPlatformSection() {
   const [askInput, setAskInput] = useState('');
@@ -238,12 +240,12 @@ export default function AgentPlatformSection() {
           </div>
           
           <div>
-            <a href="/signup" className="platform-cta-btn">
+            <Link href={APP_ROUTES.signup} className="platform-cta-btn">
               <span>Get started</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 18l6-6-6-6" />
               </svg>
-            </a>
+            </Link>
           </div>
         </div>
 

@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { forgotPasswordMutationFn } from "@/lib/api";
+import { APP_ROUTES } from "@/lib/routes";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import Link from "next/link";
@@ -72,7 +73,7 @@ export default function ForgotPassword() {
           We&apos;ve sent a password reset link to{" "}
           <span className="text-gray-900 font-semibold">{form.getValues().email}</span>.
         </p>
-        <Link href="/login" className="w-full">
+        <Link href={APP_ROUTES.login} className="w-full">
           <Button className="w-full h-11 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-xl transition-all shadow-sm">
             <span>Back to login</span>
             <ArrowRight className="w-4 h-4 ml-2" />
@@ -128,7 +129,7 @@ export default function ForgotPassword() {
 
       <div className="text-center mt-6">
         <Link
-          href="/login"
+          href={APP_ROUTES.login}
           className="text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors inline-flex items-center gap-1.5"
         >
           ← Back to login

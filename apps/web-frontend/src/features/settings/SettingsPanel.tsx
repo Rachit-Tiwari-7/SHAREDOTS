@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CircuitLogoSvg } from "@/components/logo";
+import { APP_ROUTES } from "@/lib/routes";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -272,7 +273,7 @@ export function SettingsPanel({
             </div>
           </div>
           <Link
-            href="/home"
+            href={APP_ROUTES.account}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-bold text-[#101828] hover:bg-[#F9FAFB]"
           >
             <KeyRound className="h-3.5 w-3.5" />

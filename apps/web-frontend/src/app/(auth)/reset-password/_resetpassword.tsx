@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Eye, EyeOff, Frown, Loader } from "lucide-react";
 import Link from "next/link";
 import { resetPasswordMutationFn } from "@/lib/api";
+import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
 export default function ResetPassword() {
@@ -76,7 +77,7 @@ export default function ResetPassword() {
             title: "Success",
             description: "Password reset successfully",
           });
-          router.replace("/login");
+          router.replace(APP_ROUTES.login);
         },
         onError: (error) => {
           toast({
@@ -197,7 +198,7 @@ export default function ResetPassword() {
           <p className="text-sm text-gray-500 mb-6 leading-relaxed max-w-xs">
             This password reset link is invalid or has expired. Please request a new one.
           </p>
-          <Link href="/forgot-password" className="w-full">
+          <Link href={APP_ROUTES.forgotPassword} className="w-full">
             <Button className="w-full h-10 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-colors shadow-xs">
               <ArrowLeft className="w-4 h-4 mr-2" />
               <span>Request new link</span>

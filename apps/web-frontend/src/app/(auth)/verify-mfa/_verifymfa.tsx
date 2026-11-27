@@ -23,6 +23,7 @@ import { Loader } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { verifyMFALoginMutationFn } from "@/lib/api";
+import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
 const VerifyMfa = () => {
@@ -49,7 +50,7 @@ const VerifyMfa = () => {
 
   const onSubmit = async (values: z.infer<typeof FormSchema>) => {
     if (!email) {
-      router.replace("/login");
+      router.replace(APP_ROUTES.login);
       return;
     }
     const data = {
@@ -58,7 +59,7 @@ const VerifyMfa = () => {
     };
     mutate(data, {
       onSuccess: (response) => {
-        router.replace("/home");
+        router.replace(APP_ROUTES.account);
         toast({
           title: "Success",
           description: response?.data?.message,
@@ -156,7 +157,7 @@ const VerifyMfa = () => {
       <div className="text-center mt-5">
         <button
           className="text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-          onClick={() => router.replace("/login")}
+          onClick={() => router.replace(APP_ROUTES.login)}
         >
           ← Return to sign in
         </button>

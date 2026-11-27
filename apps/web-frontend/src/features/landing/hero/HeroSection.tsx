@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { APP_ROUTES } from '@/lib/routes';
 
 const heroHtml = `<section class="hero-section">
     <div class="hero-bg">
@@ -20,7 +21,7 @@ const heroHtml = `<section class="hero-section">
           <span class="hero-line" style="--i:2">Sharedots turns laptops, workstations, and cloud nodes into one distributed compute cluster—execute Python, WASM, and OCI workloads from a single SDK and stream 60fps P2P desktops with Remote-Dots.</span>
         </p>
         <div class="hero-actions" id="get-started">
-          <a href="/signup" class="btn btn-primary btn-md" data-ph-cta="hero-get-started">
+          <a href="${APP_ROUTES.signup}" class="btn btn-primary btn-md" data-ph-cta="hero-get-started">
             <span class="btn-text-wrapper"><span class="btn-text">Start building</span><span class="btn-text-clone">Start building</span></span>
           </a>
           <a href="#download" class="btn btn-secondary btn-md" style="margin-left:12px;">

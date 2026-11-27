@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Eye, EyeOff, Loader, MailCheckIcon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { registerMutationFn, verifyEmailMutationFn } from "@/lib/api";
+import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
 export default function SignUp() {
@@ -100,7 +101,7 @@ export default function SignUp() {
             title: "Success",
             description: "Account confirmed successfully",
           });
-          router.replace("/login");
+          router.replace(APP_ROUTES.login);
         },
         onError: (error) => {
           toast({
@@ -144,7 +145,7 @@ export default function SignUp() {
             <span>Verify email</span>
           </Button>
         </form>
-        <Link href="/login" className="w-full">
+        <Link href={APP_ROUTES.login} className="w-full">
           <Button
             type="button"
             variant="outline"
@@ -168,7 +169,7 @@ export default function SignUp() {
         <p className="text-sm text-gray-500 mt-1">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={APP_ROUTES.login}
             className="font-semibold text-gray-900 hover:underline underline-offset-4"
           >
             Log in

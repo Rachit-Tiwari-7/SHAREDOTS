@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CircuitLogoSvg } from "@/components/logo";
+import { APP_ROUTES } from "@/lib/routes";
 
 export default function AuthLayout({
   children,
@@ -17,7 +18,7 @@ export default function AuthLayout({
         {/* Top Bar: Sharedots Logo and Back to Website */}
         <div className="relative z-10 flex justify-between items-center w-full">
           <Link
-            href="/"
+            href={APP_ROUTES.home}
             className="flex items-center gap-3 leading-none text-white hover:opacity-90 transition-opacity"
           >
             <CircuitLogoSvg size="32px" />
@@ -27,7 +28,7 @@ export default function AuthLayout({
           </Link>
 
           <Link
-            href="/"
+            href={APP_ROUTES.home}
             className="inline-flex items-center gap-1.5 text-white/90 hover:text-white text-xs font-semibold bg-white/15 hover:bg-white/25 border border-white/20 px-4 py-2 rounded-full backdrop-blur-md transition-all shadow-sm"
           >
             &larr; Back to website
@@ -64,14 +65,14 @@ export default function AuthLayout({
       <div className="w-full md:w-1/2 lg:w-[54%] xl:w-[58%] flex flex-col items-center justify-center p-6 sm:p-12 lg:p-16 min-h-screen bg-[#fafbfc]">
         {/* Mobile Header */}
         <div className="w-full max-w-[440px] mb-8 md:hidden flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2 leading-none text-gray-900">
+          <Link href={APP_ROUTES.home} className="flex items-center gap-2 leading-none text-gray-900">
             <CircuitLogoSvg size="28px" />
             <span className="font-bold text-lg leading-none tracking-wider text-gray-900 translate-y-[1px]">
               Sharedots
             </span>
           </Link>
           <Link
-            href="/"
+            href={APP_ROUTES.home}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors"
           >
             &larr; Back to website

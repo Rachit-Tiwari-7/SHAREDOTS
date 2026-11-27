@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { verifyEmailMutationFn } from "@/lib/api";
+import { APP_ROUTES } from "@/lib/routes";
 import { useMutation } from "@tanstack/react-query";
 import { Loader, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -43,7 +44,7 @@ export default function ConfirmAccount() {
             title: "Success",
             description: "Account confirmed successfully",
           });
-          router.replace("/login");
+          router.replace(APP_ROUTES.login);
         },
         onError: (error) => {
           toast({

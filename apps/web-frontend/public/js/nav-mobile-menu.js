@@ -105,14 +105,6 @@
     );
   }
 
-  function pricingMarkup() {
-    return (
-      '<a href="/pricing" class="mobile-nav-top-link">' +
-        '<span>Pricing</span>' +
-      '</a>'
-    );
-  }
-
   function build() {
     var panels = Array.prototype.slice.call(mega.querySelectorAll('.mega-menu-panel'));
     var order = ['product', 'solutions', 'developers', 'resources', 'company'];
@@ -126,7 +118,6 @@
       var panel = byName[name];
       if (!panel) return;
       html += sectionMarkup(panel, index === 0);
-      if (name === 'solutions') html += pricingMarkup();
     });
 
     list.innerHTML = html;

@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { APP_ROUTES } from '@/lib/routes';
 
 export default function ClosingCta() {
   return (
@@ -21,7 +22,7 @@ export default function ClosingCta() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 relative z-10">
             <Link
-              href="/signup"
+              href={APP_ROUTES.signup}
               className="inline-flex items-center justify-center h-[48px] px-[32px] rounded-full bg-white text-black font-semibold text-[15px] hover:bg-neutral-100 hover:scale-105 transition-all shadow-xl"
             >
               Start building for free

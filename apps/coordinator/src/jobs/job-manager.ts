@@ -7,84 +7,36 @@ import {
   SUPPORTED_STRATEGIES,
   SharedotsProtocolError,
   createEnvelope,
-  parseMemoryBytes,
-  signTaskManifest,
   type ArtifactRef,
   type JobLogPayload,
   type JobSpec,
-  type MessageEnvelope,
   type TaskCompletedPayload,
   type TaskFailedPayload,
-  type TaskManifest,
   type TaskProgressPayload,
   type TaskSpec,
   type TaskStartedPayload,
 } from "@sharedots/protocol";
 import type { ArtifactStore } from "../artifacts/artifact-store.js";
 import type { RoomManager } from "../rooms/room-manager.js";
-import type { ResourceScheduler, SchedulableTask } from "../scheduler/scheduler.js";
+import type { ResourceScheduler } from "../scheduler/scheduler.js";
 import { WorkStealingQueue } from "../scheduler/work-stealing-queue.js";
 import type { CoordinatorDatabase, JobRow, TaskRow } from "../storage/sqlite.js";
 import type { RegisteredWorker, WorkerRegistry } from "../workers/worker-registry.js";
-import { concatNpyRows } from "./npy.js";
+import {
+  recoverLostWorkerTasks,
+  sweepExpiredLeases,
+  yieldWorkerTask,
+  type LeaseManagerDeps,
+} from "./lease-manager.js";
+import { buildAggregatedJobResult } from "./result-aggregator.js";
+import {
+  pullTasksForWorker,
+  schedulePendingTasks as runSchedulePendingTasks,
+  type DispatcherDeps,
+} from "./task-dispatcher.js";
+import type { JobDetail, JobEvent, SendToWorkerFn } from "./types.js";
 
-export type SendToWorkerFn = (workerId: string, envelope: MessageEnvelope) => boolean;
-
-export interface JobEvent {
-  type:
-    | "job.accepted"
-    | "job.progress"
-    | "job.log"
-    | "job.completed"
-    | "job.failed"
-    | "job.cancelled"
-    | "task.assigned"
-    | "task.started"
-    | "task.completed"
-    | "task.failed"
-    | "task.reassigned";
-  jobId: string;
-  roomId: string;
-  data: Record<string, unknown>;
-}
-
-export interface JobDetail {
-  jobId: string;
-  roomId: string;
-  name: string;
-  runtime: string;
-  strategy: string;
-  status: string;
-  spec: JobSpec;
-  result: Record<string, unknown> | null;
-  errorCode: string | null;
-  errorMessage: string | null;
-  createdAt: number;
-  startedAt: number | null;
-  completedAt: number | null;
-  progress: {
-    totalTasks: number;
-    completedTasks: number;
-    failedTasks: number;
-    runningTasks: number;
-    percent: number;
-  };
-  tasks: Array<{
-    taskId: string;
-    taskIndex: number;
-    status: string;
-    workerId: string | null;
-    attempt: number;
-    maxAttempts: number;
-    durationMs: number | null;
-    downloadMs: number | null;
-    computeMs: number | null;
-    uploadMs: number | null;
-    output: ArtifactRef | null;
-    errorCode: string | null;
-    errorMessage: string | null;
-  }>;
-}
+export type { JobDetail, JobEvent, SendToWorkerFn } from "./types.js";
 
 export class JobManager extends EventEmitter {
   private sendToWorker: SendToWorkerFn = () => false;
@@ -104,6 +56,30 @@ export class JobManager extends EventEmitter {
 
   setSendToWorker(fn: SendToWorkerFn): void {
     this.sendToWorker = fn;
+  }
+
+  private get dispatcherDeps(): DispatcherDeps {
+    return {
+      db: this.db,
+      rooms: this.rooms,
+      workers: this.workers,
+      scheduler: this.scheduler,
+      workStealingQueue: this.workStealingQueue,
+      sendToWorker: () => this.sendToWorker,
+      emitEvent: (e) => this.emitEvent(e),
+    };
+  }
+
+  private get leaseDeps(): LeaseManagerDeps {
+    return {
+      db: this.db,
+      workers: this.workers,
+      scheduler: this.scheduler,
+      workStealingQueue: this.workStealingQueue,
+      emitEvent: (e) => this.emitEvent(e),
+      failJob: (job, code, message) => this.failJob(job, code, message),
+      schedulePendingTasks: (roomId) => this.schedulePendingTasks(roomId),
+    };
   }
 
   submitJob(roomId: string, rawSpec: unknown): JobDetail {
@@ -138,14 +114,13 @@ export class JobManager extends EventEmitter {
       for (let i = 0; i < spec.tasks.length; i++) {
         const t = spec.tasks[i]!;
         const existingIds = new Set(t.inputs.map((a) => a.artifactId));
-        const mergedInputs = [
-          ...spec.sharedArtifacts.filter((sa) => !existingIds.has(sa.artifactId)),
-          ...t.inputs,
-        ];
         tasksToCreate.push({
           ...t,
           index: t.index ?? i,
-          inputs: mergedInputs,
+          inputs: [
+            ...spec.sharedArtifacts.filter((sa) => !existingIds.has(sa.artifactId)),
+            ...t.inputs,
+          ],
         });
       }
     } else if (spec.entrypoint) {
@@ -168,7 +143,7 @@ export class JobManager extends EventEmitter {
     const now = Date.now();
     const jobId = `job-${randomUUID().slice(0, 10)}`;
 
-    const jobRow: JobRow = {
+    this.db.insertJob({
       jobId,
       roomId,
       name: spec.name,
@@ -182,8 +157,7 @@ export class JobManager extends EventEmitter {
       createdAt: now,
       startedAt: null,
       completedAt: null,
-    };
-    this.db.insertJob(jobRow);
+    });
 
     for (const tSpec of tasksToCreate) {
       const taskId = tSpec.taskId ?? `task-${jobId.slice(4)}-${tSpec.index}`;
@@ -243,301 +217,7 @@ export class JobManager extends EventEmitter {
   }
 
   schedulePendingTasks(roomId: string): number {
-    const room = this.rooms.getRoom(roomId);
-    if (!room) return 0;
-
-    const onlineWorkers = this.workers.listOnline(roomId);
-    if (onlineWorkers.length === 0) return 0;
-
-    const jobs = this.db
-      .listJobs(roomId)
-      .filter((j) => j.status === "queued" || j.status === "running");
-
-    // Sort active jobs by priority desc, createdAt asc
-    const jobSpecMap = new Map<string, JobSpec>();
-    for (const j of jobs) {
-      jobSpecMap.set(j.jobId, JSON.parse(j.specJson) as JobSpec);
-    }
-    jobs.sort((a, b) => {
-      const pa = jobSpecMap.get(a.jobId)?.priority ?? 50;
-      const pb = jobSpecMap.get(b.jobId)?.priority ?? 50;
-      if (pb !== pa) return pb - pa;
-      return a.createdAt - b.createdAt;
-    });
-
-    let dispatched = 0;
-
-    for (const job of jobs) {
-      const spec = jobSpecMap.get(job.jobId)!;
-      const isWorkStealing =
-        spec.scheduling?.algorithm === "work-stealing" || spec.scheduling?.algorithm === "guided";
-      const memoryBytes = Math.max(1024 * 1024, parseMemoryBytes(spec.resources.memory));
-      const pendingTasks = this.db
-        .listTasksForJob(job.jobId)
-        .filter((t) => t.status === "pending");
-
-      if (pendingTasks.length === 0) continue;
-
-      if (isWorkStealing) {
-        const leaseTimeoutMs =
-          spec.scheduling?.leaseTimeoutSec !== undefined
-            ? spec.scheduling.leaseTimeoutSec * 1000
-            : this.workStealingQueue.getDefaultLeaseTimeoutMs();
-
-        for (const pt of pendingTasks) {
-          if (!this.workStealingQueue.hasTask(pt.taskId)) {
-            this.workStealingQueue.enqueueTask({
-              taskId: pt.taskId,
-              jobId: pt.jobId,
-              roomId,
-              taskIndex: pt.taskIndex,
-              priority: spec.priority,
-              spec: JSON.parse(pt.specJson) as TaskSpec,
-              status: "pending",
-              attempt: pt.attempt,
-              maxAttempts: pt.maxAttempts,
-              createdAt: pt.createdAt,
-            });
-          }
-        }
-
-        // Prioritize workers that did not just fail or lose a lease on these pending tasks
-        const firstPending = pendingTasks[0];
-        const queuedFirst = firstPending ? this.workStealingQueue.getTask(firstPending.taskId) : undefined;
-        const avoidWorkerId = queuedFirst?.lastWorkerId ?? (firstPending?.errorCode ? firstPending.workerId : undefined);
-
-        const candidateWorkers =
-          avoidWorkerId && onlineWorkers.length > 1
-            ? [
-                ...onlineWorkers.filter((w) => w.workerId !== avoidWorkerId),
-                ...onlineWorkers.filter((w) => w.workerId === avoidWorkerId),
-              ]
-            : onlineWorkers;
-
-        for (const worker of candidateWorkers) {
-          if (!worker.capabilities.supportedRuntimes.includes(spec.runtime)) continue;
-
-          // In work-stealing mode, do not push extra chunks onto a worker that already has in-flight work.
-          // Workers pull additional chunks dynamically when their execution pipeline finishes work.
-          const inFlight = this.workStealingQueue
-            .listActiveLeases(job.jobId)
-            .filter((l) => l.workerId === worker.workerId);
-          if (inFlight.length > 0) continue;
-
-          const cap = this.scheduler.computeCapacity(worker);
-          if (cap.freeCpu + 1e-6 < spec.resources.cpu) continue;
-          if (cap.freeMemoryBytes < memoryBytes) continue;
-          if (spec.resources.gpu === "required" && cap.freeGpus < 1) continue;
-
-          const maxByCpu = Math.max(1, Math.floor(cap.freeCpu / Math.max(1, spec.resources.cpu)));
-
-          const claimed = this.workStealingQueue.claimTasksForWorker(worker.workerId, roomId, {
-            jobId: job.jobId,
-            workerCapacity: maxByCpu,
-            activeWorkersCount: onlineWorkers.length,
-            leaseTimeoutMs,
-            gssFactor: spec.scheduling?.factor,
-            minChunkSize: spec.scheduling?.minChunkSize,
-            maxChunkSize: spec.scheduling?.maxChunkSize,
-          });
-
-          for (const task of claimed) {
-            const schedTask: SchedulableTask = {
-              taskId: task.taskId,
-              runtime: spec.runtime,
-              priority: spec.priority,
-              resources: {
-                cpu: spec.resources.cpu,
-                memoryBytes,
-                gpu: spec.resources.gpu,
-                gpuBackend: spec.resources.gpuBackend,
-                gpuMemoryBytes: spec.resources.gpuMemoryBytes,
-              },
-            };
-
-            this.scheduler.reserve(schedTask, worker.workerId);
-            const manifest: TaskManifest = {
-              jobId: job.jobId,
-              taskId: task.taskId,
-              roomId,
-              attempt: task.attempt,
-              runtime: spec.runtime,
-              entrypoint: task.spec.entrypoint,
-              args: task.spec.args ?? [],
-              env: task.spec.env ?? {},
-              inputs: task.spec.inputs ?? [],
-              outputFilename: task.spec.outputFilename ?? "output.bin",
-              timeoutSec: spec.timeoutSec,
-              resources: {
-                cpu: spec.resources.cpu,
-                memoryBytes,
-                gpu: spec.resources.gpu,
-              },
-              metadata: task.spec.metadata,
-            };
-
-            const signature = signTaskManifest(room.secret, manifest);
-            const envelope = createEnvelope("task.assign", "coordinator", {
-              manifest,
-              signature,
-            });
-
-            const sent = this.sendToWorker(worker.workerId, envelope);
-            if (!sent) {
-              this.workStealingQueue.revokeWorkerLeases(worker.workerId);
-              this.scheduler.release(task.taskId);
-              this.workers.markOffline(worker.workerId, "websocket send failed during task.assign");
-              break;
-            }
-
-            this.db.updateTask(task.taskId, {
-              status: "assigned",
-              workerId: worker.workerId,
-              attempt: task.attempt,
-              errorCode: null,
-              errorMessage: null,
-            });
-
-            if (job.status === "queued") {
-              this.db.updateJob(job.jobId, {
-                status: "running",
-                startedAt: job.startedAt ?? Date.now(),
-              });
-              job.status = "running";
-            }
-
-            dispatched++;
-            this.emitEvent({
-              type: "task.assigned",
-              jobId: job.jobId,
-              roomId,
-              data: {
-                taskId: task.taskId,
-                workerId: worker.workerId,
-                attempt: task.attempt,
-              },
-            });
-          }
-        }
-      } else {
-        for (const task of pendingTasks) {
-          const schedTask: SchedulableTask = {
-            taskId: task.taskId,
-            runtime: spec.runtime,
-            priority: spec.priority,
-            resources: {
-              cpu: spec.resources.cpu,
-              memoryBytes,
-              gpu: spec.resources.gpu,
-              gpuBackend: spec.resources.gpuBackend,
-              gpuMemoryBytes: spec.resources.gpuMemoryBytes,
-            },
-          };
-
-          const queued = this.workStealingQueue.getTask(task.taskId);
-          const lastWorkerId = queued?.lastWorkerId ?? (task.errorCode === "YIELDED" ? task.workerId : undefined);
-          const candidateWorkers =
-            lastWorkerId && onlineWorkers.length > 1
-              ? onlineWorkers.filter((w) => w.workerId !== lastWorkerId)
-              : onlineWorkers;
-
-          const chosen =
-            this.scheduler.select(schedTask, candidateWorkers) ??
-            this.scheduler.select(schedTask, onlineWorkers);
-          if (!chosen) {
-            continue;
-          }
-
-          this.scheduler.reserve(schedTask, chosen.workerId);
-          const nextAttempt = task.attempt + 1;
-          const taskSpec = JSON.parse(task.specJson) as TaskSpec;
-
-          const manifest: TaskManifest = {
-            jobId: job.jobId,
-            taskId: task.taskId,
-            roomId,
-            attempt: nextAttempt,
-            runtime: spec.runtime,
-            entrypoint: taskSpec.entrypoint,
-            args: taskSpec.args ?? [],
-            env: taskSpec.env ?? {},
-            inputs: taskSpec.inputs ?? [],
-            outputFilename: taskSpec.outputFilename ?? "output.bin",
-            timeoutSec: spec.timeoutSec,
-            resources: {
-              cpu: spec.resources.cpu,
-              memoryBytes,
-              gpu: spec.resources.gpu,
-            },
-            metadata: taskSpec.metadata,
-          };
-
-          const signature = signTaskManifest(room.secret, manifest);
-          const envelope = createEnvelope("task.assign", "coordinator", {
-            manifest,
-            signature,
-          });
-
-          const sent = this.sendToWorker(chosen.workerId, envelope);
-          if (!sent) {
-            this.workStealingQueue.revokeWorkerLeases(chosen.workerId);
-            this.scheduler.release(task.taskId);
-            this.workers.markOffline(chosen.workerId, "websocket send failed during task.assign");
-            continue;
-          }
-
-          const leaseTimeoutMs =
-            spec.scheduling?.leaseTimeoutSec !== undefined
-              ? spec.scheduling.leaseTimeoutSec * 1000
-              : this.workStealingQueue.getDefaultLeaseTimeoutMs();
-          if (!this.workStealingQueue.hasTask(task.taskId)) {
-            this.workStealingQueue.enqueueTask({
-              taskId: task.taskId,
-              jobId: job.jobId,
-              roomId,
-              taskIndex: task.taskIndex,
-              priority: spec.priority,
-              spec: taskSpec,
-              status: "pending",
-              attempt: task.attempt,
-              maxAttempts: task.maxAttempts,
-              createdAt: task.createdAt,
-            });
-          }
-          this.workStealingQueue.recordLease(task.taskId, chosen.workerId, leaseTimeoutMs, nextAttempt);
-
-          this.db.updateTask(task.taskId, {
-            status: "assigned",
-            workerId: chosen.workerId,
-            attempt: nextAttempt,
-            errorCode: null,
-            errorMessage: null,
-          });
-
-          if (job.status === "queued") {
-            this.db.updateJob(job.jobId, {
-              status: "running",
-              startedAt: job.startedAt ?? Date.now(),
-            });
-            job.status = "running";
-          }
-
-          dispatched++;
-          this.emitEvent({
-            type: "task.assigned",
-            jobId: job.jobId,
-            roomId,
-            data: {
-              taskId: task.taskId,
-              workerId: chosen.workerId,
-              attempt: nextAttempt,
-            },
-          });
-        }
-      }
-    }
-
-    return dispatched;
+    return runSchedulePendingTasks(this.dispatcherDeps, roomId);
   }
 
   pullTasks(
@@ -545,185 +225,11 @@ export class JobManager extends EventEmitter {
     roomId: string,
     options?: { maxTasks?: number; batchSize?: number },
   ): number {
-    const room = this.rooms.getRoom(roomId);
-    if (!room) return 0;
-    const worker = this.workers.get(workerId);
-    if (!worker || worker.status === "offline") return 0;
-
-    const onlineWorkers = this.workers.listOnline(roomId);
-    const activeJobs = this.db
-      .listJobs(roomId)
-      .filter((j) => j.status === "queued" || j.status === "running");
-
-    if (activeJobs.length === 0) return 0;
-
-    const jobSpecMap = new Map<string, JobSpec>();
-    for (const j of activeJobs) {
-      jobSpecMap.set(j.jobId, JSON.parse(j.specJson) as JobSpec);
-    }
-    activeJobs.sort((a, b) => {
-      const pa = jobSpecMap.get(a.jobId)?.priority ?? 50;
-      const pb = jobSpecMap.get(b.jobId)?.priority ?? 50;
-      if (pb !== pa) return pb - pa;
-      return a.createdAt - b.createdAt;
-    });
-
-    let dispatched = 0;
-
-    for (const job of activeJobs) {
-      const spec = jobSpecMap.get(job.jobId)!;
-      const memoryBytes = Math.max(1024 * 1024, parseMemoryBytes(spec.resources.memory));
-      const cap = this.scheduler.computeCapacity(worker);
-
-      if (!worker.capabilities.supportedRuntimes.includes(spec.runtime)) continue;
-      if (cap.freeCpu + 1e-6 < spec.resources.cpu) continue;
-      if (cap.freeMemoryBytes < memoryBytes) continue;
-      if (spec.resources.gpu === "required" && cap.freeGpus < 1) continue;
-
-      const maxByCpu = Math.max(1, Math.floor(cap.freeCpu / Math.max(1, spec.resources.cpu)));
-      const requestedTasks = options?.batchSize ?? options?.maxTasks ?? maxByCpu;
-      const effectiveCapacity = Math.min(maxByCpu, requestedTasks);
-
-      const dbPending = this.db.listTasksForJob(job.jobId).filter((t) => t.status === "pending");
-      for (const pt of dbPending) {
-        if (!this.workStealingQueue.hasTask(pt.taskId)) {
-          this.workStealingQueue.enqueueTask({
-            taskId: pt.taskId,
-            jobId: pt.jobId,
-            roomId,
-            taskIndex: pt.taskIndex,
-            priority: spec.priority,
-            spec: JSON.parse(pt.specJson) as TaskSpec,
-            status: "pending",
-            attempt: pt.attempt,
-            maxAttempts: pt.maxAttempts,
-            createdAt: pt.createdAt,
-          });
-        }
-      }
-
-      const claimed = this.workStealingQueue.claimTasksForWorker(workerId, roomId, {
-        jobId: job.jobId,
-        workerCapacity: effectiveCapacity,
-        activeWorkersCount: onlineWorkers.length,
-        leaseTimeoutMs:
-          spec.scheduling?.leaseTimeoutSec !== undefined
-            ? spec.scheduling.leaseTimeoutSec * 1000
-            : this.workStealingQueue.getDefaultLeaseTimeoutMs(),
-        gssFactor: spec.scheduling?.factor,
-        minChunkSize: spec.scheduling?.minChunkSize,
-        maxChunkSize: spec.scheduling?.maxChunkSize,
-      });
-
-      for (const task of claimed) {
-        const schedTask: SchedulableTask = {
-          taskId: task.taskId,
-          runtime: spec.runtime,
-          priority: spec.priority,
-          resources: {
-            cpu: spec.resources.cpu,
-            memoryBytes,
-            gpu: spec.resources.gpu,
-            gpuBackend: spec.resources.gpuBackend,
-            gpuMemoryBytes: spec.resources.gpuMemoryBytes,
-          },
-        };
-
-        this.scheduler.reserve(schedTask, workerId);
-        const manifest: TaskManifest = {
-          jobId: job.jobId,
-          taskId: task.taskId,
-          roomId,
-          attempt: task.attempt,
-          runtime: spec.runtime,
-          entrypoint: task.spec.entrypoint,
-          args: task.spec.args ?? [],
-          env: task.spec.env ?? {},
-          inputs: task.spec.inputs ?? [],
-          outputFilename: task.spec.outputFilename ?? "output.bin",
-          timeoutSec: spec.timeoutSec,
-          resources: {
-            cpu: spec.resources.cpu,
-            memoryBytes,
-            gpu: spec.resources.gpu,
-          },
-          metadata: task.spec.metadata,
-        };
-
-        const signature = signTaskManifest(room.secret, manifest);
-        const envelope = createEnvelope("task.assign", "coordinator", {
-          manifest,
-          signature,
-        });
-
-        const sent = this.sendToWorker(workerId, envelope);
-        if (!sent) {
-          this.workStealingQueue.revokeWorkerLeases(workerId);
-          this.scheduler.release(task.taskId);
-          this.workers.markOffline(workerId, "websocket send failed during task.pull task.assign");
-          return dispatched;
-        }
-
-        this.db.updateTask(task.taskId, {
-          status: "assigned",
-          workerId,
-          attempt: task.attempt,
-          errorCode: null,
-          errorMessage: null,
-        });
-
-        if (job.status === "queued") {
-          this.db.updateJob(job.jobId, {
-            status: "running",
-            startedAt: job.startedAt ?? Date.now(),
-          });
-          job.status = "running";
-        }
-
-        dispatched++;
-        this.emitEvent({
-          type: "task.assigned",
-          jobId: job.jobId,
-          roomId,
-          data: {
-            taskId: task.taskId,
-            workerId,
-            attempt: task.attempt,
-          },
-        });
-      }
-
-      if (dispatched > 0) break;
-    }
-
-    return dispatched;
+    return pullTasksForWorker(this.dispatcherDeps, workerId, roomId, options);
   }
 
   yieldTask(workerId: string, roomId: string, taskId: string, reason?: string): boolean {
-    const ok = this.workStealingQueue.yieldTask(taskId, workerId);
-    if (!ok) return false;
-    this.scheduler.release(taskId);
-    this.db.updateTask(taskId, {
-      status: "pending",
-      workerId: null,
-      errorCode: "YIELDED",
-      errorMessage: reason ?? "Worker voluntarily yielded task",
-    });
-    const task = this.db.getTask(taskId);
-    if (task) {
-      this.emitEvent({
-        type: "task.reassigned",
-        jobId: task.jobId,
-        roomId,
-        data: {
-          taskId,
-          lostWorkerId: workerId,
-          reason: reason ?? "yielded",
-        },
-      });
-    }
-    this.schedulePendingTasks(roomId);
-    return true;
+    return yieldWorkerTask(this.leaseDeps, workerId, roomId, taskId, reason);
   }
 
   renewWorkerLeases(workerId: string): number {
@@ -735,47 +241,7 @@ export class JobManager extends EventEmitter {
   }
 
   checkExpiredLeases(): number {
-    const expired = this.workStealingQueue.checkExpiredLeases();
-    for (const { task, previousWorkerId } of expired) {
-      this.scheduler.release(task.taskId);
-      if (task.attempt < task.maxAttempts) {
-        this.db.updateTask(task.taskId, {
-          status: "pending",
-          workerId: null,
-          errorCode: "TIMEOUT",
-          errorMessage: `Task lease expired on worker ${previousWorkerId} after timeout`,
-        });
-        this.emitEvent({
-          type: "task.reassigned",
-          jobId: task.jobId,
-          roomId: task.roomId,
-          data: {
-            taskId: task.taskId,
-            lostWorkerId: previousWorkerId,
-            reason: "lease_expired",
-          },
-        });
-      } else {
-        this.db.updateTask(task.taskId, {
-          status: "failed",
-          errorCode: "TIMEOUT",
-          errorMessage: `Task lease expired and max retries (${task.maxAttempts}) exhausted`,
-        });
-        const job = this.db.getJob(task.jobId);
-        if (job) {
-          this.failJob(job, "TIMEOUT", `Task ${task.taskId} lease expired and retries exhausted`);
-        }
-      }
-    }
-
-    if (expired.length > 0) {
-      const roomIds = new Set(expired.map((e) => e.task.roomId));
-      for (const rid of roomIds) {
-        this.schedulePendingTasks(rid);
-      }
-    }
-
-    return expired.length;
+    return sweepExpiredLeases(this.leaseDeps);
   }
 
   handleTaskStarted(payload: TaskStartedPayload): void {
@@ -835,7 +301,6 @@ export class JobManager extends EventEmitter {
   handleTaskCompleted(payload: TaskCompletedPayload): void {
     const task = this.db.getTask(payload.taskId);
     if (!task) return;
-    // Ignore stale completions from previous attempts or already finished tasks
     if (task.attempt !== payload.attempt || task.status === "completed" || task.status === "cancelled") {
       return;
     }
@@ -950,67 +415,7 @@ export class JobManager extends EventEmitter {
   }
 
   handleWorkerLost(worker: RegisteredWorker, reason: string): void {
-    this.workStealingQueue.revokeWorkerLeases(worker.workerId, "worker_lost");
-    const released = this.scheduler.releaseForWorker(worker.workerId);
-    const activeJobs = this.db
-      .listJobs(worker.roomId)
-      .filter((j) => j.status === "running" || j.status === "queued");
-
-    for (const job of activeJobs) {
-      const tasks = this.db.listTasksForJob(job.jobId);
-      for (const task of tasks) {
-        if (
-          task.workerId === worker.workerId &&
-          (task.status === "assigned" || task.status === "running")
-        ) {
-          this.workers.recordTaskOutcome(worker.workerId, false);
-          this.scheduler.release(task.taskId);
-
-          if (task.attempt < task.maxAttempts) {
-            this.db.insertJobLog({
-              jobId: job.jobId,
-              taskId: task.taskId,
-              workerId: "coordinator",
-              stream: "system",
-              line: `Worker ${worker.workerId} lost (${reason}). Releasing reservation and reassigning task ${task.taskId} (attempt ${task.attempt}/${task.maxAttempts}).`,
-              ts: Date.now(),
-            });
-            this.db.updateTask(task.taskId, {
-              status: "pending",
-              workerId: null,
-              errorCode: "WORKER_NOT_FOUND",
-              errorMessage: `Worker lost: ${reason}`,
-            });
-            this.emitEvent({
-              type: "task.reassigned",
-              jobId: job.jobId,
-              roomId: job.roomId,
-              data: {
-                taskId: task.taskId,
-                lostWorkerId: worker.workerId,
-                reason,
-              },
-            });
-          } else {
-            this.db.updateTask(task.taskId, {
-              status: "failed",
-              errorCode: "WORKER_NOT_FOUND",
-              errorMessage: `Worker ${worker.workerId} lost and max attempts (${task.maxAttempts}) exhausted`,
-              completedAt: Date.now(),
-            });
-            this.failJob(
-              job,
-              "WORKER_NOT_FOUND",
-              `Task ${task.taskId} exhausted retries after worker ${worker.workerId} loss`,
-            );
-          }
-        }
-      }
-    }
-
-    if (released.length > 0 || activeJobs.length > 0) {
-      this.schedulePendingTasks(worker.roomId);
-    }
+    recoverLostWorkerTasks(this.leaseDeps, worker, reason);
   }
 
   cancelJob(jobId: string, reason = "Cancelled by user"): JobDetail | null {
@@ -1026,12 +431,14 @@ export class JobManager extends EventEmitter {
       if (task.status === "assigned" || task.status === "running") {
         this.scheduler.release(task.taskId);
         if (task.workerId) {
-          const cancelEnv = createEnvelope("job.cancel", "coordinator", {
-            jobId,
-            taskId: task.taskId,
-            reason,
-          });
-          this.sendToWorker(task.workerId, cancelEnv);
+          this.sendToWorker(
+            task.workerId,
+            createEnvelope("job.cancel", "coordinator", {
+              jobId,
+              taskId: task.taskId,
+              reason,
+            }),
+          );
         }
       }
       if (task.status !== "completed" && task.status !== "failed") {
@@ -1063,65 +470,10 @@ export class JobManager extends EventEmitter {
   }
 
   private finalizeJob(job: JobRow, tasks: TaskRow[]): void {
-    const spec = JSON.parse(job.specJson) as JobSpec;
     const completedAt = Date.now();
-    const durationMs = completedAt - (job.startedAt ?? job.createdAt);
-
-    const sortedTasks = [...tasks].sort((a, b) => a.taskIndex - b.taskIndex);
-    const outputs: ArtifactRef[] = [];
-    for (const t of sortedTasks) {
-      if (t.outputJson) {
-        outputs.push(JSON.parse(t.outputJson) as ArtifactRef);
-      }
-    }
-
-    let aggregatedArtifact: ArtifactRef | null = null;
-    let aggregationInfo: Record<string, unknown> | undefined;
-
+    let aggregated;
     try {
-      if (spec.aggregation?.type === "concat-npy-rows") {
-        const buffers: Buffer[] = [];
-        for (const out of outputs) {
-          const buf = this.artifacts.getBuffer(out.artifactId);
-          if (!buf) {
-            throw new Error(`Missing output artifact ${out.artifactId} for aggregation`);
-          }
-          buffers.push(buf);
-        }
-        const combined = concatNpyRows(buffers);
-        aggregatedArtifact = this.artifacts.put({
-          roomId: job.roomId,
-          jobId: job.jobId,
-          filename: spec.aggregation.outputFilename ?? "result.npy",
-          data: combined.buffer,
-        });
-        aggregationInfo = {
-          type: "concat-npy-rows",
-          shape: combined.shape,
-          descr: combined.descr,
-          blocksAggregated: buffers.length,
-        };
-      } else if (spec.aggregation?.type === "collect-json") {
-        const items: unknown[] = [];
-        for (const out of outputs) {
-          const buf = this.artifacts.getBuffer(out.artifactId);
-          if (buf) {
-            items.push(JSON.parse(buf.toString("utf8")));
-          }
-        }
-        aggregatedArtifact = this.artifacts.put({
-          roomId: job.roomId,
-          jobId: job.jobId,
-          filename: spec.aggregation.outputFilename ?? "result.json",
-          data: Buffer.from(JSON.stringify(items, null, 2), "utf8"),
-        });
-        aggregationInfo = {
-          type: "collect-json",
-          itemsAggregated: items.length,
-        };
-      } else if (outputs.length === 1) {
-        aggregatedArtifact = outputs[0]!;
-      }
+      aggregated = buildAggregatedJobResult(job, tasks, this.artifacts, completedAt);
     } catch (err) {
       this.failJob(
         job,
@@ -1131,65 +483,25 @@ export class JobManager extends EventEmitter {
       return;
     }
 
-    const totalDownloadMs = sortedTasks.reduce((acc, t) => acc + (t.downloadMs ?? 0), 0);
-    const totalComputeMs = sortedTasks.reduce((acc, t) => acc + (t.computeMs ?? 0), 0);
-    const totalUploadMs = sortedTasks.reduce((acc, t) => acc + (t.uploadMs ?? 0), 0);
-
-    const perWorkerStats: Record<
-      string,
-      { tasks: number; totalDurationMs: number; computeMs: number; transferMs: number }
-    > = {};
-    for (const t of sortedTasks) {
-      const wid = t.workerId ?? "unknown";
-      const entry = perWorkerStats[wid] ?? {
-        tasks: 0,
-        totalDurationMs: 0,
-        computeMs: 0,
-        transferMs: 0,
-      };
-      entry.tasks += 1;
-      entry.totalDurationMs += t.durationMs ?? 0;
-      entry.computeMs += t.computeMs ?? 0;
-      entry.transferMs += (t.downloadMs ?? 0) + (t.uploadMs ?? 0);
-      perWorkerStats[wid] = entry;
-    }
-
-    const result = {
-      jobId: job.jobId,
-      status: "completed",
-      durationMs,
-      resultArtifact: aggregatedArtifact,
-      resultArtifactId: aggregatedArtifact?.artifactId ?? null,
-      outputs,
-      aggregation: aggregationInfo ?? null,
-      metrics: {
-        wallClockMs: durationMs,
-        totalDownloadMs,
-        totalComputeMs,
-        totalUploadMs,
-        transferOverheadMs: totalDownloadMs + totalUploadMs,
-        workerCount: Object.keys(perWorkerStats).length,
-        perWorker: perWorkerStats,
-      },
-    };
+    const { workerIds, ...resultPayload } = aggregated;
 
     this.db.updateJob(job.jobId, {
       status: "completed",
-      resultJson: JSON.stringify(result),
+      resultJson: JSON.stringify(resultPayload),
       completedAt,
     });
 
     this.db.audit(job.roomId, "coordinator", "job.completed", {
       jobId: job.jobId,
-      durationMs,
-      workers: Object.keys(perWorkerStats),
+      durationMs: aggregated.durationMs,
+      workers: workerIds,
     });
 
     this.emitEvent({
       type: "job.completed",
       jobId: job.jobId,
       roomId: job.roomId,
-      data: result,
+      data: resultPayload,
     });
   }
 

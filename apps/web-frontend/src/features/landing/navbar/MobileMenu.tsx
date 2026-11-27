@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { MEGA_MENUS } from '@/data/navigation';
+import { APP_ROUTES } from '@/lib/routes';
 
 interface MobileMenuProps {
   onClose: () => void;
@@ -44,14 +45,14 @@ export default function MobileMenu({ onClose }: MobileMenuProps) {
 
         <div className="flex flex-col gap-3 pt-2">
           <Link
-            href="/login"
+            href={APP_ROUTES.login}
             onClick={onClose}
             className="w-full text-center py-3 bg-[#252525] border border-white/10 rounded-xl text-[15px] font-medium text-white hover:bg-[#333]"
           >
             Log in
           </Link>
           <Link
-            href="/signup"
+            href={APP_ROUTES.signup}
             onClick={onClose}
             className="w-full text-center py-3 bg-white text-black font-semibold rounded-xl text-[15px] hover:bg-neutral-100"
           >

@@ -1,5 +1,5 @@
 import React from "react";
-import Sessions from "../_components/Sessions";
+import Sessions from "@/features/account/components/Sessions";
 
 const Page = () => {
   return (

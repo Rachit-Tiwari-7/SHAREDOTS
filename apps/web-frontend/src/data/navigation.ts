@@ -1,3 +1,4 @@
+import { APP_ROUTES } from '@/lib/routes';
 import { MegaPanelData } from '@/types/landing';
 
 export const MEGA_MENUS: Record<string, MegaPanelData> = {
@@ -11,7 +12,7 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
           {
             title: 'Coordinator Control Plane',
             desc: 'Resource scheduling, room management & SQLite persistence',
-            href: '#how-it-works',
+            href: '#hiwSection',
             icon: '/icons/Weather/IconLightning.svg'
           },
           {
@@ -115,7 +116,7 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
       tag: 'MESH TOPOLOGY',
       title: 'Pool Idle Compute Across Every Device',
       desc: 'Combine laptops, desktops, and cloud servers into one fault-tolerant mesh.',
-      href: '#how-it-works',
+      href: '#hiwSection',
       cta: 'See how it works →',
       variant: 'solutions'
     }
@@ -130,7 +131,7 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
           {
             title: 'Quickstart Guide',
             desc: 'Start a Coordinator, join a worker, and run a job in 60 seconds',
-            href: '#how-it-works',
+            href: '#hiwSection',
             icon: '/icons/Code/IconCode.svg'
           },
           {
@@ -167,7 +168,7 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
           {
             title: 'Architecture Guide',
             desc: 'Control plane, chunked artifact plane & worker lifecycle',
-            href: '#how-it-works',
+            href: '#hiwSection',
             icon: '/icons/Communication/IconNewspaper.svg'
           },
           {
@@ -204,7 +205,7 @@ export const MEGA_MENUS: Record<string, MegaPanelData> = {
           {
             title: 'Sign Up / Log In',
             desc: 'Access the Sharedots Web Control Plane & Live Dashboard',
-            href: '/login',
+            href: APP_ROUTES.login,
             icon: '/icons/Building/IconBuildings.svg'
           }
         ]

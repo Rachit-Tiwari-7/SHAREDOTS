@@ -22,6 +22,7 @@
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@sharedots/presets": "workspace:*",
     "@sharedots/protocol": "workspace:*",
     "@sharedots/sdk": "workspace:sharedots@*",
     "chalk": "^5.4.1",

@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+import { APP_ROUTES } from '@/lib/routes';
 
 export default function HowItWorks() {
 
@@ -144,12 +146,12 @@ export default function HowItWorks() {
               </li>
             </ul>
             <div className="hiw-cta-row">
-              <a href="/signup" className="btn btn-primary btn-md">
+              <Link href={APP_ROUTES.signup} className="btn btn-primary btn-md">
                 <span className="btn-text-wrapper">
                   <span className="btn-text">Start building →</span>
                   <span className="btn-text-clone">Start building →</span>
                 </span>
-              </a>
+              </Link>
               <a href="#download" className="btn btn-secondary btn-md">
                 Download Remote-Dots ↗
               </a>

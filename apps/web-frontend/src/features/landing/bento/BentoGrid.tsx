@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { APP_ROUTES } from '@/lib/routes';
 
 const bentoHtml = `<section class="white-section">
 
@@ -264,10 +265,10 @@ const bentoHtml = `<section class="white-section">
         <div class="cta-strip-title">Spin up a Coordinator, join your nodes, and run your first job in 60 seconds.</div>
       </div>
       <div class="cta-strip-buttons">
-        <a href="/signup" class="btn btn-primary btn-lg cta-strip-btn-accent">
+        <a href="${APP_ROUTES.signup}" class="btn btn-primary btn-lg cta-strip-btn-accent">
           <span class="btn-text-wrapper"><span class="btn-text">Start building</span><span class="btn-text-clone">Start building</span></span>
         </a>
-        <a href="/login" class="btn btn-secondary btn-lg cta-strip-btn-outline">
+        <a href="${APP_ROUTES.dashboard}" class="btn btn-secondary btn-lg cta-strip-btn-outline">
           <span class="btn-text-wrapper"><span class="btn-text">Open Dashboard</span><span class="btn-text-clone">Open Dashboard</span></span>
         </a>
       </div>

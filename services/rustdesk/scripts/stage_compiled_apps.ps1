@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet("all", "windows", "android")]
     [string]$Target = "all",
     [switch]$SkipZip
