@@ -95,7 +95,15 @@ function Wait-RemoteDotsServiceRunning {
 
 try {
     Write-Host "Configuring Remote-Dots Windows service and boot auto-start (accept UAC prompt once)..." -ForegroundColor Cyan
-    $proc = Start-Process -FilePath $AppExe -ArgumentList "--silent-install" -WorkingDirectory $InstallDir -PassThru -Wait
+    $proc = Start-Process -FilePath $AppExe -ArgumentList "--silent-install" -WorkingDirectory $InstallDir -PassThru
+    $deadline = (Get-Date).AddSeconds(45)
+    while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 300
+        $svcCheck = Get-Service -Name "Remote-Dots" -ErrorAction SilentlyContinue
+        if ($svcCheck -and $svcCheck.Status -eq 'Running') {
+            break
+        }
+    }
     Start-Sleep -Milliseconds 600
     if (Test-Path $SystemExe) {
         $svc = Wait-RemoteDotsServiceRunning -Attempts 10 -DelayMs 300

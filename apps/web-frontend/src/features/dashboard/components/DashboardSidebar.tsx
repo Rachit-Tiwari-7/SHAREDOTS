@@ -50,6 +50,7 @@ interface SidebarProps {
   onSelectWorker: (workerId: string) => void;
   jobs: LiveJob[];
   onOpenOnboardModal: () => void;
+  onOpenJoinModal?: () => void;
   mobileNavOpen?: boolean;
   onCloseMobileNav?: () => void;
 }
@@ -66,6 +67,7 @@ export function DashboardSidebar({
   onSelectWorker,
   jobs,
   onOpenOnboardModal,
+  onOpenJoinModal,
   mobileNavOpen = false,
   onCloseMobileNav,
 }: SidebarProps) {
@@ -461,11 +463,21 @@ export function DashboardSidebar({
           </div>
         </div>
 
-        <div className="border-t border-[#D8DCE3] p-4 bg-white/50">
+        <div className="border-t border-[#D8DCE3] p-4 bg-white/50 space-y-2">
+          {onOpenJoinModal && (
+            <button
+              type="button"
+              onClick={onOpenJoinModal}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#D0D5DD] bg-white py-2 text-xs font-extrabold text-[#101828] shadow-2xs transition-colors hover:border-[#153026] hover:bg-[#153026] hover:text-[#B9F046] cursor-pointer"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span>JOIN ROOM CODE</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenOnboardModal}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#B9F046] py-2.5 text-xs font-black text-[#0A0B0D] shadow-sm transition-transform hover:bg-[#A5DF35] active:scale-[0.98]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#B9F046] py-2.5 text-xs font-black text-[#0A0B0D] shadow-sm transition-transform hover:bg-[#A5DF35] active:scale-[0.98] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>+ ADD SERVER</span>

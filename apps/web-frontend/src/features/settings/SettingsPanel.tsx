@@ -28,6 +28,7 @@ interface Props {
   cliToken: string | null;
   cliCoordinator: string | null;
   onChangeCoordinator?: (url: string | null) => void;
+  onOpenJoinModal?: () => void;
   onOpenAccount?: () => void;
   onEnterGalaxy: () => void;
 }
@@ -39,6 +40,7 @@ export function SettingsPanel({
   cliToken,
   cliCoordinator,
   onChangeCoordinator,
+  onOpenJoinModal,
   onOpenAccount,
   onEnterGalaxy,
 }: Props) {
@@ -207,11 +209,23 @@ export function SettingsPanel({
 
       {/* Section 1: Active Coordinator & Room */}
       <section className="py-6 space-y-4">
-        <div>
-          <h2 className="text-sm font-extrabold text-[#101828]">Active Coordinator &amp; Room</h2>
-          <p className="hidden md:block text-xs text-[#64748B]">
-            Configure which Sharedots coordinator URL and room secret the dashboard connects to.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-[#101828]">Active Coordinator &amp; Room</h2>
+            <p className="hidden md:block text-xs text-[#64748B]">
+              Configure which Sharedots coordinator URL and room secret the dashboard connects to.
+            </p>
+          </div>
+          {onOpenJoinModal && (
+            <button
+              type="button"
+              onClick={onOpenJoinModal}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#153026] px-3 py-1.5 text-xs font-bold text-[#B9F046] hover:bg-[#1e4235] transition cursor-pointer whitespace-nowrap"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span>Join Room via Code</span>
+            </button>
+          )}
         </div>
 
         <div className="space-y-4">

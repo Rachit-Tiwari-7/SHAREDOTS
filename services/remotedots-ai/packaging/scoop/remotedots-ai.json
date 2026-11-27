@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0-alpha.1",
+  "description": "AI-powered remote desktop control from your phone",
+  "homepage": "https://remotedots-ai.app",
+  "license": "MIT",
+  "url": "https://github.com/remotedots-ai/remotedots-ai/releases/download/desktop-v0.1.0-alpha.1/RemoteDots AI-Desktop_0.1.0-alpha.1_x64-portable.zip",
+  "hash": "REPLACE_WITH_SHA256",
+  "extract_dir": ".",
+  "bin": "remotedots-ai-desktop.exe",
+  "shortcuts": [
+    ["remotedots-ai-desktop.exe", "RemoteDots AI Desktop"]
+  ],
+  "checkver": {
+    "github": "https://github.com/remotedots-ai/remotedots-ai",
+    "regex": "desktop-v([\\d.]+-?[\\w.]*)"
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
+import { encodeInviteCode } from "@sharedots/protocol/invite";
 import type { LiveWorker, RoomSummary } from "@/lib/types";
 import { DEFAULT_COORDINATOR_URL } from "@/lib/siteConfig";
 
@@ -74,16 +75,7 @@ export function NodeOnboardingModal({
 
   const inviteCode = useMemo(() => {
     try {
-      const payload = {
-        c: activeCoord,
-        r: selectedRoomId,
-        t: roomToken,
-      };
-      const b64 =
-        typeof window !== "undefined"
-          ? window.btoa(JSON.stringify(payload))
-          : Buffer.from(JSON.stringify(payload)).toString("base64");
-      return `sd_join_${b64}`;
+      return encodeInviteCode(activeCoord, selectedRoomId, roomToken);
     } catch {
       return `sd_join_${selectedRoomId}`;
     }

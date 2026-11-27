@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Menu, Plus, Settings, Sparkles, Terminal } from "lucide-react";
+import { Globe, KeyRound, Menu, Plus, Settings, Sparkles, Terminal } from "lucide-react";
 import { CircuitLogoSvg } from "@/components/logo";
 
 export type TopSubTab = "overview" | "processes" | "firewall" | "jobs" | "benchmarks" | "logs";
@@ -83,6 +83,7 @@ interface SubNavProps {
   topTab: TopSubTab | null;
   onSelectTab: (tab: TopSubTab) => void;
   onOpenSettings?: () => void;
+  onOpenJoinModal?: () => void;
   onEnterGalaxy: () => void;
   runningJobsCount: number;
   cliRoomId: string | null;
@@ -93,6 +94,7 @@ export function DashboardTopNav({
   topTab,
   onSelectTab,
   onOpenSettings,
+  onOpenJoinModal,
   onEnterGalaxy,
   runningJobsCount,
   cliRoomId,
@@ -154,11 +156,22 @@ export function DashboardTopNav({
         </button>
       </div>
 
-      <div className="hidden lg:flex shrink-0 items-center gap-3">
+      <div className="hidden lg:flex shrink-0 items-center gap-2.5">
         {cliRoomId && (
           <span className="inline-flex whitespace-nowrap font-mono text-xs text-[#64748B] bg-[#F2F4F7] px-2 py-1 rounded border border-[#E2E8F0]">
             Room: <b className="ml-1 text-black">{cliRoomId}</b>
           </span>
+        )}
+        {onOpenJoinModal && (
+          <button
+            type="button"
+            onClick={onOpenJoinModal}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-[#D0D5DD] bg-[#F8FAFC] px-2.5 py-1 text-xs font-bold text-[#101828] hover:border-[#153026] hover:bg-[#153026] hover:text-[#B9F046] transition-colors cursor-pointer"
+            title="Paste an sd_join_ invite code or room credentials"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            <span>Join Room</span>
+          </button>
         )}
         <button
           type="button"

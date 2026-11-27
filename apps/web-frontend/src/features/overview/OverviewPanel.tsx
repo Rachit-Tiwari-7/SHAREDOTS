@@ -2,6 +2,7 @@
 
 import {
   Activity,
+  KeyRound,
   Plus,
   Server,
 } from "lucide-react";
@@ -34,6 +35,7 @@ interface Props {
   selectedWorker?: LiveWorker;
   onSelectWorker?: (id: string) => void;
   onOpenOnboardModal?: () => void;
+  onOpenJoinModal?: () => void;
 }
 
 interface TelemetryPoint {
@@ -50,6 +52,7 @@ export function OverviewPanel({
   jobs = [],
   selectedWorker,
   onOpenOnboardModal,
+  onOpenJoinModal,
 }: Props) {
   const worker = selectedWorker || workers[0];
   const workerHistoryKey = worker?.workerId || "__cluster__";
@@ -283,6 +286,30 @@ export function OverviewPanel({
 
   return (
     <div className="space-y-4">
+      {coordinatorSettledEmpty && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <Server className="h-4 w-4 shrink-0 text-amber-700 mt-0.5 sm:mt-0" />
+            <div>
+              <span className="font-bold">No worker daemon is connected to this room yet.</span>{" "}
+              <span className="text-amber-800">
+                Hardware CPU, RAM, GPU, and network stats appear once a worker joins and heartbeats.
+              </span>
+            </div>
+          </div>
+          {onOpenJoinModal && (
+            <button
+              type="button"
+              onClick={onOpenJoinModal}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#153026] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1e4234] cursor-pointer"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              Join / Start Worker
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ======================================================== */}
       {/* ROW 1: Info Card + CPU Chart + RAM Chart                 */}
       {/* ======================================================== */}
@@ -348,14 +375,26 @@ export function OverviewPanel({
 
           <div className="mt-5 pt-3 border-t border-[#F1F5F9]">
             {onOpenOnboardModal ? (
-              <button
-                type="button"
-                onClick={onOpenOnboardModal}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#B9F046] hover:border-[#B9F046] py-1.5 text-xs font-bold text-[#101828] transition-colors cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>{hasWorker ? "Connect Another Worker" : "Connect a Worker Node"}</span>
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenOnboardModal}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#B9F046] hover:border-[#B9F046] py-1.5 px-2.5 text-xs font-bold text-[#101828] transition-colors cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{hasWorker ? "Connect Worker" : "Connect Node"}</span>
+                </button>
+                {onOpenJoinModal && (
+                  <button
+                    type="button"
+                    onClick={onOpenJoinModal}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white hover:bg-[#153026] hover:text-[#B9F046] hover:border-[#153026] py-1.5 px-2.5 text-xs font-bold text-[#101828] transition-colors cursor-pointer"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    <span>Join via Code</span>
+                  </button>
+                )}
+              </div>
             ) : (
               <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B]">
                 <span>Rooms: {overview.roomsCount}</span>

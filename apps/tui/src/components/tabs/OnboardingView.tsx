@@ -527,7 +527,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ columns, rows })
             flexShrink={0}
             alignItems="center"
           >
-            <CircuitLogo />
+            <CircuitLogo paused={isEditingJoin || isConnected} intervalMs={180} />
           </Box>
         )}
       </Box>

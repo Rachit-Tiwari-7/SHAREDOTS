@@ -78,6 +78,11 @@ const NodeOnboardingModal = dynamic(
   { ssr: false },
 );
 
+const JoinRoomModal = dynamic(
+  () => import("@/features/onboarding").then((m) => m.JoinRoomModal),
+  { ssr: false },
+);
+
 const MeshTopologyGalaxy = dynamic(
   () => import("@/features/galaxy").then((m) => m.MeshTopologyGalaxy),
   { ssr: false, loading: () => <PanelLoadingFallback label="interactive mesh" /> },
@@ -97,6 +102,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
     () => parseDashboardTabParam(searchParams.get("tab")) ?? "overview",
   );
   const [showOnboardModal, setShowOnboardModal] = useState<boolean>(false);
+  const [showJoinModal, setShowJoinModal] = useState<boolean>(false);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
   const [mobileServersOpen, setMobileServersOpen] = useState<boolean>(false);
 
@@ -150,6 +156,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
 
   const {
     online,
+    errorMsg,
     overview,
     rooms,
     workers,
@@ -163,10 +170,12 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
     cliToken,
     cliCoordinator,
     setCoordinatorUrl,
+    joinRoom,
   } = useCoordinatorTelemetry();
 
   useLiveNotifications({
     online,
+    errorMsg,
     overview,
     rooms,
     workers,
@@ -245,6 +254,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
           onSelectWorker={setSelectedWorkerId}
           jobs={jobs}
           onOpenOnboardModal={() => setShowOnboardModal(true)}
+          onOpenJoinModal={() => setShowJoinModal(true)}
           mobileNavOpen={mobileNavOpen}
           onCloseMobileNav={() => setMobileNavOpen(false)}
         />
@@ -267,6 +277,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
               navigateDashboard(nextNav, tab);
             }}
             onOpenSettings={() => setSidebarNav("settings")}
+            onOpenJoinModal={() => setShowJoinModal(true)}
             onEnterGalaxy={() => setViewMode("galaxy")}
             runningJobsCount={jobs.filter((j) => j.status === "running").length}
             cliRoomId={cliRoomId}
@@ -304,6 +315,14 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                       mobileServersOpen ? "rotate-180" : ""
                     }`}
                   />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowJoinModal(true)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D0D5DD] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#101828] shadow-xs cursor-pointer"
+                >
+                  <span>Join</span>
                 </button>
 
                 <button
@@ -399,6 +418,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                 cliToken={cliToken}
                 cliCoordinator={cliCoordinator}
                 onChangeCoordinator={handleChangeCoordinator}
+                onOpenJoinModal={() => setShowJoinModal(true)}
                 onOpenAccount={() => setSidebarNav("account")}
                 onEnterGalaxy={() => setViewMode("galaxy")}
               />
@@ -418,6 +438,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                     selectedWorker={selectedWorker}
                     onSelectWorker={setSelectedWorkerId}
                     onOpenOnboardModal={() => setShowOnboardModal(true)}
+                    onOpenJoinModal={() => setShowJoinModal(true)}
                   />
                 )}
 
@@ -462,6 +483,18 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
           initialRoomId={cliRoomId || undefined}
           initialToken={cliToken || undefined}
           initialCoordinator={cliCoordinator || undefined}
+        />
+      )}
+
+      {showJoinModal && (
+        <JoinRoomModal
+          isOpen={showJoinModal}
+          onClose={() => setShowJoinModal(false)}
+          currentRoomId={cliRoomId}
+          currentToken={cliToken}
+          currentCoordinator={cliCoordinator}
+          workers={workers}
+          onJoinRoom={joinRoom}
         />
       )}
 

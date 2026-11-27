@@ -9,6 +9,7 @@ import type { BenchmarkReport, LiveJob, LiveWorker, OverviewData, RoomSummary } 
 
 interface WatcherInput {
   online: boolean;
+  errorMsg?: string | null;
   overview: OverviewData | null;
   rooms: RoomSummary[];
   workers: LiveWorker[];
@@ -25,6 +26,7 @@ interface WatcherInput {
  */
 export function useLiveNotifications({
   online,
+  errorMsg,
   overview,
   rooms,
   workers,
@@ -46,7 +48,7 @@ export function useLiveNotifications({
     const prev = prevOnlineRef.current;
 
     if (prev === null) {
-      if (overview !== null || !online) {
+      if (overview !== null || Boolean(errorMsg)) {
         prevOnlineRef.current = online;
         if (!online) {
           pushAppNotification({
@@ -91,7 +93,7 @@ export function useLiveNotifications({
         });
       }
     }
-  }, [online, overview, coordinatorUrl, workers.length, rooms.length]);
+  }, [online, errorMsg, overview, coordinatorUrl, workers.length, rooms.length]);
 
   // 2. Worker state transitions, resource guardrails, live jobs & benchmarks
   useEffect(() => {
