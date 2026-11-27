@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Download, Monitor, Smartphone, ShieldCheck, MousePointerClick } from "lucide-react";
+import { DOWNLOAD_ASSETS } from "@/lib/siteConfig";
 
 export default function DownloadSection() {
   return (
@@ -49,27 +50,28 @@ export default function DownloadSection() {
                 <div className="flex items-start gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#7dd3fc] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-white">Setup &amp; Auto-Start:</strong> Run{" "}
-                    <code className="text-[#7dd3fc]">Remote-Dots.exe</code> and enable{" "}
+                    <strong className="text-white">1-Click Installer &amp; Auto-Start:</strong> Run{" "}
+                    <code className="text-[#7dd3fc]">Remote-Dots-Setup.exe</code> to install cleanly
+                    with Start Menu &amp; Desktop shortcuts, then enable{" "}
                     <strong className="text-white">Start Service</strong> to register the
                     background Windows service (<code className="text-[#7dd3fc]">Remote-Dots Service</code>).
                   </span>
                 </div>
                 <div className="text-white/50 pl-6">
-                  1. Launch Remote-Dots &rarr; copy your Device ID &amp; one-time/permanent password.
+                  1. Run <code className="text-white/70">Remote-Dots-Setup.exe</code> &rarr; launches Remote-Dots automatically.
                   <br />
-                  2. Keep the background service enabled for lock-screen &amp; UAC access.
+                  2. Copy your Device ID &amp; password; keep the service enabled for lock-screen &amp; UAC access.
                 </div>
               </div>
             </div>
 
             <a
-              href="/downloads/sharedots-remote-win64.zip"
-              download
+              href={DOWNLOAD_ASSETS.windowsInstaller}
+              download="Remote-Dots-Setup.exe"
               className="inline-flex items-center justify-center gap-2.5 w-full py-3.5 px-5 rounded-xl font-semibold text-sm bg-[#034963] hover:bg-[#045b7c] text-white border border-[#7dd3fc]/40 transition-colors"
             >
               <Download className="w-4 h-4" />
-              Download Windows (.zip)
+              Download Windows Installer (.exe)
             </a>
           </div>
 
@@ -112,8 +114,8 @@ export default function DownloadSection() {
             </div>
 
             <a
-              href="/downloads/sharedots-remote-android.apk"
-              download
+              href={DOWNLOAD_ASSETS.androidApk}
+              download="sharedots-remote-android.apk"
               className="inline-flex items-center justify-center gap-2.5 w-full py-3.5 px-5 rounded-xl font-semibold text-sm bg-white/10 hover:bg-white/15 text-white border border-white/20 transition-colors"
             >
               <Download className="w-4 h-4" />

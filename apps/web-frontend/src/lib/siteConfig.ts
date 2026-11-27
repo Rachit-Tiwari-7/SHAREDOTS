@@ -41,3 +41,10 @@ export const SITE_META = {
   iconPath: "/sharedots-icon.png",
   faviconPath: "/favicon.svg",
 };
+
+export const DOWNLOAD_ASSETS = {
+  windowsInstaller:
+    process.env.NEXT_PUBLIC_WINDOWS_DOWNLOAD_URL || "/downloads/Remote-Dots-Setup.exe",
+  androidApk:
+    process.env.NEXT_PUBLIC_ANDROID_DOWNLOAD_URL || "/downloads/sharedots-remote-android.apk",
+} as const;
