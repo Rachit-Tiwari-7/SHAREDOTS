@@ -72,6 +72,11 @@ interface EditionBlock {
   features: string[];
   variant: "standard" | "pro";
   targets: [BinaryTarget, BinaryTarget];
+  maintainer: {
+    name: string;
+    avatarSrc: string;
+    scopeLabel: string;
+  };
 }
 
 const EDITIONS: EditionBlock[] = [
@@ -116,6 +121,11 @@ const EDITIONS: EditionBlock[] = [
         requirement: "Android 8.0+ · MPIN & Biometric lock",
       },
     ],
+    maintainer: {
+      name: "Rachit Tiwari",
+      avatarSrc: "/images/contributors/rachit-tiwari.png",
+      scopeLabel: "Standard · .exe & .apk",
+    },
   },
   {
     id: "pro-ai",
@@ -164,6 +174,11 @@ const EDITIONS: EditionBlock[] = [
         requirement: "Android 8.0+ · Voice + Joystick UI",
       },
     ],
+    maintainer: {
+      name: "Mausam Kar",
+      avatarSrc: "/images/contributors/mausam-kar.jpg",
+      scopeLabel: "Pro AI · .exe & .apk",
+    },
   },
 ];
 
@@ -417,6 +432,55 @@ export default function DownloadSection() {
                       isPro={isPro}
                     />
                   ))}
+                </div>
+
+                {/* Compact Release Maintainer Footer Strip */}
+                <div
+                  className={`flex items-center justify-between gap-3 px-6 py-3.5 border-t ${
+                    isPro
+                      ? "bg-[#CF9FFF] text-[#160A2B] border-[#B47BFF]"
+                      : "bg-slate-50/90 border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`h-10 w-10 shrink-0 rounded-full overflow-hidden border shadow-xs ${
+                        isPro ? "border-[#160A2B]/30 bg-white" : "border-slate-300"
+                      }`}
+                    >
+                      <img
+                        src={edition.maintainer.avatarSrc}
+                        alt={edition.maintainer.name}
+                        className="h-full w-full object-cover object-top"
+                        loading="lazy"
+                      />
+                    </div>
+                    <p
+                      className={`text-xs leading-snug truncate ${
+                        isPro ? "text-[#160A2B]/85" : "text-slate-600"
+                      }`}
+                    >
+                      Last built &amp; compiled by{" "}
+                      <strong
+                        className={`font-semibold ${
+                          isPro ? "text-[#160A2B]" : "text-slate-900"
+                        }`}
+                      >
+                        {edition.maintainer.name}
+                      </strong>
+                    </p>
+                  </div>
+
+                  <span
+                    className={`hidden sm:inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium border ${
+                      isPro
+                        ? "bg-white/75 text-[#160A2B] border-[#A855F7]/60"
+                        : "bg-white text-slate-600 border-slate-200"
+                    }`}
+                    style={{ fontFamily: MONO_FONT }}
+                  >
+                    {edition.maintainer.scopeLabel}
+                  </span>
                 </div>
               </div>
             );
