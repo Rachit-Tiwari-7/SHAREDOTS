@@ -29,6 +29,8 @@ export const AUTH_ROUTES = [
 ] as const;
 
 export const VALID_SIDEBAR_NAVS = [
+  "account",
+  "sessions",
   "servers",
   "reports",
   "backups",

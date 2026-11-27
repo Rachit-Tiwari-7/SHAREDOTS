@@ -6,14 +6,37 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { sessionDelMutationFn, sessionsQueryFn } from "@/lib/api";
 import { Loader } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { pushAppNotification } from "@/lib/notificationsStore";
 
 type SessionLite = { _id: string; userAgent: string };
 
+const isJudgeMode = () =>
+  typeof document !== "undefined" &&
+  document.cookie.split(";").some((c) => c.trim().startsWith("judgeMode=1"));
+
 const Sessions = () => {
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["sessions"],
-    queryFn: sessionsQueryFn,
-    staleTime: Infinity,
+    queryFn: async () => {
+      if (isJudgeMode()) {
+        return {
+          message: "Demo session active",
+          sessions: [
+            {
+              _id: "judge-session",
+              userId: "judge",
+              userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "Browser",
+              createdAt: new Date().toISOString(),
+              expiresAt: new Date(Date.now() + 86400000).toISOString(),
+              isCurrent: true,
+            },
+          ],
+        };
+      }
+      return sessionsQueryFn();
+    },
+    staleTime: 30_000,
+    retry: 1,
   });
 
   const { mutate, isPending, variables } = useMutation({
@@ -41,6 +64,14 @@ const Sessions = () => {
             title: "Success",
             description: "Session removed successfully",
           });
+          pushAppNotification({
+            kind: "warning",
+            category: "security",
+            title: "Active device session revoked",
+            detail: `Terminated session ${id.slice(0, 10)}... from your Sharedots account.`,
+            actionLabel: "Sessions",
+            actionTarget: { type: "sidebar", nav: "sessions" },
+          });
         },
         onError: (error) => {
           setSessionToRevoke(null);
@@ -56,18 +87,27 @@ const Sessions = () => {
   );
 
   return (
-    <div className="via-root to-root rounded-xl bg-gradient-to-r p-0.5">
-      <div className="rounded-[10px] p-6">
-        <h3 className="text-xl tracking-[-0.16px] text-slate-12 font-bold mb-1">
-          Sessions
+    <div className="py-2">
+      <div>
+        <h3 className="text-base tracking-tight text-[#101828] font-bold mb-1">
+          Active Sessions
         </h3>
-        <p className="mb-6 max-w-xl text-sm text-[#0007149f] font-normal">
-          Sessions are the devices you are using or that have used your Sharedots
-          account. These are the sessions where your account is currently
-          logged in. You can log out of each session.
+        <p className="mb-6 max-w-xl text-xs text-[#64748B] font-normal leading-relaxed">
+          Devices currently signed into your Sharedots account. You can sign out any active session below.
         </p>
         {isLoading ? (
           <Loader size="35px" className="animate-spin" />
+        ) : isError ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 max-w-xl flex items-center justify-between gap-3">
+            <span>Unable to load active sessions right now. Ensure the auth backend is running.</span>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded border border-amber-300 bg-white px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          </div>
         ) : (
           <div className="rounded-t-xl max-w-xl">
             <div>

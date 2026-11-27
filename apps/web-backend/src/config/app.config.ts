@@ -14,6 +14,10 @@ const appConfig = () => ({
   },
   MAILER_SENDER: getEnv("MAILER_SENDER"),
   RESEND_API_KEY: getEnv("RESEND_API_KEY"),
+  REQUIRE_EMAIL_VERIFICATION: getEnv(
+    "REQUIRE_EMAIL_VERIFICATION",
+    process.env.NODE_ENV === "production" ? "true" : "false"
+  ),
 });
 
 export const config = appConfig();

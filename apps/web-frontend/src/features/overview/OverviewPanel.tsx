@@ -14,8 +14,18 @@ import {
   YAxis,
 } from "recharts";
 import { formatBytes, formatHeartbeatAge } from "@/lib/format";
+import {
+  appendOverviewChartHistory,
+  getCachedHostTelemetry,
+  getOverviewChartHistory,
+  setCachedHostTelemetry,
+  type OverviewChartPoint,
+} from "@/lib/telemetryCacheStore";
 import type { LiveJob, LiveWorker, OverviewData } from "@/lib/types";
+import type { SystemTelemetry } from "@sharedots/protocol";
+import { HardwareTaskManagerStrip } from "./HardwareTaskManagerStrip";
 import { TrafficUsageGauge } from "./TrafficUsageGauge";
+import { WorkerProcessInspector } from "./WorkerProcessInspector";
 
 interface Props {
   overview: OverviewData | null;
@@ -42,17 +52,78 @@ export function OverviewPanel({
   onOpenOnboardModal,
 }: Props) {
   const worker = selectedWorker || workers[0];
-  const [history, setHistory] = useState<TelemetryPoint[]>([]);
+  const workerHistoryKey = worker?.workerId || "__cluster__";
+  const [history, setHistory] = useState<OverviewChartPoint[]>(() =>
+    getOverviewChartHistory(workerHistoryKey),
+  );
   const [jobFilter, setJobFilter] = useState<"all" | "active" | "completed">("all");
+  const [localHostTelemetry, setLocalHostTelemetry] = useState<{
+    hostname: string;
+    collectedAt: number;
+    systemTelemetry: SystemTelemetry;
+  } | null>(() => getCachedHostTelemetry());
+  const lastChartTsRef = React.useRef<number>(0);
 
-  // Reset rolling chart history when switching to a different worker node
+  // Poll Task Manager / GPU / Wi-Fi telemetry when an online worker is connected (wait until overview hydrates!)
+  const hasOnlineWorker = Boolean(worker && worker.status !== "offline");
+  const coordinatorSettledEmpty = overview !== null && !hasOnlineWorker;
+
   useEffect(() => {
-    setHistory([]);
-  }, [worker?.workerId]);
+    if (coordinatorSettledEmpty) {
+      setLocalHostTelemetry(null);
+      return;
+    }
+    if (!hasOnlineWorker) {
+      return;
+    }
+    let active = true;
+    const pollHost = async () => {
+      try {
+        const res = await fetch("/api/host-telemetry", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          hostname?: string;
+          collectedAt?: number;
+          systemTelemetry?: SystemTelemetry;
+        };
+        if (active && data.hostname && data.systemTelemetry) {
+          const nextSnap = {
+            hostname: data.hostname,
+            collectedAt: data.collectedAt || Date.now(),
+            systemTelemetry: data.systemTelemetry,
+          };
+          setCachedHostTelemetry(nextSnap);
+          setLocalHostTelemetry(nextSnap);
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
 
-  // Append real polled samples from Coordinator whenever overview/worker updates
+    void pollHost();
+    const timer = setInterval(() => void pollHost(), 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [hasOnlineWorker, coordinatorSettledEmpty]);
+
+  // Restore saved rolling chart history when switching back to a worker node
+  useEffect(() => {
+    setHistory(getOverviewChartHistory(workerHistoryKey));
+    lastChartTsRef.current = 0;
+  }, [workerHistoryKey]);
+
+  // Append real polled samples from Coordinator only when overview.ts advances (prevents duplicate cache spikes)
   useEffect(() => {
     if (!overview) return;
+    const sampleTs = overview.ts || 0;
+    if (sampleTs > 0 && sampleTs === lastChartTsRef.current) {
+      return;
+    }
+    if (sampleTs > 0) {
+      lastChartTsRef.current = sampleTs;
+    }
 
     const sampleCpu = worker
       ? Math.round(worker.capabilities.cpu.utilization ?? 0)
@@ -77,20 +148,17 @@ export function OverviewPanel({
       second: "2-digit",
     });
 
-    setHistory((prev) => {
-      const next = [
-        ...prev,
-        {
-          time: timeLabel,
-          cpu: Math.min(100, Math.max(0, sampleCpu)),
-          ram: Math.min(100, Math.max(0, sampleRam)),
-          activeJobs: overview.jobs.active,
-          completedJobs: overview.jobs.completed,
-        },
-      ];
-      return next.slice(-24);
-    });
+    setHistory(
+      appendOverviewChartHistory(workerHistoryKey, {
+        time: timeLabel,
+        cpu: Math.min(100, Math.max(0, sampleCpu)),
+        ram: Math.min(100, Math.max(0, sampleRam)),
+        activeJobs: overview.jobs.active,
+        completedJobs: overview.jobs.completed,
+      }),
+    );
   }, [
+    workerHistoryKey,
     overview?.ts,
     overview?.totalCpuCores,
     overview?.reservedCpu,
@@ -162,6 +230,46 @@ export function OverviewPanel({
 
   const runtimes = worker?.capabilities.supportedRuntimes ?? [];
 
+  // Prefer worker's reported systemTelemetry; fall back to local host telemetry only if hostnames match
+  const workerHostname = worker?.capabilities.hostname || "";
+  const isLocalHostWorker =
+    Boolean(localHostTelemetry?.hostname) &&
+    Boolean(workerHostname) &&
+    localHostTelemetry!.hostname.toLowerCase() === workerHostname.toLowerCase();
+
+  // Never display hardware metrics when no worker is connected or selected worker is offline
+  const resolvedTelemetry: SystemTelemetry | undefined =
+    worker && worker.status !== "offline"
+      ? worker.capabilities.systemTelemetry
+        ? {
+            ...(isLocalHostWorker && localHostTelemetry ? localHostTelemetry.systemTelemetry : {}),
+            ...worker.capabilities.systemTelemetry,
+          }
+        : isLocalHostWorker && localHostTelemetry
+          ? localHostTelemetry.systemTelemetry
+          : undefined
+      : undefined;
+
+  const enrichedWorker =
+    worker && resolvedTelemetry
+      ? {
+          ...worker,
+          capabilities: {
+            ...worker.capabilities,
+            systemTelemetry: resolvedTelemetry,
+          },
+        }
+      : worker;
+
+  const enrichedWorkers = workers.map((w) =>
+    enrichedWorker && w.workerId === enrichedWorker.workerId ? enrichedWorker : w,
+  );
+
+  const detectedGpuCount =
+    resolvedTelemetry?.gpuAdapters && resolvedTelemetry.gpuAdapters.length > 0
+      ? resolvedTelemetry.gpuAdapters.filter((g) => g.kind !== "virtual").length
+      : gpuCount;
+
   return (
     <div className="space-y-4">
       {/* ======================================================== */}
@@ -213,7 +321,7 @@ export function OverviewPanel({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#64748B] font-medium">GPUs</span>
                 <span className="font-semibold text-[#101828]">
-                  {gpuCount} {gpuCount === 1 ? "device" : "devices"}
+                  {detectedGpuCount} {detectedGpuCount === 1 ? "device" : "devices"}
                 </span>
               </div>
 
@@ -345,6 +453,22 @@ export function OverviewPanel({
           </div>
         </div>
       </div>
+
+      {/* ======================================================== */}
+      {/* ROW 1.5: Task Manager GPUs (iGPU / dGPU), Wi-Fi & Counters */}
+      {/* ======================================================== */}
+      <HardwareTaskManagerStrip
+        telemetry={resolvedTelemetry}
+        collectedAt={
+          worker?.capabilities.systemTelemetry
+            ? overview.ts
+            : isLocalHostWorker && localHostTelemetry
+              ? localHostTelemetry.collectedAt
+              : undefined
+        }
+        hostname={worker?.capabilities.hostname || localHostTelemetry?.hostname}
+        meshConnected={hasWorker}
+      />
 
       {/* ======================================================== */}
       {/* ROW 2: Live Cluster Job Activity + Real Capacity Gauge   */}
@@ -513,6 +637,15 @@ export function OverviewPanel({
           </div>
         )}
       </div>
+
+      {/* ======================================================== */}
+      {/* ROW 4: Selected Laptop Services & Process Inspector      */}
+      {/* ======================================================== */}
+      <WorkerProcessInspector
+        worker={enrichedWorker}
+        workers={enrichedWorkers}
+        jobs={jobs}
+      />
     </div>
   );
 }

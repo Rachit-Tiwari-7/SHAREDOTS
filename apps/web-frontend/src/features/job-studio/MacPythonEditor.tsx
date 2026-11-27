@@ -128,7 +128,7 @@ export function MacPythonEditor({
         </div>
       </div>
 
-      <div className="relative flex max-h-[420px] min-h-[300px] overflow-auto bg-[#0B0D10]">
+      <div className="relative flex max-h-[420px] min-h-[300px] overflow-auto bg-[#0B0D10] dark-scrollbar">
         <div
           aria-hidden="true"
           className="sticky left-0 z-10 min-w-[3rem] shrink-0 select-none border-r border-[#1A1E24] bg-[#0E1115] py-4 pr-3 pl-2 text-right font-mono text-[13px] leading-6 text-[#4B5563]"

@@ -5,6 +5,7 @@ import { Check, Copy, Loader } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { pushAppNotification } from "@/lib/notificationsStore";
 
 import {
   Dialog,
@@ -29,7 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/context/auth-provider";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { mfaSetupQueryFn, mfaType, verifyMFAMutationFn } from "@/lib/api";
+import { mfaSetupQueryFn, mfaType, regenerateBackupCodesMutationFn, verifyMFAMutationFn } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import RevokeMfa from "./_common/RevokeMfa";
@@ -40,6 +41,8 @@ const EnableMfa = () => {
   const [showKey, setShowKey] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [copiedCodes, setCopiedCodes] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["mfa-setup", user?.email],
@@ -50,6 +53,10 @@ const EnableMfa = () => {
 
   const { mutate, isPending } = useMutation({
     mutationFn: verifyMFAMutationFn,
+  });
+
+  const { mutate: regenerateCodes, isPending: isRegenerating } = useMutation({
+    mutationFn: regenerateBackupCodesMutationFn,
   });
 
   const mfaData = data ?? ({} as mfaType);
@@ -74,14 +81,23 @@ const EnableMfa = () => {
     };
     mutate(data, {
       onSuccess: (response: any) => {
-        // queryClient.invalidateQueries({
-        //   queryKey: ["authUser"],
-        // });
         refetch();
         setIsOpen(false);
+        const generated = response?.data?.backupCodes || response?.backupCodes;
+        if (Array.isArray(generated) && generated.length > 0) {
+          setBackupCodes(generated);
+        }
         toast({
           title: "Success",
-          description: response.message,
+          description: response?.data?.message || response?.message || "MFA enabled",
+        });
+        pushAppNotification({
+          kind: "success",
+          category: "security",
+          title: "Two-Factor Authentication enabled",
+          detail: "TOTP authenticator protection and single-use backup codes are now active.",
+          actionLabel: "Security & 2FA",
+          actionTarget: { type: "sidebar", nav: "account" },
         });
       },
       onError: (error) => {
@@ -100,29 +116,90 @@ const EnableMfa = () => {
   }, []);
 
   return (
-    <div className="via-root to-root rounded-xl bg-gradient-to-r p-0.5">
-      <div className="rounded-[10px] p-6">
+    <div className="py-2">
+      <div className="space-y-1">
         <div className="flex items-center gap-3">
-          <h3 className="text-xl tracking-[-0.16px] text-slate-12 font-bold mb-1">
+          <h3 className="text-base tracking-tight text-[#101828] font-bold">
             Multi-Factor Authentication (MFA)
           </h3>
           {user?.userPreferences?.enable2FA && (
-            <span
-              className="select-none whitespace-nowrap font-medium bg-green-100 text-green-500
-          text-xs h-6 px-2 rounded flex flex-row items-center justify-center gap-1"
-            >
+            <span className="select-none whitespace-nowrap font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] h-5 px-2 rounded-full inline-flex items-center">
               Enabled
             </span>
           )}
         </div>
 
-        <p className="mb-6 text-sm text-[#0007149f] font-normal">
-          Protect your account by adding an extra layer of security.
+        <p className="pb-4 text-xs text-[#64748B] font-normal">
+          Protect your Sharedots account by adding an extra verification step with an authenticator app.
         </p>
         {user?.userPreferences?.enable2FA ? (
-          <RevokeMfa />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <RevokeMfa />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isRegenerating}
+                onClick={() =>
+                  regenerateCodes(undefined, {
+                    onSuccess: (res) => {
+                      const nextCodes = res?.data?.backupCodes;
+                      if (Array.isArray(nextCodes)) setBackupCodes(nextCodes);
+                      toast({ title: "Backup codes regenerated", description: "Save your new single-use recovery codes below." });
+                      pushAppNotification({
+                        kind: "info",
+                        category: "security",
+                        title: "Regenerated 2FA recovery codes",
+                        detail: "Previous single-use recovery codes were invalidated.",
+                        actionLabel: "Security & 2FA",
+                        actionTarget: { type: "sidebar", nav: "account" },
+                      });
+                    },
+                    onError: (err) =>
+                      toast({ title: "Error", description: err.message, variant: "destructive" }),
+                  })
+                }
+                className="h-[35px] text-xs font-semibold"
+              >
+                {isRegenerating ? "Generating..." : "Generate Recovery Codes"}
+              </Button>
+            </div>
+            {backupCodes && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2.5 max-w-md">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-amber-950">Single-use Recovery Backup Codes</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(backupCodes.join("\n"));
+                      setCopiedCodes(true);
+                      setTimeout(() => setCopiedCodes(false), 1500);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 hover:underline cursor-pointer"
+                  >
+                    {copiedCodes ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedCodes ? "Copied" : "Copy all"}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 font-mono text-xs text-amber-950">
+                  {backupCodes.map((c) => (
+                    <div key={c} className="rounded bg-white border border-amber-200/80 px-2.5 py-1 text-center font-semibold">
+                      {c}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         ) : (
-          <Dialog modal open={isOpen} onOpenChange={setIsOpen}>
+          <Dialog
+            modal
+            open={isOpen}
+            onOpenChange={(open) => {
+              setIsOpen(open);
+              if (!open) setBackupCodes(null);
+            }}
+          >
             <DialogTrigger asChild>
               <Button disabled={isLoading} className="h-[35px] text-white">
                 Enable MFA

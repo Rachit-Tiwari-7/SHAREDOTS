@@ -6,6 +6,7 @@ import {
   resolveDaemonBinary as resolveSharedDaemonBinary,
   resolveNodeWorkerScript as resolveSharedNodeWorkerScript,
 } from "@sharedots/presets";
+import { COORDINATOR_ROUTES, computeRequestSignature } from "@sharedots/protocol";
 
 export type DaemonStatus = "STOPPED" | "SPAWNING" | "RUNNING" | "DETACHED";
 
@@ -98,6 +99,9 @@ export class DaemonSupervisor {
   private lastError: string | null = null;
   private readonly listeners = new Set<DaemonLogListener>();
   private readonly statusListeners = new Set<(info: DaemonInfo) => void>();
+  private activeLaunchOpts: DaemonLaunchOptions | null = null;
+  private pendingRemoteLogs: Array<{ ts: number; source: string; level: string; workerId?: string; line: string }> = [];
+  private logFlushTimer: NodeJS.Timeout | null = null;
 
   constructor() {
     this.checkExistingProcess();
@@ -174,6 +178,50 @@ export class DaemonSupervisor {
         // ignore
       }
     }
+
+    this.pendingRemoteLogs.push({
+      ts: Date.now(),
+      source: "daemon",
+      level,
+      workerId: this.workerId || undefined,
+      line,
+    });
+    if (this.pendingRemoteLogs.length > 200) {
+      this.pendingRemoteLogs.splice(0, this.pendingRemoteLogs.length - 200);
+    }
+    this.scheduleRemoteLogFlush();
+  }
+
+  private scheduleRemoteLogFlush(): void {
+    if (this.logFlushTimer || !this.activeLaunchOpts) return;
+    this.logFlushTimer = setTimeout(() => {
+      this.logFlushTimer = null;
+      void this.flushRemoteLogs();
+    }, 1500);
+    this.logFlushTimer.unref();
+  }
+
+  private async flushRemoteLogs(): Promise<void> {
+    if (!this.activeLaunchOpts || this.pendingRemoteLogs.length === 0) return;
+    const batch = this.pendingRemoteLogs.splice(0, 50);
+    const { coordinator, roomId, token } = this.activeLaunchOpts;
+    try {
+      const ts = Math.floor(Date.now() / 1000);
+      const pathname = COORDINATOR_ROUTES.DAEMON_LOGS;
+      const sig = computeRequestSignature(token, "POST", pathname, ts, roomId);
+      await fetch(`${coordinator.replace(/\/+$/, "")}${pathname}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-sharedots-room": roomId,
+          "x-sharedots-ts": String(ts),
+          "x-sharedots-sig": sig,
+        },
+        body: JSON.stringify({ logs: batch }),
+      });
+    } catch {
+      // Coordinator may be offline or an older build without /api/daemon-logs
+    }
   }
 
   getInfo(): DaemonInfo {
@@ -192,6 +240,12 @@ export class DaemonSupervisor {
       return this.getInfo();
     }
 
+    // Terminate any previous detached daemon tracked in worker.pid so stale rooms do not keep looping
+    if (this.status === "DETACHED" && this.pid) {
+      await this.stop();
+    }
+
+    this.activeLaunchOpts = options;
     this.status = "SPAWNING";
     this.lastError = null;
     this.notifyStatus();

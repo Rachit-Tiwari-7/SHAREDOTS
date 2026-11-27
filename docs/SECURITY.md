@@ -24,3 +24,8 @@ Sharedots uses OS process isolation, environment variable scrubbing, temporary d
   - **macOS**: Process groups + `RLIMIT_AS` + `sysinfo` memory watchdog.
   - **Windows**: Process tree termination + `sysinfo` memory watchdog (no Linux cgroups/RLIMIT_AS).
 - **GPU Opt-In**: Workers never advertise or schedule GPUs unless started explicitly with `--gpu`.
+
+## Web Dashboard & Account Security (`apps/web-backend` & `apps/web-frontend`)
+- **Account Authentication (`apps/web-backend`)**: Passwords hashed with `bcrypt`, JWT access + refresh tokens (`HttpOnly` cookies), email verification OTP codes, TOTP 2FA authenticator setup with single-use backup recovery codes, per-device session tracking/revocation, and account-scoped saved rooms.
+- **Secret & Proxy Hygiene**: Never commit `.env` or credential files (such as `atlas-credentials.env` — see [audit-1.md](./audit-1.md)). Before exposing the dashboard publicly over the internet, enforce an allowlist on the `x-sharedots-coordinator` target header in `apps/web-frontend/src/app/api/coordinator/[...path]/route.ts`.
+- **Host Telemetry Boundary**: `/api/host-telemetry` only enriches `Overview` when the selected connected worker's hostname matches the dashboard host and the worker is online.

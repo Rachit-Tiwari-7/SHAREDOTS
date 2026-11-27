@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Eye, EyeOff, Loader, MailCheckIcon } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { registerMutationFn, verifyEmailMutationFn } from "@/lib/api";
+import { registerMutationFn, resendVerificationMutationFn, verifyEmailMutationFn } from "@/lib/api";
 import { APP_ROUTES } from "@/lib/routes";
 import { toast } from "@/hooks/use-toast";
 
@@ -35,6 +35,10 @@ export default function SignUp() {
 
   const { mutate: verifyEmail, isPending: isVerifying } = useMutation({
     mutationFn: verifyEmailMutationFn,
+  });
+
+  const { mutate: resendEmail, isPending: isResending } = useMutation({
+    mutationFn: resendVerificationMutationFn,
   });
 
   const formSchema = z
@@ -145,6 +149,32 @@ export default function SignUp() {
             <span>Verify email</span>
           </Button>
         </form>
+        <div className="w-full flex items-center justify-between gap-2 mb-3">
+          <button
+            type="button"
+            disabled={isResending}
+            onClick={() =>
+              resendEmail(
+                { email: form.getValues().email },
+                {
+                  onSuccess: () =>
+                    toast({ title: "Verification email resent", description: "Check your inbox for a fresh code." }),
+                  onError: (err) =>
+                    toast({ title: "Resend failed", description: err.message, variant: "destructive" }),
+                }
+              )
+            }
+            className="text-xs font-semibold text-gray-600 hover:text-gray-900 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+          >
+            {isResending ? "Resending..." : "Resend verification email"}
+          </button>
+          <Link
+            href={APP_ROUTES.confirmAccount}
+            className="text-xs font-medium text-gray-500 hover:text-gray-800"
+          >
+            Open verification page
+          </Link>
+        </div>
         <Link href={APP_ROUTES.login} className="w-full">
           <Button
             type="button"

@@ -30,6 +30,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@": resolve(__dirname, "apps/web-frontend/src"),
       "@sharedots/protocol": resolve(__dirname, "packages/protocol/src/index.ts"),
       "@sharedots/presets": resolve(__dirname, "packages/presets/src/index.ts"),
       "@sharedots/sdk": resolve(__dirname, "packages/sdk/src/index.ts"),

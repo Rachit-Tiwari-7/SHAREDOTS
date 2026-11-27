@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
-import { verifyEmailMutationFn } from "@/lib/api";
+import { resendVerificationMutationFn, verifyEmailMutationFn } from "@/lib/api";
 import { APP_ROUTES } from "@/lib/routes";
 import { useMutation } from "@tanstack/react-query";
 import { Loader, ShieldCheck } from "lucide-react";
@@ -16,6 +16,8 @@ export default function ConfirmAccount() {
   const params = useSearchParams();
   const urlCode = params.get("code") || "";
   const [codeInput, setCodeInput] = useState(urlCode);
+  const [showResend, setShowResend] = useState(false);
+  const [resendEmail, setResendEmail] = useState("");
 
   useEffect(() => {
     if (urlCode) setCodeInput(urlCode);
@@ -23,6 +25,10 @@ export default function ConfirmAccount() {
 
   const { mutate, isPending } = useMutation({
     mutationFn: verifyEmailMutationFn,
+  });
+
+  const { mutate: resendMutate, isPending: isResending } = useMutation({
+    mutationFn: resendVerificationMutationFn,
   });
 
   const handleSubmit = (e: { preventDefault: () => void }) => {
@@ -96,6 +102,55 @@ export default function ConfirmAccount() {
           Confirm account
         </Button>
       </form>
+
+      <div className="mt-4 pt-4 border-t border-gray-100 text-center">
+        {!showResend ? (
+          <button
+            type="button"
+            onClick={() => setShowResend(true)}
+            className="text-xs font-semibold text-gray-600 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+          >
+            Didn&apos;t receive a code? Resend verification email
+          </button>
+        ) : (
+          <div className="space-y-2 text-left">
+            <Label htmlFor="resend-email" className="text-xs font-semibold text-gray-700">
+              Account email
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="resend-email"
+                type="email"
+                value={resendEmail}
+                onChange={(e) => setResendEmail(e.target.value)}
+                placeholder="name@company.com"
+                className="h-9 bg-white border-gray-300 text-xs"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isResending || !resendEmail.trim()}
+                onClick={() =>
+                  resendMutate(
+                    { email: resendEmail.trim() },
+                    {
+                      onSuccess: () => {
+                        toast({ title: "Verification email sent", description: "Check your inbox for the new code." });
+                        setShowResend(false);
+                      },
+                      onError: (err) =>
+                        toast({ title: "Resend error", description: err.message, variant: "destructive" }),
+                    }
+                  )
+                }
+                className="h-9 text-xs shrink-0"
+              >
+                {isResending ? "Sending..." : "Resend"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <p className="mt-5 text-[11px] text-gray-400 text-center leading-relaxed">
         If you have any issues confirming your account, contact{" "}
