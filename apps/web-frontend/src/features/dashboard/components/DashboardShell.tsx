@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, Plus, Server } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -96,6 +97,8 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
     () => parseDashboardTabParam(searchParams.get("tab")) ?? "overview",
   );
   const [showOnboardModal, setShowOnboardModal] = useState<boolean>(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [mobileServersOpen, setMobileServersOpen] = useState<boolean>(false);
 
   const syncRouteParams = useCallback(
     (nextNav: SidebarNav, nextTab: TopSubTab) => {
@@ -222,14 +225,15 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#ECEEF2] text-[#101828]">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#ECEEF2] text-[#101828]">
       <DashboardBrowserBar
         cliRoomId={cliRoomId}
         online={online}
         onOpenOnboardModal={() => setShowOnboardModal(true)}
+        onOpenMobileMenu={() => setMobileNavOpen(true)}
       />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         <DashboardSidebar
           sidebarNav={sidebarNav}
           onSelectSidebar={setSidebarNav}
@@ -241,9 +245,11 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
           onSelectWorker={setSelectedWorkerId}
           jobs={jobs}
           onOpenOnboardModal={() => setShowOnboardModal(true)}
+          mobileNavOpen={mobileNavOpen}
+          onCloseMobileNav={() => setMobileNavOpen(false)}
         />
 
-        <main className="flex flex-1 min-w-0 flex-col overflow-y-auto bg-[#F2F4F7]">
+        <main className="flex flex-1 min-w-0 flex-col overflow-y-auto overflow-x-hidden bg-[#F2F4F7]">
           <DashboardTopNav
             topTab={
               sidebarNav === "account" ||
@@ -266,6 +272,98 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
             cliRoomId={cliRoomId}
           />
 
+          {/* Compact Mobile/Tablet Node Switcher Bar (lg:hidden; preserves 290px rail untouched on desktop) */}
+          {(sidebarNav === "servers" || sidebarNav === "reports" || sidebarNav === "backups") && (
+            <div className="lg:hidden border-b border-[#D8DCE3] bg-[#F7F8FA] px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileServersOpen((v) => !v)}
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-[#D8DCE3] bg-white px-3 py-1.5 text-left cursor-pointer"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#101828]">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        selectedWorker && selectedWorker.status !== "offline"
+                          ? "bg-emerald-500"
+                          : "bg-slate-400"
+                      }`}
+                    />
+                    <span className="truncate">
+                      {selectedWorker
+                        ? selectedWorker.capabilities.hostname ||
+                          `worker-${selectedWorker.workerId.slice(0, 8)}`
+                        : "No server selected"}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] font-semibold text-[#64748B]">
+                      ({activeWorkers.length}/{workers.length})
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 shrink-0 text-[#64748B] transition-transform ${
+                      mobileServersOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOnboardModal(true)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#B9F046] px-2.5 py-1.5 text-[11px] font-black text-[#0A0B0D] shadow-xs cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+
+              {mobileServersOpen && (
+                <div className="mt-2.5 space-y-2 rounded-lg border border-[#E2E8F0] bg-white p-2.5 shadow-sm">
+                  {workers.length === 0 ? (
+                    <div className="flex items-center justify-center gap-1.5 py-2 text-xs text-[#64748B]">
+                      <Server className="h-3.5 w-3.5" />
+                      <span>No servers connected yet.</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto">
+                      {workers.map((w) => {
+                        const isSelected = selectedWorker?.workerId === w.workerId;
+                        const isOffline = w.status === "offline";
+                        const name = w.capabilities.hostname || `worker-${w.workerId.slice(0, 8)}`;
+                        const ramGb = Math.round(w.capabilities.memory.total / 1024 ** 3);
+                        return (
+                          <button
+                            key={w.workerId}
+                            type="button"
+                            onClick={() => {
+                              setSelectedWorkerId(w.workerId);
+                              setMobileServersOpen(false);
+                            }}
+                            className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-[#153026] text-white"
+                                : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#101828]"
+                            }`}
+                          >
+                            <span className="min-w-0 truncate font-bold">
+                              {name} {isOffline ? "(offline)" : ""}
+                            </span>
+                            <span
+                              className={`shrink-0 font-mono text-[10px] ${
+                                isSelected ? "text-[#B9F046]" : "text-[#64748B]"
+                              }`}
+                            >
+                              {w.capabilities.cpu.cores}C · {ramGb}G
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div
             className={
               sidebarNav === "help" ||
@@ -275,7 +373,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
               sidebarNav === "finances" ||
               sidebarNav === "notifications"
                 ? "flex-1 bg-white"
-                : "flex-1 p-6"
+                : "flex-1 p-3 sm:p-4 lg:p-6"
             }
           >
             {sidebarNav === "notifications" ? (

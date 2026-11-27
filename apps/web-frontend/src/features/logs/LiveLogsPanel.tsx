@@ -397,12 +397,12 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Process Scope Dropdown */}
-            <div className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 gap-2">
+            <div className="inline-flex max-w-full items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 gap-2">
               <span className="text-[11px] font-semibold text-[#64748B]">Process</span>
               <select
                 value={selectedProcess}
                 onChange={(e) => setSelectedProcess(e.target.value)}
-                className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer max-w-[220px]"
+                className="bg-transparent font-mono text-xs font-bold text-[#101828] focus:outline-none cursor-pointer max-w-[180px] sm:max-w-[220px]"
               >
                 <option value="all">All Processes ({jobs.length + 1})</option>
                 <option value="system">Coordinator &amp; Nodes</option>
@@ -415,7 +415,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
             </div>
 
             {/* Source Filter Segmented Pills (matching TUI Multi-Stream Console) */}
-            <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+            <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
               {(
                 [
                   { id: "all", label: "ALL" },
@@ -440,7 +440,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
             </div>
 
             {/* Stream Filter Segmented Pills */}
-            <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+            <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
               {(["all", "stdout", "stderr", "system"] as const).map((level) => (
                 <button
                   key={level}
@@ -459,7 +459,7 @@ export function LiveLogsPanel({ jobs, workers, overview, online, coordinatorUrl 
           </div>
 
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative min-w-0 w-full sm:flex-1 sm:min-w-[220px] sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#94A3B8]" />
             <input
               type="text"

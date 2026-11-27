@@ -41,7 +41,7 @@ export function ResourceQuotaPanel({ overview, workers, rooms, cliRoomId }: Prop
   };
 
   return (
-    <div className="w-full px-8 py-7 bg-white divide-y divide-[#EAECF0]">
+    <div className="w-full px-4 py-5 sm:px-6 lg:px-8 lg:py-7 bg-white divide-y divide-[#EAECF0]">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
         <div className="flex items-center gap-3.5">

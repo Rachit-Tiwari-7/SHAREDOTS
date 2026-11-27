@@ -23,6 +23,7 @@ import {
   Server,
   Settings,
   User,
+  X,
 } from "lucide-react";
 import type { LiveJob, LiveWorker } from "@/lib/types";
 import type { TopSubTab } from "./DashboardTopBar";
@@ -49,6 +50,8 @@ interface SidebarProps {
   onSelectWorker: (workerId: string) => void;
   jobs: LiveJob[];
   onOpenOnboardModal: () => void;
+  mobileNavOpen?: boolean;
+  onCloseMobileNav?: () => void;
 }
 
 /** Dark navigation rail paired with the active/offline fleet node selector column. */
@@ -63,6 +66,8 @@ export function DashboardSidebar({
   onSelectWorker,
   jobs,
   onOpenOnboardModal,
+  mobileNavOpen = false,
+  onCloseMobileNav,
 }: SidebarProps) {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [accountExpanded, setAccountExpanded] = useState(
@@ -74,14 +79,36 @@ export function DashboardSidebar({
   const displayName = user?.name || "Sharedots Operator";
   const displayEmail = user?.email || "r.operator@mesh";
 
+  const closeMobile = () => onCloseMobileNav?.();
+
+  const handleSelectSidebar = (nav: SidebarNav) => {
+    onSelectSidebar(nav);
+    closeMobile();
+  };
+
   return (
     <>
-      {/* Column 1: Dark Left Navigation Rail */}
-      <aside className="flex w-[220px] shrink-0 flex-col justify-between border-r border-[#1F2328] bg-[#111315] text-[#9CA3AF]">
+      {mobileNavOpen && (
+        <div
+          aria-hidden="true"
+          onClick={closeMobile}
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] lg:hidden"
+        />
+      )}
+
+      {/* Column 1: Dark Left Navigation Rail (slide-over drawer on <lg, fixed column on lg+) */}
+      <aside
+        className={`${
+          mobileNavOpen
+            ? "fixed inset-y-0 left-0 z-50 flex w-[260px] shadow-2xl"
+            : "hidden"
+        } lg:static lg:z-auto lg:flex lg:w-[220px] shrink-0 flex-col justify-between border-r border-[#1F2328] bg-[#111315] text-[#9CA3AF] overflow-y-auto`}
+      >
         <div>
-          <div className="flex h-16 items-center px-6">
+          <div className="flex h-16 items-center justify-between px-6">
             <Link
               href={APP_ROUTES.dashboard}
+              onClick={closeMobile}
               className="flex items-center gap-2.5 leading-none hover:opacity-90 transition-opacity"
             >
               <CircuitLogoSvg size="28px" />
@@ -89,11 +116,21 @@ export function DashboardSidebar({
                 Sharedots
               </span>
             </Link>
+
+            <button
+              type="button"
+              onClick={closeMobile}
+              aria-label="Close navigation menu"
+              className="rounded-md p-1 text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white lg:hidden cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
           <nav className="mt-2 space-y-1 px-3">
             <Link
               href={APP_ROUTES.home}
+              onClick={closeMobile}
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white transition-all"
             >
               <Home className="h-4 w-4" />
@@ -132,7 +169,7 @@ export function DashboardSidebar({
                 <div className="ml-5 border-l border-[#262B31] pl-2.5 py-0.5 space-y-0.5">
                   <button
                     type="button"
-                    onClick={() => onSelectSidebar("account")}
+                    onClick={() => handleSelectSidebar("account")}
                     className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
                       sidebarNav === "account"
                         ? "bg-[#B9F046] text-[#0A0B0D] font-extrabold"
@@ -144,7 +181,7 @@ export function DashboardSidebar({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onSelectSidebar("sessions")}
+                    onClick={() => handleSelectSidebar("sessions")}
                     className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
                       sidebarNav === "sessions"
                         ? "bg-[#B9F046] text-[#0A0B0D] font-extrabold"
@@ -162,6 +199,7 @@ export function DashboardSidebar({
               onClick={() => {
                 onSelectSidebar("servers");
                 onSelectTopTab("overview");
+                closeMobile();
               }}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 sidebarNav === "servers"
@@ -180,11 +218,13 @@ export function DashboardSidebar({
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenOnboardModal();
+                    closeMobile();
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.stopPropagation();
                       onOpenOnboardModal();
+                      closeMobile();
                     }
                   }}
                   className="hover:scale-110 transition-transform p-0.5 rounded cursor-pointer"
@@ -203,6 +243,7 @@ export function DashboardSidebar({
               onClick={() => {
                 onSelectSidebar("reports");
                 onSelectTopTab("benchmarks");
+                closeMobile();
               }}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "reports"
@@ -219,6 +260,7 @@ export function DashboardSidebar({
               onClick={() => {
                 onSelectSidebar("backups");
                 onSelectTopTab("jobs");
+                closeMobile();
               }}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "backups"
@@ -232,7 +274,7 @@ export function DashboardSidebar({
 
             <button
               type="button"
-              onClick={() => onSelectSidebar("notifications")}
+              onClick={() => handleSelectSidebar("notifications")}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "notifications"
                   ? "bg-[#B9F046] text-[#0A0B0D]"
@@ -252,7 +294,7 @@ export function DashboardSidebar({
 
             <button
               type="button"
-              onClick={() => onSelectSidebar("finances")}
+              onClick={() => handleSelectSidebar("finances")}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "finances"
                   ? "bg-[#B9F046] text-[#0A0B0D]"
@@ -265,7 +307,7 @@ export function DashboardSidebar({
 
             <button
               type="button"
-              onClick={() => onSelectSidebar("settings")}
+              onClick={() => handleSelectSidebar("settings")}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "settings"
                   ? "bg-[#B9F046] text-[#0A0B0D]"
@@ -278,7 +320,7 @@ export function DashboardSidebar({
 
             <button
               type="button"
-              onClick={() => onSelectSidebar("help")}
+              onClick={() => handleSelectSidebar("help")}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "help"
                   ? "bg-[#B9F046] text-[#0A0B0D]"
@@ -294,7 +336,7 @@ export function DashboardSidebar({
         <div className="border-t border-[#1F2328] p-3 space-y-1.5">
           <button
             type="button"
-            onClick={() => onSelectSidebar("account")}
+            onClick={() => handleSelectSidebar("account")}
             className="flex w-full items-center gap-2.5 rounded-lg p-2 hover:bg-[#1C1F23] transition-colors text-left cursor-pointer"
           >
             <div className="h-8 w-8 shrink-0 rounded-full border border-white/15 flex items-center justify-center overflow-hidden">
@@ -312,7 +354,10 @@ export function DashboardSidebar({
 
           <button
             type="button"
-            onClick={() => setLogoutOpen(true)}
+            onClick={() => {
+              closeMobile();
+              setLogoutOpen(true);
+            }}
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-[#9CA3AF] hover:bg-rose-500/15 hover:text-rose-400 transition-all cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
@@ -322,8 +367,8 @@ export function DashboardSidebar({
       </aside>
       <LogoutDialog isOpen={logoutOpen} setIsOpen={setLogoutOpen} />
 
-      {/* Column 2: Server List Rail */}
-      <section className="flex w-[290px] shrink-0 flex-col border-r border-[#D8DCE3] bg-[#F7F8FA]">
+      {/* Column 2: Server List Rail (hidden on <lg where compact mobile switcher bar handles node selection) */}
+      <section className="hidden lg:flex w-[290px] shrink-0 flex-col border-r border-[#D8DCE3] bg-[#F7F8FA]">
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           <div>
             <div className="flex items-center justify-between mb-2">
