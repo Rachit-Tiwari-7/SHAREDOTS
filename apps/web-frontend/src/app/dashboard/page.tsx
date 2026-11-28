@@ -16,7 +16,11 @@ export function generateMetadata({ searchParams }: DashboardPageProps): Metadata
   const resolved = resolveDocsSeoMetadata(nav, section);
   const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}${resolved.canonicalPath}`;
-  const ogImageUrl = `${siteUrl}${SITE_META.ogImagePath}`;
+
+  // Per-section dynamic OG image — falls back to the static preview for non-docs pages
+  const ogImageUrl = resolved.section
+    ? `${siteUrl}/api/og?section=${encodeURIComponent(resolved.section.id)}`
+    : `${siteUrl}${SITE_META.ogImagePath}`;
 
   if (resolved.isPublicDocs) {
     return {
