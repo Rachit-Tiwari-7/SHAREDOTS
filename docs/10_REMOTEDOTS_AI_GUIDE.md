@@ -89,7 +89,7 @@ Whenever you pull updates or modify code in `services/remotedots-ai/`, rebuild i
 
 ### A. Update `remotedots-ai-cli-proxy` (Subscription Proxy)
 ```powershell
-cd D:\SHAREDOTS\services\remotedots-ai\remotedots-ai-cli-proxy
+cd <repo-root>\services\remotedots-ai\remotedots-ai-cli-proxy
 npm install
 npm run build
 ```
@@ -98,7 +98,7 @@ npm run build
 ### B. Rebuild Desktop App (`.exe`)
 Requires Node.js, Rust (`rustup`), Visual Studio C++ build tools, and Git Bash (`stage-desktop-resources.sh` copies your existing `remotedots-ai-cli-proxy/dist/` without rebuilding it, so run Step A first if you modified the proxy):
 ```powershell
-cd D:\SHAREDOTS\services\remotedots-ai
+cd <repo-root>\services\remotedots-ai
 bash scripts/stage-desktop-resources.sh
 cd remotedots-ai-desktop
 npm ci
@@ -106,8 +106,8 @@ npx tauri build --bundles nsis
 ```
 Copy the built installer into `compiled_apps/Dekstop apps/` and `apps/web-frontend/public/downloads/`:
 ```powershell
-Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "D:\SHAREDOTS\compiled_apps\Dekstop apps\RemoteDots-AI-Desktop-Setup.exe" -Force
-Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "D:\SHAREDOTS\apps\web-frontend\public\downloads\RemoteDots-AI-Desktop-Setup.exe" -Force
+Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "compiled_apps\Dekstop apps\RemoteDots-AI-Desktop-Setup.exe" -Force
+Copy-Item "src-tauri\target\release\bundle\nsis\*.exe" "apps\web-frontend\public\downloads\RemoteDots-AI-Desktop-Setup.exe" -Force
 ```
 
 ### C. Rebuild Android App (`.apk`) on Windows

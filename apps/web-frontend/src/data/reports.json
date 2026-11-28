@@ -7,7 +7,7 @@
     "kernel": "Ring AllReduce Gradient Sync",
     "computeYield": "148.2 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "12.0 ms",
     "sha256": "sha256:11467bb0e51a4f84b9ee23588dc2f72c5b7895b2cfec092643607d9ab7d4f10e",
     "peerHops": [
@@ -82,7 +82,7 @@
     "kernel": "Blocked GEMM FP32 Tile Multiply",
     "computeYield": "92.4 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "19.3 ms",
     "sha256": "sha256:366ba0d50a3f74a9de13487db2e71c5184a1bedbf815324f6c89a6c3e0fd1a37",
     "peerHops": [
@@ -157,7 +157,7 @@
     "kernel": "Historical VaR Tail Loss Replay",
     "computeYield": "64.8 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "26.6 ms",
     "sha256": "sha256:5b90c5fa2f6499ce03386da2d70c4176adcae704213e5b7895b2cfec09264360",
     "peerHops": [
@@ -232,7 +232,7 @@
     "kernel": "SIMD-128 Vector Dot-Product Kernel",
     "computeYield": "31.6 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "33.9 ms",
     "sha256": "sha256:80b5ea1f5489bef3285d92c7fc31669bd6f3102d4a6784a1bedbf815324f6c89",
     "peerHops": [
@@ -307,7 +307,7 @@
     "kernel": "Cycles Tile Path-Tracing Bucket",
     "computeYield": "118.5 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "40.2 ms",
     "sha256": "sha256:a5da0f4479aee3184d82b7ec21568bc0ff1c39567390adcae704213e5b7895b2",
     "peerHops": [
@@ -382,7 +382,7 @@
     "kernel": "SciPy ODE Adaptive RK45 Solver",
     "computeYield": "41.2 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "47.5 ms",
     "sha256": "sha256:caff34699ed3083d72a7dc11467bb0e52845627f9cb9d6f3102d4a6784a1bedb",
     "peerHops": [
@@ -457,7 +457,7 @@
     "kernel": "Smith-Waterman Genomic K-Mer Aligner",
     "computeYield": "76.0 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "54.8 ms",
     "sha256": "sha256:ef24598ec3f82d6297cc01366ba0d50a516e8ba8c5e2ff1c39567390adcae704",
     "peerHops": [
@@ -532,7 +532,7 @@
     "kernel": "AV1 Two-Pass Bitrate Shard",
     "computeYield": "54.9 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "61.1 ms",
     "sha256": "sha256:14497eb3e81d5287bcf1265b90c5fa2f7a97b4d1ee0b2845627f9cb9d6f3102d",
     "peerHops": [
@@ -607,7 +607,7 @@
     "kernel": "Rust & LLVM ThinLTO Action Cache",
     "computeYield": "28.4 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "68.4 ms",
     "sha256": "sha256:396ea3d80d4277ace1164b80b5ea1f54a3c0ddfa1734516e8ba8c5e2ff1c3956",
     "peerHops": [
@@ -682,7 +682,7 @@
     "kernel": "Arrow IPC Zero-Copy Parquet Merge",
     "computeYield": "47.3 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "12.7 ms",
     "sha256": "sha256:5e93c8fd32679cd1063b70a5da0f4479cce90623405d7a97b4d1ee0b2845627f",
     "peerHops": [
@@ -757,7 +757,7 @@
     "kernel": "Chase-Lev Lock-Free Deque Steal",
     "computeYield": "19.8 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "19.0 ms",
     "sha256": "sha256:83b8ed22578cc1f62b6095caff34699ef5122f4c6986a3c0ddfa1734516e8ba8",
     "peerHops": [
@@ -832,7 +832,7 @@
     "kernel": "Whisper ASR Audio Segment Shard",
     "computeYield": "83.7 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "26.3 ms",
     "sha256": "sha256:a8dd12477cb1e61b5085baef24598ec31e3b587592afcce90623405d7a97b4d1",
     "peerHops": [
@@ -907,7 +907,7 @@
     "kernel": "Lattice Boltzmann 2D Fluid Step",
     "computeYield": "105.4 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "33.6 ms",
     "sha256": "sha256:cd02376ca1d60b4075aadf14497eb3e84764819ebbd8f5122f4c6986a3c0ddfa",
     "peerHops": [
@@ -982,7 +982,7 @@
     "kernel": "Warm Container Pool Lease Handoff",
     "computeYield": "22.1 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "40.9 ms",
     "sha256": "sha256:f2275c91c6fb30659acf04396ea3d80d708daac7e4011e3b587592afcce90623",
     "peerHops": [
@@ -1057,7 +1057,7 @@
     "kernel": "Quorum 2-of-3 Output Reconciler",
     "computeYield": "35.0 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "47.2 ms",
     "sha256": "sha256:174c81b6eb20558abff4295e93c8fd3299b6d3f00d2a4764819ebbd8f5122f4c",
     "peerHops": [
@@ -1132,7 +1132,7 @@
     "kernel": "Branch-and-Bound MILP Tree Split",
     "computeYield": "58.6 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "54.5 ms",
     "sha256": "sha256:3c71a6db10457aafe4194e83b8ed2257c2dffc193653708daac7e4011e3b5875",
     "peerHops": [
@@ -1207,7 +1207,7 @@
     "kernel": "Bulk-Synchronous PageRank & SSSP",
     "computeYield": "67.2 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "61.8 ms",
     "sha256": "sha256:6196cb00356a9fd4093e73a8dd12477ceb0825425f7c99b6d3f00d2a4764819e",
     "peerHops": [
@@ -1282,7 +1282,7 @@
     "kernel": "H3 Hexagonal Geo-Index Rollup",
     "computeYield": "24.5 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "68.1 ms",
     "sha256": "sha256:86bbf0255a8fc4f92e6398cd02376ca114314e6b88a5c2dffc193653708daac7",
     "peerHops": [
@@ -1357,7 +1357,7 @@
     "kernel": "Sparse CSR Conjugate Gradient",
     "computeYield": "89.1 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "12.4 ms",
     "sha256": "sha256:abe0154a7fb4e91e5388bdf2275c91c63d5a7794b1ceeb0825425f7c99b6d3f0",
     "peerHops": [
@@ -1432,7 +1432,7 @@
     "kernel": "FlashAttention Tile Softmax Pass",
     "computeYield": "162.8 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "19.7 ms",
     "sha256": "sha256:d0053a6fa4d90e4378ade2174c81b6eb6683a0bddaf714314e6b88a5c2dffc19",
     "peerHops": [
@@ -1507,7 +1507,7 @@
     "kernel": "Preemption Checkpoint Drain",
     "computeYield": "15.4 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "26.0 ms",
     "sha256": "sha256:f52a5f94c9fe33689dd2073c71a6db108facc9e603203d5a7794b1ceeb082542",
     "peerHops": [
@@ -1582,7 +1582,7 @@
     "kernel": "Molecular Dynamics Verlet Integrator",
     "computeYield": "112.0 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "33.3 ms",
     "sha256": "sha256:1a4f84b9ee23588dc2f72c6196cb0035b8d5f20f2c496683a0bddaf714314e6b",
     "peerHops": [
@@ -1657,7 +1657,7 @@
     "kernel": "OIDN AI Denoiser Frame Tile",
     "computeYield": "94.7 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "40.6 ms",
     "sha256": "sha256:3f74a9de13487db2e71c5186bbf0255ae1fe1b3855728facc9e603203d5a7794",
     "peerHops": [
@@ -1732,7 +1732,7 @@
     "kernel": "Gaussian Copula Default Correlation",
     "computeYield": "71.3 TFLOPS",
     "priority": "Balanced Pool",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "47.9 ms",
     "sha256": "sha256:6499ce03386da2d70c4176abe0154a7f0a2744617e9bb8d5f20f2c496683a0bd",
     "peerHops": [
@@ -1807,7 +1807,7 @@
     "kernel": "Polars LazyFrame Shuffle Batch",
     "computeYield": "38.9 TFLOPS",
     "priority": "GPU Burst",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "54.2 ms",
     "sha256": "sha256:89bef3285d92c7fc31669bd0053a6fa433506d8aa7c4e1fe1b3855728facc9e6",
     "peerHops": [
@@ -1882,7 +1882,7 @@
     "kernel": "Latency-Weighted Task Router",
     "computeYield": "18.2 TFLOPS",
     "priority": "High-Compute",
-    "disclosedDate": "2026-11-26",
+    "disclosedDate": "2026-11-29",
     "latency": "61.5 ms",
     "sha256": "sha256:aee3184d82b7ec21568bc0f52a5f94c95c7996b3d0ed0a2744617e9bb8d5f20f",
     "peerHops": [

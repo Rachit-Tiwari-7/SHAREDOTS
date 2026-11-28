@@ -265,8 +265,8 @@ mod tests {
     fn test_normalize_volume_mount_path() {
         #[cfg(windows)]
         {
-            let p1 = Path::new(r"D:\Sharedots V2\inputs");
-            assert_eq!(normalize_volume_mount_path(p1), "/d/Sharedots V2/inputs");
+            let p1 = Path::new(r"D:\Sharedots\inputs");
+            assert_eq!(normalize_volume_mount_path(p1), "/d/Sharedots/inputs");
 
             let p2 = Path::new(r"\\?\C:\Users\app\outputs");
             assert_eq!(normalize_volume_mount_path(p2), "/c/Users/app/outputs");

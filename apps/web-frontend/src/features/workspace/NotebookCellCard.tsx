@@ -3,10 +3,12 @@
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Code2,
+  Copy,
   Eye,
   Loader2,
   Play,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { parseCellDirectives, type WorkspaceCell, type WorkspaceMetricPoint } from "./colabParser";
+import { highlightPythonLine } from "./pythonHighlighter";
 
 interface Props {
   cell: WorkspaceCell;
@@ -120,6 +123,7 @@ export function NotebookCellCard({
   onToggleCollapse,
 }: Props) {
   const [editingMarkdown, setEditingMarkdown] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const directives = useMemo(
     () => (cell.kind === "code" ? parseCellDirectives(cell.source) : null),
@@ -127,7 +131,14 @@ export function NotebookCellCard({
   );
 
   // Exact snug row height so there is zero empty black whitespace inside code editors
-  const lineCount = Math.max(1, Math.min(36, cell.source.split(/\r?\n/).length));
+  const rawLines = cell.source.split(/\r?\n/);
+  const lineCount = Math.max(1, rawLines.length);
+
+  const handleCopyCode = () => {
+    void navigator.clipboard?.writeText(cell.source);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1500);
+  };
 
   return (
     <div
@@ -282,6 +293,80 @@ export function NotebookCellCard({
               );
             })}
           </div>
+        ) : cell.kind === "code" ? (
+          <div className="overflow-hidden rounded-lg border border-[#2D3139] bg-[#1E1E1E] shadow-xs focus-within:ring-1 focus-within:ring-[#B9F046]/60">
+            {/* Compact VS Code Editor Header Strip */}
+            <div className="flex items-center justify-between border-b border-[#2D3139] bg-[#252526] px-3 py-1.5 font-mono text-[10px] text-[#9DA5B4]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                  <span className="h-2 w-2 rounded-full bg-[#FF5F56]" />
+                  <span className="h-2 w-2 rounded-full bg-[#FFBD2E]" />
+                  <span className="h-2 w-2 rounded-full bg-[#27C93F]" />
+                </span>
+                <span className="truncate font-semibold text-[#CCCCCC]">cell_{index + 1}.py</span>
+                <span className="hidden sm:inline text-[#6E7681]">· Python 3 (Mesh)</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-1 rounded border border-[#3C414B] bg-[#1E1E1E] px-2 py-0.5 text-[10px] font-semibold text-[#CCCCCC] hover:border-[#6E7681] hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="h-2.5 w-2.5 text-[#89D185]" />
+                    <span className="text-[#89D185]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-2.5 w-2.5" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Line Numbers + VS Code Syntax-Highlighted Editable Code Grid */}
+            <div className="flex min-w-0 overflow-x-auto max-h-[540px] overflow-y-auto">
+              <div
+                aria-hidden="true"
+                className="select-none border-r border-[#2D3139] bg-[#1E1E1E] px-2.5 py-2.5 text-right font-mono text-[11px] leading-5 text-[#6E7681] shrink-0"
+              >
+                {rawLines.map((_, i) => (
+                  <div key={i} className="h-5">
+                    {i + 1}
+                  </div>
+                ))}
+              </div>
+              <div className="relative min-w-0 flex-1 grid">
+                <pre
+                  aria-hidden="true"
+                  style={{ tabSize: 4, fontVariantLigatures: "none" }}
+                  className="col-start-1 row-start-1 m-0 px-3 py-2.5 font-mono text-xs leading-5 tracking-normal whitespace-pre pointer-events-none select-none text-[#D4D4D4]"
+                >
+                  <code>
+                    {rawLines.map((line, i) => (
+                      <div key={i} className="h-5">
+                        {line.length > 0 ? highlightPythonLine(line) : " "}
+                      </div>
+                    ))}
+                  </code>
+                </pre>
+                <textarea
+                  value={cell.source}
+                  onChange={(e) => onChangeSource(cell.id, e.target.value)}
+                  rows={lineCount}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  wrap="off"
+                  aria-label={`Notebook ${cell.kind} cell ${index + 1}`}
+                  style={{ tabSize: 4, WebkitTextFillColor: "transparent", fontVariantLigatures: "none" }}
+                  className="col-start-1 row-start-1 m-0 h-full w-full resize-none border-0 bg-transparent px-3 py-2.5 font-mono text-xs leading-5 tracking-normal whitespace-pre text-transparent caret-[#AEAFAD] selection:bg-[#264F78]/55 focus:outline-none overflow-hidden"
+                />
+              </div>
+            </div>
+          </div>
         ) : (
           <textarea
             value={cell.source}
@@ -289,11 +374,7 @@ export function NotebookCellCard({
             rows={lineCount}
             spellCheck={false}
             aria-label={`Notebook ${cell.kind} cell ${index + 1}`}
-            className={`block w-full resize-y rounded-lg px-3.5 py-2.5 font-mono text-xs leading-5 focus:outline-none ${
-              cell.kind === "code"
-                ? "bg-[#0D1117] text-[#E6EDF3] ring-1 ring-black/10 focus:ring-[#153026]"
-                : "border border-[#D0D5DD] bg-[#F8FAFC] text-[#101828] focus:border-[#153026]"
-            }`}
+            className="block w-full resize-y rounded-lg border border-[#D0D5DD] bg-[#F8FAFC] px-3.5 py-2.5 font-mono text-xs leading-5 text-[#101828] focus:border-[#153026] focus:outline-none"
           />
         )}
 

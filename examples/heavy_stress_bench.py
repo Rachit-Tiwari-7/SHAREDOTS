@@ -1,4 +1,4 @@
-"""Sustained compute load test for Sharedots V2 cluster.
+"""Sustained compute load test for Sharedots cluster.
 
 Spins up a heavy matrix factorization / Monte Carlo math load designed to
 sustain 100% CPU core utilization for ~30-45 seconds across all workers.
@@ -35,7 +35,7 @@ def heavy_workload(seed_val: int) -> dict:
 
 def main():
     print("=" * 60)
-    print(" SHAREDOTS V2 - SUSTAINED 30-SECOND COMPUTE BENCHMARK")
+    print(" SHAREDOTS - SUSTAINED 30-SECOND COMPUTE BENCHMARK")
     print("=" * 60)
     print("Open Task Manager (Ctrl + Shift + Esc) -> Performance -> CPU")
     print("You will see your CPU utilization ramp up!\n")

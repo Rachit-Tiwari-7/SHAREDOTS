@@ -50,7 +50,7 @@ export default function HeroSection() {
                 className="counter-value"
                 id="heroCounter"
                 data-hours="12450000"
-                data-anchor="2026-07-02T00:00:00Z"
+                data-anchor="2026-11-29T00:00:00Z"
                 data-rate="0.58"
               >
                 12,450,000

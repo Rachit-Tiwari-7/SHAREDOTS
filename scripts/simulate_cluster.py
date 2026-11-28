@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-End Multi-Worker Cluster Execution Simulation for Sharedots V2.
+"""End-to-End Multi-Worker Cluster Execution Simulation for Sharedots.
 
 This script:
 1. Boots a local Coordinator instance on an isolated port and temporary SQLite DB.

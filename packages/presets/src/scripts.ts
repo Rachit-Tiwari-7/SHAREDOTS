@@ -2,7 +2,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const MONTE_CARLO_SCRIPT = `"""Monte Carlo simulation script for Sharedots V2.
+export const MONTE_CARLO_SCRIPT = `"""Monte Carlo simulation script for Sharedots.
 Estimates Pi and stochastic distribution across worker partitions.
 """
 import argparse
@@ -56,7 +56,7 @@ if __name__ == "__main__":
     main()
 `;
 
-export const WORKLOAD_SCRIPT = `"""Custom workload script for Sharedots V2.
+export const WORKLOAD_SCRIPT = `"""Custom workload script for Sharedots.
 Performs numeric and floating point compute across worker partitions.
 """
 import argparse
@@ -142,7 +142,7 @@ if __name__ == "__main__":
     main()
 `;
 
-export const STRESS_TEST_SCRIPT = `"""All-Core CPU + GPU Stress Benchmark for Sharedots V2.
+export const STRESS_TEST_SCRIPT = `"""All-Core CPU + GPU Stress Benchmark for Sharedots.
 Saturates all logical CPU cores via multiprocessing and exercises GPU compute
 (PyTorch CUDA/MPS/DirectML, CuPy, or PyOpenCL) when a supported runtime is present.
 """
@@ -357,7 +357,7 @@ if __name__ == "__main__":
     main()
 `;
 
-export const ML_TRAIN_SCRIPT = `"""Distributed ML Hyperparameter Sweep for Sharedots V2.
+export const ML_TRAIN_SCRIPT = `"""Distributed ML Hyperparameter Sweep for Sharedots.
 Trains a neural classifier per shard using PyTorch (CUDA/MPS/DirectML/CPU) when
 installed, or automatically reverts to a NumPy / pure-Python MLP fallback with
 an explicit worker notice.

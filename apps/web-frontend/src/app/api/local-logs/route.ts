@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
       lines.forEach((raw, idx) => {
         const line = stripAnsi(raw).trim();
         if (!line) return;
-        // Match format: 2026-11-26T19:46:01.350957Z  INFO Message...
+        // Match format: 2026-11-29T03:00:00.350957Z  INFO Message...
         const m = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\s+(INFO|WARN|ERROR|DEBUG|TRACE)\s+(.*)$/i.exec(line);
         const parsedTs = m?.[1] ? Date.parse(m[1]) : NaN;
         const ts = Number.isFinite(parsedTs) ? parsedTs : Date.now();

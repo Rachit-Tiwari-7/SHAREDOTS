@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sustained 30-Second Heavy Compute Load Simulation for Sharedots V2.
+"""Sustained 30-Second Heavy Compute Load Simulation for Sharedots.
 
 Boots a fresh Coordinator + 2 Worker Daemons and maps heavy mathematical workloads
 across all CPU cores for ~25-35 seconds, producing visible sustained Task Manager spikes.
@@ -118,7 +118,7 @@ def main():
     daemon_bin = find_daemon_binary()
 
     print("=" * 65)
-    print(" SHAREDOTS V2 - SUSTAINED COMPUTE BENCHMARK (~30 SECONDS)")
+    print(" SHAREDOTS - SUSTAINED COMPUTE BENCHMARK (~30 SECONDS)")
     print("=" * 65)
     print(f"[Simulation] Coordinator Port: {port}")
     print(f"[Simulation] Daemon binary: {daemon_bin}")
