@@ -29,72 +29,6 @@ interface Props {
   onToggleCollapse: (id: string) => void;
 }
 
-function MetricSparkline({ metrics }: { metrics: WorkspaceMetricPoint[] }) {
-  if (metrics.length < 2) return null;
-
-  const sorted = [...metrics].sort((a, b) => a.epoch - b.epoch || a.shard - b.shard);
-  const maxLoss = Math.max(0.01, ...sorted.map((m) => m.loss));
-  const width = 420;
-  const height = 88;
-  const pad = 10;
-
-  const pointsLoss = sorted.map((m, idx) => {
-    const x = pad + (idx / Math.max(1, sorted.length - 1)) * (width - pad * 2);
-    const y = height - pad - (m.loss / maxLoss) * (height - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-
-  const accPoints = sorted
-    .filter((m) => typeof m.accuracy === "number")
-    .map((m, idx, arr) => {
-      const x = pad + (idx / Math.max(1, arr.length - 1)) * (width - pad * 2);
-      const y = height - pad - ((m.accuracy ?? 0) * (height - pad * 2));
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-
-  const latest = sorted[sorted.length - 1]!;
-
-  return (
-    <div className="mb-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="font-bold text-[#101828]">Live Mesh Training Curve</span>
-        <div className="flex items-center gap-3 font-mono">
-          <span className="text-rose-600 font-semibold">Loss: {latest.loss.toFixed(4)}</span>
-          {typeof latest.accuracy === "number" && (
-            <span className="text-emerald-700 font-semibold">
-              Val Acc: {(latest.accuracy * 100).toFixed(1)}%
-            </span>
-          )}
-          {latest.device && (
-            <span className="rounded bg-[#153026] px-1.5 py-0.5 text-[10px] text-[#B9F046]">
-              {latest.device}
-            </span>
-          )}
-        </div>
-      </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full overflow-visible">
-        <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="#CBD5E1" strokeWidth="1" />
-        <polyline
-          fill="none"
-          stroke="#E11D48"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          points={pointsLoss.join(" ")}
-        />
-        {accPoints.length >= 2 && (
-          <polyline
-            fill="none"
-            stroke="#10B981"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            points={accPoints.join(" ")}
-          />
-        )}
-      </svg>
-    </div>
-  );
-}
-
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, idx) => {
@@ -119,7 +53,61 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
   });
 }
 
-/** Individual Google Colab-style code or markdown cell with magic badges & streaming output. */
+function MetricSparkline({ metrics }: { metrics: WorkspaceMetricPoint[] }) {
+  if (metrics.length < 2) return null;
+
+  const sorted = [...metrics].sort((a, b) => a.epoch - b.epoch || a.shard - b.shard);
+  const maxLoss = Math.max(0.01, ...sorted.map((m) => m.loss));
+  const width = 420;
+  const height = 84;
+  const pad = 10;
+
+  const pointsLoss = sorted.map((m, idx) => {
+    const x = pad + (idx / Math.max(1, sorted.length - 1)) * (width - pad * 2);
+    const y = height - pad - (m.loss / maxLoss) * (height - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  const accPoints = sorted
+    .filter((m) => typeof m.accuracy === "number")
+    .map((m, idx, arr) => {
+      const x = pad + (idx / Math.max(1, arr.length - 1)) * (width - pad * 2);
+      const y = height - pad - ((m.accuracy ?? 0) * (height - pad * 2));
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+
+  const latest = sorted[sorted.length - 1]!;
+
+  return (
+    <div className="mb-2 border-l-2 border-emerald-500 bg-[#F8FAFC] px-3 py-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span className="font-bold text-[#101828]">Live Mesh Training Curve</span>
+        <div className="flex items-center gap-3 font-mono">
+          <span className="text-rose-600 font-semibold">Loss: {latest.loss.toFixed(4)}</span>
+          {typeof latest.accuracy === "number" && (
+            <span className="text-emerald-700 font-semibold">
+              Val Acc: {(latest.accuracy * 100).toFixed(1)}%
+            </span>
+          )}
+          {latest.device && (
+            <span className="rounded bg-[#153026] px-1.5 py-0.5 text-[10px] text-[#B9F046]">
+              {latest.device}
+            </span>
+          )}
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full overflow-visible">
+        <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="#CBD5E1" strokeWidth="1" />
+        <polyline fill="none" stroke="#E11D48" strokeWidth="2" strokeLinejoin="round" points={pointsLoss.join(" ")} />
+        {accPoints.length >= 2 && (
+          <polyline fill="none" stroke="#10B981" strokeWidth="2" strokeLinejoin="round" points={accPoints.join(" ")} />
+        )}
+      </svg>
+    </div>
+  );
+}
+
+/** Borderless Google Colab-style notebook cell with left play gutter and snug code surface. */
 export function NotebookCellCard({
   cell,
   index,
@@ -138,123 +126,122 @@ export function NotebookCellCard({
     [cell.kind, cell.source],
   );
 
-  const lineCount = Math.max(3, Math.min(24, cell.source.split(/\r?\n/).length + 1));
+  // Exact snug row height so there is zero empty black whitespace inside code editors
+  const lineCount = Math.max(1, Math.min(36, cell.source.split(/\r?\n/).length));
 
   return (
     <div
-      className={`group rounded-xl border bg-white transition-shadow ${
-        cell.status === "running"
-          ? "border-[#153026] ring-2 ring-[#B9F046]/60 shadow-sm"
-          : "border-[#D8DCE3] hover:border-[#94A3B8] shadow-xs"
+      className={`group flex gap-3 py-2.5 px-2 rounded-lg transition-colors ${
+        cell.status === "running" ? "bg-[#F8FAFC] ring-1 ring-[#153026]/20" : "hover:bg-[#FAFBFC]"
       }`}
     >
-      {/* Cell Header & Action Bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#EEF2F6] px-3 py-1.5 bg-[#FAFBFC] rounded-t-xl">
-        <div className="flex items-center gap-2">
-          {cell.kind === "code" ? (
-            <button
-              type="button"
-              disabled={isAnyRunning}
-              onClick={() => onRunCell(cell.id)}
-              title="Run cell across connected mesh"
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[#B9F046] hover:bg-[#1E4235] disabled:opacity-50 cursor-pointer"
-            >
-              {cell.status === "running" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3 w-3 fill-current" />
-              )}
-            </button>
-          ) : (
-            <span className="rounded bg-[#E2E8F0] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#475467]">
-              MD
-            </span>
-          )}
-
-          <span className="font-mono text-[11px] font-bold text-[#64748B]">
-            {cell.kind === "code" ? `[${cell.executionCount ?? " "}]` : `Cell ${index + 1}`}
-          </span>
-
-          {/* Detected Colab Directive Pills */}
-          {directives && directives.pipPackages.length > 0 && (
-            <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700 border border-indigo-200">
-              !pip ({directives.pipPackages.length})
-            </span>
-          )}
-          {directives &&
-            (directives.kaggleDatasets.length > 0 || directives.kaggleCompetitions.length > 0) && (
-              <span className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 border border-sky-200">
-                !kaggle API
-              </span>
+      {/* Left Colab Execution Gutter */}
+      <div className="flex w-11 shrink-0 flex-col items-center pt-1 gap-1">
+        {cell.kind === "code" ? (
+          <button
+            type="button"
+            disabled={isAnyRunning}
+            onClick={() => onRunCell(cell.id)}
+            title="Run cell on Mesh GPUs"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#153026] text-[#B9F046] hover:bg-[#1E4235] disabled:opacity-50 cursor-pointer"
+          >
+            {cell.status === "running" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Play className="h-3 w-3 fill-current" />
             )}
-          {cell.status === "success" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
-              <CheckCircle2 className="h-3 w-3" />
-              Done
-            </span>
-          )}
-          {cell.status === "error" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
-              <XCircle className="h-3 w-3" />
-              Failed
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1">
-          {cell.kind === "markdown" && (
-            <button
-              type="button"
-              onClick={() => setEditingMarkdown((v) => !v)}
-              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[#475467] hover:bg-[#E2E8F0] cursor-pointer"
-            >
-              {editingMarkdown ? <Eye className="h-3 w-3" /> : <Code2 className="h-3 w-3" />}
-              <span>{editingMarkdown ? "Preview" : "Edit"}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={index === 0}
-            onClick={() => onMoveCell(cell.id, -1)}
-            title="Move cell up"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] disabled:opacity-30 cursor-pointer"
-          >
-            <ArrowUp className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            disabled={index === totalCells - 1}
-            onClick={() => onMoveCell(cell.id, 1)}
-            title="Move cell down"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] disabled:opacity-30 cursor-pointer"
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleCollapse(cell.id)}
-            title="Collapse or expand output"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] cursor-pointer"
-          >
-            {cell.collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => onDeleteCell(cell.id)}
-            title="Delete cell"
-            className="rounded p-1 text-[#64748B] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        ) : (
+          <span className="mt-1 font-mono text-[10px] font-bold text-[#94A3B8]">MD</span>
+        )}
+        {cell.kind === "code" && (
+          <span className="font-mono text-[10px] font-semibold text-[#94A3B8]">
+            [{cell.executionCount ?? " "}]
+          </span>
+        )}
       </div>
 
-      {/* Cell Body */}
-      <div className="p-3">
+      {/* Main Cell Content */}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {/* Inline hover toolbar + magic indicators */}
+        <div className="flex items-center justify-between gap-2 min-h-[20px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {directives && directives.pipPackages.length > 0 && (
+              <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700">
+                !pip ({directives.pipPackages.length})
+              </span>
+            )}
+            {directives &&
+              (directives.kaggleDatasets.length > 0 || directives.kaggleCompetitions.length > 0) && (
+                <span className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700">
+                  !kaggle
+                </span>
+              )}
+            {cell.status === "success" && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                <CheckCircle2 className="h-3 w-3" />
+                Done
+              </span>
+            )}
+            {cell.status === "error" && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
+                <XCircle className="h-3 w-3" />
+                Failed
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
+            {cell.kind === "markdown" && (
+              <button
+                type="button"
+                onClick={() => setEditingMarkdown((v) => !v)}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold text-[#475467] hover:bg-[#E2E8F0] cursor-pointer"
+              >
+                {editingMarkdown ? <Eye className="h-3 w-3" /> : <Code2 className="h-3 w-3" />}
+                <span>{editingMarkdown ? "Preview" : "Edit"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => onMoveCell(cell.id, -1)}
+              className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] disabled:opacity-25 cursor-pointer"
+            >
+              <ArrowUp className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              disabled={index === totalCells - 1}
+              onClick={() => onMoveCell(cell.id, 1)}
+              className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] disabled:opacity-25 cursor-pointer"
+            >
+              <ArrowDown className="h-3 w-3" />
+            </button>
+            {cell.kind === "code" && cell.outputLines.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onToggleCollapse(cell.id)}
+                className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] cursor-pointer"
+              >
+                {cell.collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onDeleteCell(cell.id)}
+              className="rounded p-1 text-[#64748B] hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* Editor or Markdown View */}
         {cell.kind === "markdown" && !editingMarkdown ? (
           <div
             onDoubleClick={() => setEditingMarkdown(true)}
-            className="prose prose-sm max-w-none cursor-text rounded-lg bg-[#F8FAFC] px-3.5 py-2.5 text-xs leading-relaxed text-[#1E293B]"
+            className="cursor-text border-l-2 border-[#153026] pl-3.5 py-0.5 text-xs leading-relaxed text-[#1E293B]"
           >
             {cell.source.split("\n").map((line, i) => {
               if (line.startsWith("### ")) {
@@ -278,23 +265,23 @@ export function NotebookCellCard({
             rows={lineCount}
             spellCheck={false}
             aria-label={`Notebook ${cell.kind} cell ${index + 1}`}
-            className={`w-full resize-y rounded-lg border px-3.5 py-2.5 font-mono text-xs leading-5 focus:outline-none ${
+            className={`block w-full resize-y rounded-lg px-3.5 py-2.5 font-mono text-xs leading-5 focus:outline-none ${
               cell.kind === "code"
-                ? "border-[#1E293B] bg-[#0B0F17] text-[#E2E8F0] focus:border-[#B9F046]"
-                : "border-[#D0D5DD] bg-[#F8FAFC] text-[#101828] focus:border-[#153026]"
+                ? "bg-[#0D1117] text-[#E6EDF3] ring-1 ring-black/10 focus:ring-[#153026]"
+                : "border border-[#D0D5DD] bg-[#F8FAFC] text-[#101828] focus:border-[#153026]"
             }`}
           />
         )}
 
-        {/* Collapsible Cell Output Console + Sparkline */}
+        {/* Flush Output Console + Sparkline */}
         {cell.kind === "code" && !cell.collapsed && (cell.outputLines.length > 0 || cell.metrics.length > 0) && (
-          <div className="mt-2.5">
+          <div className="pt-1">
             <MetricSparkline metrics={cell.metrics} />
             {cell.outputLines.length > 0 && (
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#0F172A] p-3 font-mono text-[11px] leading-5 text-[#CBD5E1] max-h-60 overflow-y-auto">
+              <div className="rounded-lg border-l-2 border-[#153026] bg-[#0F172A] px-3.5 py-2.5 font-mono text-[11px] leading-5 text-[#CBD5E1] max-h-56 overflow-y-auto">
                 <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
                   <Terminal className="h-3 w-3 text-[#B9F046]" />
-                  <span>Mesh Output Stream</span>
+                  <span>Output</span>
                 </div>
                 {cell.outputLines.map((line, idx) => (
                   <div key={idx} className="whitespace-pre-wrap break-all">

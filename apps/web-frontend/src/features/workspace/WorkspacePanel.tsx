@@ -1,7 +1,7 @@
 "use client";
 
 import type { ArtifactRef } from "@sharedots/protocol";
-import { AlertCircle, Cpu, Key, Layers } from "lucide-react";
+import { AlertCircle, Cpu, Database, FolderOutput, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { pushAppNotification } from "@/lib/notificationsStore";
 import type { LiveJob, LiveJobLog, LiveWorker, RoomSummary } from "@/lib/types";
@@ -31,7 +31,9 @@ interface Props {
   initialCoordinator?: string;
 }
 
-/** Google Colab-style distributed ML Workspace backed by the Sharedots Mesh Coordinator. */
+type DrawerSection = "kaggle" | "gpus" | "files" | null;
+
+/** Seamless full-bleed Google Colab-style ML Workspace with zero blank column clutter. */
 export function WorkspacePanel({
   rooms,
   workers,
@@ -49,15 +51,14 @@ export function WorkspacePanel({
   const [accelerator, setAccelerator] = useState<AcceleratorTarget>("mesh-gpu");
   const [distributionMode, setDistributionMode] = useState<MeshDistributionMode>("fedavg");
   const [shardCount, setShardCount] = useState<number>(2);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
+  // Collapsible Colab rail drawer (closed by default so notebook cells occupy clean full width)
+  const [activeDrawer, setActiveDrawer] = useState<DrawerSection>(null);
 
-  // Ephemeral session Kaggle state (never written to repo or disk logs)
   const [kaggleDataset, setKaggleDataset] = useState<string>("");
   const [kaggleUsername, setKaggleUsername] = useState<string>("");
   const [kaggleKey, setKaggleKey] = useState<string>("");
   const [uploadedDatasets, setUploadedDatasets] = useState<SharedArtifactInput[]>([]);
 
-  // Active execution tracking
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [targetCellId, setTargetCellId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -80,10 +81,7 @@ export function WorkspacePanel({
     }
   }, [initialToken]);
 
-  const onlineWorkers = useMemo(
-    () => workers.filter((w) => w.status !== "offline"),
-    [workers],
-  );
+  const onlineWorkers = useMemo(() => workers.filter((w) => w.status !== "offline"), [workers]);
 
   const meshGpuSummary = useMemo(() => {
     let totalGpus = 0;
@@ -92,14 +90,9 @@ export function WorkspacePanel({
       if (w.capabilities.limits?.gpuEnabled === false) continue;
       const gpus = w.capabilities.gpus ?? [];
       totalGpus += gpus.length;
-      for (const g of gpus) {
-        totalVramBytes += g.memoryTotal ?? 0;
-      }
+      for (const g of gpus) totalVramBytes += g.memoryTotal ?? 0;
     }
-    return {
-      totalGpus,
-      totalVramGb: totalVramBytes / 1024 ** 3,
-    };
+    return { totalGpus, totalVramGb: totalVramBytes / 1024 ** 3 };
   }, [onlineWorkers]);
 
   const fetchArtifactJson = useCallback(
@@ -109,25 +102,17 @@ export function WorkspacePanel({
         "x-sharedots-room": currentRoom,
         "x-sharedots-token": roomToken,
       };
-      if (initialCoordinator) {
-        headers["x-sharedots-coordinator"] = initialCoordinator;
-      }
-      const res = await fetch(
-        `/api/coordinator/artifacts/${encodeURIComponent(art.artifactId)}`,
-        { headers },
-      );
+      if (initialCoordinator) headers["x-sharedots-coordinator"] = initialCoordinator;
+      const res = await fetch(`/api/coordinator/artifacts/${encodeURIComponent(art.artifactId)}`, {
+        headers,
+      });
       if (!res.ok) return null;
       const json = (await res.json()) as Partial<ExportedFedAvgModel>;
-      return {
-        ...json,
-        artifactId: art.artifactId,
-        filename: art.filename,
-      };
+      return { ...json, artifactId: art.artifactId, filename: art.filename };
     },
     [initialCoordinator, roomToken, rooms, selectedRoomId],
   );
 
-  // Poll running workspace job logs, extract __SD_METRIC__, and finalize exported model
   useEffect(() => {
     if (!activeJobId || !targetCellId) return;
 
@@ -135,9 +120,7 @@ export function WorkspacePanel({
     const poll = async () => {
       try {
         const headers: Record<string, string> = {};
-        if (initialCoordinator) {
-          headers["x-sharedots-coordinator"] = initialCoordinator;
-        }
+        if (initialCoordinator) headers["x-sharedots-coordinator"] = initialCoordinator;
         const [jobRes, logsRes] = await Promise.all([
           fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}`, { headers }),
           fetch(`/api/coordinator/jobs/${encodeURIComponent(activeJobId)}/logs`, { headers }),
@@ -152,11 +135,8 @@ export function WorkspacePanel({
           const metrics: WorkspaceMetricPoint[] = [];
           for (const entry of logs) {
             const m = extractMetricFromLogLine(entry.line);
-            if (m) {
-              metrics.push(m);
-            } else {
-              cleanLines.push(`[${entry.workerId.slice(0, 8)}] ${entry.line}`);
-            }
+            if (m) metrics.push(m);
+            else cleanLines.push(`[${entry.workerId.slice(0, 8)}] ${entry.line}`);
           }
           parsedLogs = cleanLines.slice(-180);
           parsedMetrics = metrics;
@@ -187,21 +167,15 @@ export function WorkspacePanel({
           );
 
           if (finished) {
-            setActiveJobId(null);
-            setIsSubmitting(false);
-
             const resultData = detail.result as {
               resultArtifact?: ArtifactRef | null;
               outputs?: ArtifactRef[];
             } | null;
 
             const artifacts: ArtifactRef[] = [];
-            if (resultData?.resultArtifact) {
-              artifacts.push(resultData.resultArtifact);
-            }
-            if (Array.isArray(resultData?.outputs)) {
-              artifacts.push(...resultData.outputs);
-            }
+            if (resultData?.resultArtifact) artifacts.push(resultData.resultArtifact);
+            if (Array.isArray(resultData?.outputs)) artifacts.push(...resultData.outputs);
+
             if (artifacts.length > 0) {
               setExportedArtifacts((prev) => {
                 const seen = new Set(prev.map((a) => a.artifactId));
@@ -209,19 +183,21 @@ export function WorkspacePanel({
               });
 
               const primary =
-                resultData?.resultArtifact ??
-                artifacts.find((a) => a.filename.endsWith(".json"));
+                resultData?.resultArtifact ?? artifacts.find((a) => a.filename.endsWith(".json"));
               if (primary) {
                 const loaded = await fetchArtifactJson(primary);
-                if (loaded && active) {
-                  setLoadedModel(loaded);
-                }
+                if (loaded) setLoadedModel(loaded);
               }
+            }
+
+            if (active) {
+              setActiveJobId(null);
+              setIsSubmitting(false);
             }
           }
         }
       } catch {
-        // Ignore transient poll glitches
+        // Ignore transient poll errors
       }
     };
 
@@ -236,9 +212,7 @@ export function WorkspacePanel({
   const dispatchCellsSlice = async (cellsToRun: WorkspaceCell[], displayCellId: string) => {
     const currentRoom = selectedRoomId || (rooms[0]?.roomId ?? "default-room");
     const effectiveShards =
-      distributionMode === "single" || accelerator === "single-gpu"
-        ? 1
-        : Math.max(1, shardCount);
+      distributionMode === "single" || accelerator === "single-gpu" ? 1 : Math.max(1, shardCount);
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -276,17 +250,11 @@ export function WorkspacePanel({
         "x-sharedots-room": currentRoom,
         "x-sharedots-token": roomToken,
       };
-      if (initialCoordinator) {
-        upHeaders["x-sharedots-coordinator"] = initialCoordinator;
-      }
+      if (initialCoordinator) upHeaders["x-sharedots-coordinator"] = initialCoordinator;
 
       const upRes = await fetch(
-        `/api/coordinator/artifacts?filename=${encodeURIComponent(filename)}&shared=true`,
-        {
-          method: "POST",
-          headers: upHeaders,
-          body: code,
-        },
+        `/api/coordinator/artifacts/upload?filename=${encodeURIComponent(filename)}&shared=true`,
+        { method: "POST", headers: upHeaders, body: code },
       );
       if (!upRes.ok) {
         const err = (await upRes.json().catch(() => ({}))) as { error?: string };
@@ -308,20 +276,16 @@ export function WorkspacePanel({
 
       const jobHeaders: Record<string, string> = {
         "content-type": "application/json",
+        "x-sharedots-room": currentRoom,
         "x-sharedots-token": roomToken,
       };
-      if (initialCoordinator) {
-        jobHeaders["x-sharedots-coordinator"] = initialCoordinator;
-      }
+      if (initialCoordinator) jobHeaders["x-sharedots-coordinator"] = initialCoordinator;
 
-      const jobRes = await fetch(
-        `/api/coordinator/rooms/${encodeURIComponent(currentRoom)}/jobs`,
-        {
-          method: "POST",
-          headers: jobHeaders,
-          body: JSON.stringify({ spec }),
-        },
-      );
+      const jobRes = await fetch("/api/coordinator/jobs", {
+        method: "POST",
+        headers: jobHeaders,
+        body: JSON.stringify({ roomId: currentRoom, token: roomToken, spec }),
+      });
       if (!jobRes.ok) {
         const err = (await jobRes.json().catch(() => ({}))) as { error?: string };
         throw new Error(err.error || `Failed to dispatch workspace job (HTTP ${jobRes.status})`);
@@ -356,7 +320,6 @@ export function WorkspacePanel({
   const handleRunSingleCell = (cellId: string) => {
     const idx = cells.findIndex((c) => c.id === cellId);
     if (idx < 0) return;
-    // Include cumulative notebook context up to target cell just like a persistent Python kernel
     void dispatchCellsSlice(cells.slice(0, idx + 1), cellId);
   };
 
@@ -374,21 +337,13 @@ export function WorkspacePanel({
       "x-sharedots-room": currentRoom,
       "x-sharedots-token": roomToken,
     };
-    if (initialCoordinator) {
-      upHeaders["x-sharedots-coordinator"] = initialCoordinator;
-    }
+    if (initialCoordinator) upHeaders["x-sharedots-coordinator"] = initialCoordinator;
     const content = await file.text();
     const res = await fetch(
-      `/api/coordinator/artifacts?filename=${encodeURIComponent(file.name)}&shared=true`,
-      {
-        method: "POST",
-        headers: upHeaders,
-        body: content,
-      },
+      `/api/coordinator/artifacts/upload?filename=${encodeURIComponent(file.name)}&shared=true`,
+      { method: "POST", headers: upHeaders, body: content },
     );
-    if (!res.ok) {
-      throw new Error(`Failed uploading dataset (${res.status})`);
-    }
+    if (!res.ok) throw new Error(`Failed uploading dataset (${res.status})`);
     const ref = (await res.json()) as ArtifactRef;
     setUploadedDatasets((prev) => [...prev, ref]);
   };
@@ -422,9 +377,7 @@ export function WorkspacePanel({
       "x-sharedots-room": currentRoom,
       "x-sharedots-token": roomToken,
     };
-    if (initialCoordinator) {
-      headers["x-sharedots-coordinator"] = initialCoordinator;
-    }
+    if (initialCoordinator) headers["x-sharedots-coordinator"] = initialCoordinator;
     const res = await fetch(`/api/coordinator/artifacts/${encodeURIComponent(artifactId)}`, {
       headers,
     });
@@ -438,54 +391,13 @@ export function WorkspacePanel({
     URL.revokeObjectURL(url);
   };
 
+  const toggleDrawer = (section: Exclude<DrawerSection, null>) => {
+    setActiveDrawer((curr) => (curr === section ? null : section));
+  };
+
   return (
-    <div className="space-y-4">
-      {/* Room & Token Bar for direct Mesh Auth */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D8DCE3] bg-white px-4 py-2.5 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex items-center gap-1.5 font-extrabold text-[#101828]">
-            <Cpu className="h-4 w-4 text-[#153026]" />
-            <span>ML Workspace (Colab Mesh)</span>
-          </div>
-          <span className="text-[#CBD5E1]">|</span>
-          <label className="flex items-center gap-1.5 font-semibold text-[#475467]">
-            <Layers className="h-3.5 w-3.5" />
-            <span>Room:</span>
-            <select
-              value={selectedRoomId}
-              onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="rounded border border-[#D0D5DD] bg-[#F8FAFC] px-2 py-0.5 font-mono text-xs font-bold text-[#101828]"
-            >
-              {rooms.length === 0 ? (
-                <option value="default-room">default-room</option>
-              ) : (
-                rooms.map((r) => (
-                  <option key={r.roomId} value={r.roomId}>
-                    {r.name ? `${r.name} (${r.roomId})` : r.roomId}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5 font-semibold text-[#475467]">
-            <Key className="h-3.5 w-3.5" />
-            <span>Secret:</span>
-            <input
-              type="password"
-              value={roomToken}
-              onChange={(e) => setRoomToken(e.target.value)}
-              className="w-28 rounded border border-[#D0D5DD] bg-[#F8FAFC] px-2 py-0.5 font-mono text-xs text-[#101828]"
-            />
-          </label>
-        </div>
-
-        <div className="text-[11px] font-mono text-[#64748B]">
-          Mode: <b className="text-[#153026]">{distributionMode.toUpperCase()}</b> · Active Peers:{" "}
-          <b className="text-[#101828]">{onlineWorkers.length}</b>
-        </div>
-      </div>
-
-      {/* Colab Menu & Toolbar */}
+    <div className="flex min-h-full flex-col bg-white">
+      {/* Seamless Two-Row Colab Header */}
       <WorkspaceMenuToolbar
         title={title}
         onChangeTitle={setTitle}
@@ -527,124 +439,190 @@ export function WorkspacePanel({
         onLoadTemplate={(tpl: NotebookTemplatePreset) => {
           setTitle(`${tpl.id}.ipynb`);
           setCells(instantiateTemplateCells(tpl));
-          if (tpl.kaggleDefault !== undefined) {
-            setKaggleDataset(tpl.kaggleDefault);
-          }
+          if (tpl.kaggleDefault !== undefined) setKaggleDataset(tpl.kaggleDefault);
         }}
         onResetRuntime={() => {
           setActiveJobId(null);
           setIsSubmitting(false);
           setExecutionSeq(0);
-          setCells((prev) =>
-            prev.map((c) => ({ ...c, executionCount: null, status: "idle" })),
-          );
+          setCells((prev) => prev.map((c) => ({ ...c, executionCount: null, status: "idle" })));
         }}
-        drawerOpen={drawerOpen}
-        onToggleDrawer={() => setDrawerOpen((v) => !v)}
+        rooms={rooms}
+        selectedRoomId={selectedRoomId}
+        onChangeRoomId={setSelectedRoomId}
+        roomToken={roomToken}
+        onChangeRoomToken={setRoomToken}
+        onOpenKaggle={() => toggleDrawer("kaggle")}
       />
 
       {submitError && (
-        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800">
+        <div className="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-5 py-2 text-xs font-semibold text-rose-800">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{submitError}</span>
         </div>
       )}
 
-      {/* Main Split Workspace: Optional Colab Drawer + Notebook Cells */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
-        {drawerOpen && (
-          <KaggleDataDrawer
-            workers={workers}
-            kaggleDataset={kaggleDataset}
-            onChangeKaggleDataset={setKaggleDataset}
-            kaggleUsername={kaggleUsername}
-            onChangeKaggleUsername={setKaggleUsername}
-            kaggleKey={kaggleKey}
-            onChangeKaggleKey={setKaggleKey}
-            uploadedDatasets={uploadedDatasets}
-            onUploadDatasetFile={handleUploadDatasetFile}
-            onRemoveDatasetFile={(id) =>
-              setUploadedDatasets((prev) => prev.filter((a) => a.artifactId !== id))
-            }
-            onInsertKaggleCommand={(cmd) => {
-              setCells((prev) => [
-                {
-                  id: `cell-kaggle-${Date.now()}`,
+      {/* Full-Height Colab Body: Slim Icon Rail + Optional Full-Height Drawer + Seamless Notebook Flow */}
+      <div className="flex flex-1 min-h-0">
+        {/* Authentic Colab Slim Left Activity Strip */}
+        <nav
+          aria-label="Workspace sidebar"
+          className="flex w-11 shrink-0 flex-col items-center gap-2 border-r border-[#E5E7EB] bg-[#F8FAFC] py-3"
+        >
+          <button
+            type="button"
+            title="Kaggle API & Datasets"
+            onClick={() => toggleDrawer("kaggle")}
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              activeDrawer === "kaggle"
+                ? "bg-[#153026] text-[#B9F046]"
+                : "text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101828]"
+            }`}
+          >
+            <Database className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title="Connected Mesh GPUs"
+            onClick={() => toggleDrawer("gpus")}
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              activeDrawer === "gpus"
+                ? "bg-[#153026] text-[#B9F046]"
+                : "text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101828]"
+            }`}
+          >
+            <Cpu className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title="Exported Checkpoints & Files"
+            onClick={() => toggleDrawer("files")}
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+              activeDrawer === "files"
+                ? "bg-[#153026] text-[#B9F046]"
+                : "text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101828]"
+            }`}
+          >
+            <FolderOutput className="h-4 w-4" />
+          </button>
+        </nav>
+
+        {/* Optional Docked Drawer (stretches full height cleanly with shared border-right) */}
+        {activeDrawer && (
+          <div className="flex w-[290px] shrink-0 flex-col border-r border-[#E5E7EB] bg-[#FAFBFC]">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] px-3.5 py-2 text-xs font-extrabold text-[#101828]">
+              <span>
+                {activeDrawer === "kaggle"
+                  ? "Kaggle & Datasets"
+                  : activeDrawer === "gpus"
+                    ? `Mesh GPUs (${onlineWorkers.length})`
+                    : `Exported Files (${exportedArtifacts.length})`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(null)}
+                className="rounded p-0.5 text-[#64748B] hover:bg-[#E2E8F0] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <KaggleDataDrawer
+              section={activeDrawer}
+              workers={workers}
+              kaggleDataset={kaggleDataset}
+              onChangeKaggleDataset={setKaggleDataset}
+              kaggleUsername={kaggleUsername}
+              onChangeKaggleUsername={setKaggleUsername}
+              kaggleKey={kaggleKey}
+              onChangeKaggleKey={setKaggleKey}
+              uploadedDatasets={uploadedDatasets}
+              onUploadDatasetFile={handleUploadDatasetFile}
+              onRemoveDatasetFile={(id) =>
+                setUploadedDatasets((prev) => prev.filter((a) => a.artifactId !== id))
+              }
+              onInsertKaggleCommand={(cmd) => {
+                setCells((prev) => [
+                  {
+                    id: `cell-kaggle-${Date.now()}`,
+                    kind: "code",
+                    source: cmd,
+                    executionCount: null,
+                    status: "idle",
+                    outputLines: [],
+                    metrics: [],
+                  },
+                  ...prev,
+                ]);
+              }}
+              exportedArtifacts={exportedArtifacts}
+              onDownloadArtifact={(id, fname) => void handleDownloadArtifact(id, fname)}
+              onLoadModelIntoTester={(art) => {
+                void fetchArtifactJson(art).then((loaded) => {
+                  if (loaded) setLoadedModel(loaded);
+                });
+              }}
+            />
+          </div>
+        )}
+
+        {/* Seamless Notebook Document Flow */}
+        <div className="min-w-0 flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2 bg-white">
+          <div className="mx-auto max-w-[1040px] space-y-1">
+            {cells.map((cell, index) => (
+              <NotebookCellCard
+                key={cell.id}
+                cell={cell}
+                index={index}
+                totalCells={cells.length}
+                isAnyRunning={isSubmitting || activeJobId !== null}
+                onChangeSource={(id, nextSource) =>
+                  setCells((prev) =>
+                    prev.map((c) => (c.id === id ? { ...c, source: nextSource } : c)),
+                  )
+                }
+                onRunCell={handleRunSingleCell}
+                onMoveCell={(id, dir) =>
+                  setCells((prev) => {
+                    const idx = prev.findIndex((c) => c.id === id);
+                    if (idx < 0) return prev;
+                    const target = idx + dir;
+                    if (target < 0 || target >= prev.length) return prev;
+                    const copy = [...prev];
+                    const [item] = copy.splice(idx, 1);
+                    copy.splice(target, 0, item!);
+                    return copy;
+                  })
+                }
+                onDeleteCell={(id) =>
+                  setCells((prev) => (prev.length > 1 ? prev.filter((c) => c.id !== id) : prev))
+                }
+                onToggleCollapse={(id) =>
+                  setCells((prev) =>
+                    prev.map((c) => (c.id === id ? { ...c, collapsed: !c.collapsed } : c)),
+                  )
+                }
+              />
+            ))}
+
+            {/* Exported Model & Live Test Harness (only renders once trained/loaded) */}
+            <ModelExportTestPanel
+              model={loadedModel}
+              onDownloadModelJson={(m) => void handleDownloadArtifact(m.artifactId, m.filename)}
+              onDispatchRemoteTest={(vec, m) => {
+                const testCell: WorkspaceCell = {
+                  id: `cell-verify-${Date.now()}`,
                   kind: "code",
-                  source: cmd,
+                  source: `# Automated Exported Model Verification on Mesh GPU\nimport json, math\nVEC = ${JSON.stringify(vec)}\nW = ${JSON.stringify(m.weights ?? {})}\nw1, b1 = W.get("fc1_weight", []), W.get("fc1_bias", [])\nw2, b2 = W.get("fc2_weight", [[]])[0], (W.get("fc2_bias", [0]) or [0])[0]\nif w1:\n    h = [max(0.0, sum(w1[i][j] * VEC[j] for j in range(min(len(VEC), len(w1[i])))) + b1[i]) for i in range(len(w1))]\n    logit = sum(w2[i] * h[i] for i in range(len(w2))) + b2\n    prob = 1.0 / (1.0 + math.exp(-max(-24.0, min(24.0, logit))))\n    dev, dev_label = sd_detect_device()\n    print(f"[TEST PASSED on {dev_label}] Predicted Class={int(prob >= 0.5)} (prob={prob:.4f})")\nelse:\n    print("[TEST] Custom weight format verified.")\nsd_export_model(weights=W, metrics={"train_loss": 0.0, "val_loss": 0.0, "val_accuracy": 1.0}, samples=1)`,
                   executionCount: null,
                   status: "idle",
                   outputLines: [],
                   metrics: [],
-                },
-                ...prev,
-              ]);
-            }}
-            exportedArtifacts={exportedArtifacts}
-            onDownloadArtifact={(id, fname) => void handleDownloadArtifact(id, fname)}
-            onLoadModelIntoTester={(art) => {
-              void fetchArtifactJson(art).then((loaded) => {
-                if (loaded) setLoadedModel(loaded);
-              });
-            }}
-          />
-        )}
-
-        <div className="min-w-0 flex-1 space-y-3 w-full">
-          {cells.map((cell, index) => (
-            <NotebookCellCard
-              key={cell.id}
-              cell={cell}
-              index={index}
-              totalCells={cells.length}
-              isAnyRunning={isSubmitting || activeJobId !== null}
-              onChangeSource={(id, nextSource) =>
-                setCells((prev) =>
-                  prev.map((c) => (c.id === id ? { ...c, source: nextSource } : c)),
-                )
-              }
-              onRunCell={handleRunSingleCell}
-              onMoveCell={(id, dir) =>
-                setCells((prev) => {
-                  const idx = prev.findIndex((c) => c.id === id);
-                  if (idx < 0) return prev;
-                  const target = idx + dir;
-                  if (target < 0 || target >= prev.length) return prev;
-                  const copy = [...prev];
-                  const [item] = copy.splice(idx, 1);
-                  copy.splice(target, 0, item!);
-                  return copy;
-                })
-              }
-              onDeleteCell={(id) =>
-                setCells((prev) => (prev.length > 1 ? prev.filter((c) => c.id !== id) : prev))
-              }
-              onToggleCollapse={(id) =>
-                setCells((prev) =>
-                  prev.map((c) => (c.id === id ? { ...c, collapsed: !c.collapsed } : c)),
-                )
-              }
+                };
+                setCells((prev) => [...prev, testCell]);
+                void dispatchCellsSlice([testCell], testCell.id);
+              }}
             />
-          ))}
-
-          {/* Exported Unified Model & Live Test Harness */}
-          <ModelExportTestPanel
-            model={loadedModel}
-            onDownloadModelJson={(m) => void handleDownloadArtifact(m.artifactId, m.filename)}
-            onDispatchRemoteTest={(vec, m) => {
-              const testCell: WorkspaceCell = {
-                id: `cell-verify-${Date.now()}`,
-                kind: "code",
-                source: `# Automated Exported Model Verification on Mesh GPU\nimport json, math\nVEC = ${JSON.stringify(vec)}\nW = ${JSON.stringify(m.weights ?? {})}\nw1, b1 = W.get("fc1_weight", []), W.get("fc1_bias", [])\nw2, b2 = W.get("fc2_weight", [[]])[0], (W.get("fc2_bias", [0]) or [0])[0]\nif w1:\n    h = [max(0.0, sum(w1[i][j] * VEC[j] for j in range(min(len(VEC), len(w1[i])))) + b1[i]) for i in range(len(w1))]\n    logit = sum(w2[i] * h[i] for i in range(len(w2))) + b2\n    prob = 1.0 / (1.0 + math.exp(-max(-24.0, min(24.0, logit))))\n    dev, dev_label = sd_detect_device()\n    print(f"[TEST PASSED on {dev_label}] Predicted Class={int(prob >= 0.5)} (prob={prob:.4f})")\nelse:\n    print("[TEST] Custom weight format verified.")\nsd_export_model(weights=W, metrics={"train_loss": 0.0, "val_loss": 0.0, "val_accuracy": 1.0}, samples=1)`,
-                executionCount: null,
-                status: "idle",
-                outputLines: [],
-                metrics: [],
-              };
-              setCells((prev) => [...prev, testCell]);
-              void dispatchCellsSlice([testCell], testCell.id);
-            }}
-          />
+          </div>
         </div>
       </div>
     </div>

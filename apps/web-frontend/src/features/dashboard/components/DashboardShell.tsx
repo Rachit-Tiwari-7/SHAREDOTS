@@ -457,7 +457,8 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
               sidebarNav === "sessions" ||
               sidebarNav === "settings" ||
               sidebarNav === "finances" ||
-              sidebarNav === "notifications"
+              sidebarNav === "notifications" ||
+              sidebarNav === "workspace"
                 ? "flex-1 bg-white"
                 : "flex-1 p-3 sm:p-4 lg:p-6"
             }
