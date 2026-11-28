@@ -5,6 +5,8 @@ import { ArrowRight, BookOpen, Cpu, Database, Download, FlaskConical, Layers } f
 import React from "react";
 import { MacTerminalBlock } from "@/features/help/HelpCodeBlocks";
 import { FaqAccordion, type FaqAccordionItem } from "@/features/help/FaqAccordion";
+import { SectionAnchorHeading, useSectionDeepLink } from "@/features/help/SectionAnchorHeading";
+import { buildSectionSharePath } from "@/features/help/docsSectionMeta";
 import { LOCAL_COORDINATOR_URL } from "@/lib/siteConfig";
 import { MermaidDiagram } from "./MermaidDiagram";
 
@@ -81,7 +83,12 @@ export function WorkspaceGuidePanel({
 dev, dev_label = sd_detect_device()
 print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label}")`;
 
+  useSectionDeepLink();
+
   const scrollToSection = (id: string) => {
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", buildSectionSharePath("workspace-guide", id));
+    }
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -133,9 +140,13 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
         {/* Section 0: Overview */}
         <section id="ws-guide-overview" className="scroll-mt-4 space-y-4">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+            <SectionAnchorHeading
+              id="ws-guide-overview"
+              nav="workspace-guide"
+              shareTitle="How Sharedots Colab Mesh Works"
+            >
               How Sharedots Colab Mesh Works
-            </h2>
+            </SectionAnchorHeading>
             <p className="hidden md:block text-xs text-[#64748B] mt-1">
               Instead of renting a private Google Colab server, ML Workspace executes your Python cells across every GPU machine connected to your Sharedots room.
             </p>
@@ -171,14 +182,18 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
 
         {/* Step 1: Connect Mesh GPUs */}
         <section id="ws-guide-gpus" className="scroll-mt-4 space-y-3 border-t border-[#E2E8F0] pt-7">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
-              1
-            </span>
-            <h2 className="text-base font-extrabold text-[#101828]">
-              Connect One or More Mesh GPU Workers
-            </h2>
-          </div>
+          <SectionAnchorHeading
+            id="ws-guide-gpus"
+            nav="workspace-guide"
+            shareTitle="1. Connect One or More Mesh GPU Workers"
+            icon={
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
+                1
+              </span>
+            }
+          >
+            Connect One or More Mesh GPU Workers
+          </SectionAnchorHeading>
           <p className="text-xs leading-relaxed text-[#475467]">
             Start a worker daemon with <code className="font-mono font-semibold text-[#101828]">--gpu</code> on each laptop or desktop you want to train on (or launch <strong>Sharedots Desktop</strong> and toggle <strong>GPU Acceleration</strong> on). Once connected, the top-right status pill in <strong>Notebook IDE</strong> updates automatically (e.g. <code className="font-mono text-emerald-700 font-bold">2 GPUs · 12.0 GB VRAM</code>).
           </p>
@@ -194,14 +209,18 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
 
         {/* Step 2: Connect Kaggle API */}
         <section id="ws-guide-kaggle" className="scroll-mt-4 space-y-3 border-t border-[#E2E8F0] pt-7">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
-              2
-            </span>
-            <h2 className="text-base font-extrabold text-[#101828]">
-              Connect Kaggle &amp; Load Any Dataset
-            </h2>
-          </div>
+          <SectionAnchorHeading
+            id="ws-guide-kaggle"
+            nav="workspace-guide"
+            shareTitle="2. Connect Kaggle & Load Any Dataset"
+            icon={
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
+                2
+              </span>
+            }
+          >
+            Connect Kaggle &amp; Load Any Dataset
+          </SectionAnchorHeading>
           <ol className="list-decimal pl-5 space-y-2 text-xs leading-relaxed text-[#334155]">
             <li>
               Sign in at <strong>kaggle.com → Settings → API</strong> and click <strong>Create New Token</strong> to download your <code className="font-mono font-semibold text-[#101828]">kaggle.json</code> file.
@@ -220,14 +239,18 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
 
         {/* Step 3: Colab Syntax & Helpers */}
         <section id="ws-guide-notebook" className="scroll-mt-4 space-y-3 border-t border-[#E2E8F0] pt-7">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
-              3
-            </span>
-            <h2 className="text-base font-extrabold text-[#101828]">
-              Colab Commands, Built-in Mesh Helpers &amp; Distribution Modes
-            </h2>
-          </div>
+          <SectionAnchorHeading
+            id="ws-guide-notebook"
+            nav="workspace-guide"
+            shareTitle="3. Colab Commands, Built-in Mesh Helpers & Distribution Modes"
+            icon={
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
+                3
+              </span>
+            }
+          >
+            Colab Commands, Built-in Mesh Helpers &amp; Distribution Modes
+          </SectionAnchorHeading>
           <p className="text-xs leading-relaxed text-[#475467]">
             You can upload any existing <code className="font-mono text-[#101828]">.ipynb</code> notebook via <strong>Import</strong> or write Python directly. Every cell automatically receives these mesh helpers and runtime variables:
           </p>
@@ -266,14 +289,18 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
 
         {/* Step 4: Export & Test */}
         <section id="ws-guide-export" className="scroll-mt-4 space-y-3 border-t border-[#E2E8F0] pt-7">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
-              4
-            </span>
-            <h2 className="text-base font-extrabold text-[#101828]">
-              Run Training, Export Model &amp; Test Predictions
-            </h2>
-          </div>
+          <SectionAnchorHeading
+            id="ws-guide-export"
+            nav="workspace-guide"
+            shareTitle="4. Run Training, Export Model & Test Predictions"
+            icon={
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[11px] font-black text-[#B9F046]">
+                4
+              </span>
+            }
+          >
+            Run Training, Export Model &amp; Test Predictions
+          </SectionAnchorHeading>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
             <div className="rounded-lg border border-[#E2E8F0] p-3.5 space-y-1">
               <div className="flex items-center gap-1.5 font-extrabold text-[#101828]">
@@ -307,12 +334,14 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
 
         {/* FAQ */}
         <section id="ws-guide-faq" className="scroll-mt-4 space-y-3 border-t border-[#E2E8F0] pt-7">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-[#153026]" />
-            <h2 className="text-base font-extrabold text-[#101828]">
-              Practical Notes &amp; Troubleshooting
-            </h2>
-          </div>
+          <SectionAnchorHeading
+            id="ws-guide-faq"
+            nav="workspace-guide"
+            shareTitle="Practical Notes & Troubleshooting"
+            icon={<BookOpen className="h-4 w-4 text-[#153026]" />}
+          >
+            Practical Notes &amp; Troubleshooting
+          </SectionAnchorHeading>
           <FaqAccordion items={WORKSPACE_GUIDE_FAQS} />
         </section>
       </div>

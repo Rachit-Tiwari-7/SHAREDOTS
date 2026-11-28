@@ -16,6 +16,8 @@ import {
 } from "./helpCatalog";
 import { CopyIconButton, MacTerminalBlock, highlightLine } from "./HelpCodeBlocks";
 import { FaqAccordion, type FaqAccordionItem } from "./FaqAccordion";
+import { SectionAnchorHeading, useSectionDeepLink } from "./SectionAnchorHeading";
+import { buildSectionSharePath } from "./docsSectionMeta";
 import { MermaidDiagram } from "@/features/workspace/MermaidDiagram";
 import { DEFAULT_COORDINATOR_URL, LOCAL_COORDINATOR_URL } from "@/lib/siteConfig";
 
@@ -101,7 +103,12 @@ curl -fsSL "$URL" | sh`;
 $env:SHAREDOTS_COORDINATOR="${coordinatorUrl}"
 pnpm --filter @sharedots/tui dev`;
 
+  useSectionDeepLink();
+
   const scrollToSection = (id: string) => {
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", buildSectionSharePath("help", id));
+    }
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -172,19 +179,31 @@ pnpm --filter @sharedots/tui dev`;
         {/* How Sharedots Mesh Works */}
         <section id="help-architecture" className="scroll-mt-4 space-y-4">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+            <SectionAnchorHeading
+              id="help-architecture"
+              nav="help"
+              shareTitle="How Sharedots Mesh Works"
+            >
               How Sharedots Mesh Works
-            </h2>
+            </SectionAnchorHeading>
             <p className="hidden md:block text-xs text-[#64748B] mt-1">
               Sharedots splits heavy workloads into verifiable shards and steals work across laptops, desktops, and servers inside isolated HMAC-signed compute rooms.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#101828]">1. Coordinator Control Plane</span>
-                <span className="font-mono text-[10px] font-bold text-[#153026] bg-[#B9F046]/30 px-2 py-0.5 rounded">
+            <div id="help-architecture-coordinator" className="scroll-mt-4 rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <SectionAnchorHeading
+                  id="help-architecture-coordinator"
+                  nav="help"
+                  shareTitle="1. Coordinator Control Plane"
+                  as="h3"
+                  className="text-xs font-extrabold text-[#101828]"
+                >
+                  1. Coordinator Control Plane
+                </SectionAnchorHeading>
+                <span className="font-mono text-[10px] font-bold text-[#153026] bg-[#B9F046]/30 px-2 py-0.5 rounded shrink-0">
                   Port 4000
                 </span>
               </div>
@@ -194,10 +213,18 @@ pnpm --filter @sharedots/tui dev`;
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#101828]">2. Worker Daemon &amp; Sandbox</span>
-                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded">
+            <div id="help-architecture-worker" className="scroll-mt-4 rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <SectionAnchorHeading
+                  id="help-architecture-worker"
+                  nav="help"
+                  shareTitle="2. Worker Daemon & Sandbox"
+                  as="h3"
+                  className="text-xs font-extrabold text-[#101828]"
+                >
+                  2. Worker Daemon &amp; Sandbox
+                </SectionAnchorHeading>
+                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded shrink-0">
                   sharedots-daemon
                 </span>
               </div>
@@ -206,10 +233,18 @@ pnpm --filter @sharedots/tui dev`;
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#101828]">3. Web Dashboard &amp; Live Logs</span>
-                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded">
+            <div id="help-architecture-dashboard" className="scroll-mt-4 rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <SectionAnchorHeading
+                  id="help-architecture-dashboard"
+                  nav="help"
+                  shareTitle="3. Web Dashboard & Live Logs"
+                  as="h3"
+                  className="text-xs font-extrabold text-[#101828]"
+                >
+                  3. Web Dashboard &amp; Live Logs
+                </SectionAnchorHeading>
+                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded shrink-0">
                   Port 3000
                 </span>
               </div>
@@ -218,10 +253,18 @@ pnpm --filter @sharedots/tui dev`;
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#101828]">4. Auth, 2FA &amp; Saved Rooms</span>
-                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded">
+            <div id="help-architecture-auth" className="scroll-mt-4 rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <SectionAnchorHeading
+                  id="help-architecture-auth"
+                  nav="help"
+                  shareTitle="4. Auth, 2FA & Saved Rooms"
+                  as="h3"
+                  className="text-xs font-extrabold text-[#101828]"
+                >
+                  4. Auth, 2FA &amp; Saved Rooms
+                </SectionAnchorHeading>
+                <span className="font-mono text-[10px] font-bold text-[#475467] bg-[#F2F4F7] px-2 py-0.5 rounded shrink-0">
                   Port 8000
                 </span>
               </div>
@@ -237,9 +280,13 @@ pnpm --filter @sharedots/tui dev`;
         {/* ML Workspace (Colab Mesh) & Kaggle Step-by-Step Guide (Positioned Near Top) */}
         <section id="help-ml-workspace" className="scroll-mt-4 space-y-5">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+            <SectionAnchorHeading
+              id="help-ml-workspace"
+              nav="help"
+              shareTitle="Using the ML Workspace (Colab Mesh) & Kaggle Datasets"
+            >
               Using the ML Workspace (Colab Mesh) &amp; Kaggle Datasets
-            </h2>
+            </SectionAnchorHeading>
             <p className="hidden md:block text-xs text-[#64748B] mt-1 leading-relaxed">
               ML Workspace works like Google Colab inside your dashboard — except instead of running on Google&apos;s private cloud server, it transpiles your cells (<code className="font-mono text-[#101828]">.ipynb</code>, <code className="font-mono text-[#101828]">!pip</code>, <code className="font-mono text-[#101828]">!kaggle</code>, PyTorch/NumPy) and distributes training shards simultaneously across every GPU machine connected to your room, then averages checkpoints via FedAvg into one downloadable &amp; testable model.
             </p>
@@ -310,7 +357,9 @@ pnpm --filter @sharedots/tui dev`;
 
         {/* Requirements */}
         <section id="help-requirements" className="scroll-mt-4 space-y-3">
-          <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Requirements</h2>
+          <SectionAnchorHeading id="help-requirements" nav="help" shareTitle="Requirements">
+            Requirements
+          </SectionAnchorHeading>
           <p className="hidden md:block text-xs text-[#64748B]">
             Make sure your machine has these runtimes before installing the Sharedots CLI or joining a worker node:
           </p>
@@ -356,7 +405,9 @@ pnpm --filter @sharedots/tui dev`;
 
         {/* Use the CLI (Mac Light Terminal + Package Manager Tabs) */}
         <section id="help-use-cli" className="scroll-mt-4 space-y-3">
-          <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Use the CLI</h2>
+          <SectionAnchorHeading id="help-use-cli" nav="help" shareTitle="Use the CLI">
+            Use the CLI
+          </SectionAnchorHeading>
           <p className="hidden md:block text-xs text-[#64748B]">
             Run the interactive onboarding wizard directly from your terminal with zero global setup, or install{" "}
             <code className="rounded bg-[#F2F4F7] px-1.5 py-0.5 font-mono text-[11px] text-[#101828]">
@@ -401,9 +452,13 @@ pnpm --filter @sharedots/tui dev`;
 
         {/* 1-Click Command Center Installer */}
         <section id="help-one-click" className="scroll-mt-4 space-y-3">
-          <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+          <SectionAnchorHeading
+            id="help-one-click"
+            nav="help"
+            shareTitle="1-Click Worker Onboarding"
+          >
             1-Click Worker Onboarding
-          </h2>
+          </SectionAnchorHeading>
           <p className="hidden md:block text-xs text-[#64748B]">
             Paste these two lines into your terminal on Windows, macOS, or Linux to save{" "}
             <code className="font-mono text-[#101828]">~/.sharedots/worker-config.json</code> and start a worker connected to{" "}
@@ -447,9 +502,13 @@ pnpm --filter @sharedots/tui dev`;
         {/* Step-by-Step Timeline */}
         <section id="help-step-by-step" className="scroll-mt-4 space-y-5">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+            <SectionAnchorHeading
+              id="help-step-by-step"
+              nav="help"
+              shareTitle="Set up step by step"
+            >
               Set up step by step
-            </h2>
+            </SectionAnchorHeading>
             <p className="hidden md:block text-xs text-[#64748B] mt-1">
               First time using Sharedots? Follow these 5 steps in order to install the CLI, create a room, connect a worker, launch the TUI, and run a distributed job.
             </p>
@@ -457,11 +516,18 @@ pnpm --filter @sharedots/tui dev`;
 
           <div className="relative space-y-6 pl-8 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-[#E2E8F0]">
             {/* Step 1 */}
-            <div className="relative min-w-0 space-y-2.5">
+            <div id="help-step-1-cli" className="scroll-mt-4 relative min-w-0 space-y-2.5">
               <span className="absolute -left-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-[#E2E8F0] bg-white font-mono text-[11px] font-extrabold text-[#101828] shadow-xs">
                 1
               </span>
-              <h3 className="text-sm font-extrabold text-[#101828]">Install the Sharedots CLI</h3>
+              <SectionAnchorHeading
+                id="help-step-1-cli"
+                nav="help"
+                shareTitle="Step 1: Install the Sharedots CLI"
+                as="h3"
+              >
+                Install the Sharedots CLI
+              </SectionAnchorHeading>
               <p className="hidden md:block text-xs text-[#64748B]">
                 Install{" "}
                 <code className="rounded bg-[#F2F4F7] px-1.5 py-0.5 font-mono text-[11px] text-[#101828]">
@@ -493,11 +559,18 @@ pnpm --filter @sharedots/tui dev`;
             </div>
 
             {/* Step 2 */}
-            <div className="relative min-w-0 space-y-2.5">
+            <div id="help-step-2-room" className="scroll-mt-4 relative min-w-0 space-y-2.5">
               <span className="absolute -left-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-[#E2E8F0] bg-white font-mono text-[11px] font-extrabold text-[#101828] shadow-xs">
                 2
               </span>
-              <h3 className="text-sm font-extrabold text-[#101828]">Create an isolated compute room</h3>
+              <SectionAnchorHeading
+                id="help-step-2-room"
+                nav="help"
+                shareTitle="Step 2: Create an isolated compute room"
+                as="h3"
+              >
+                Create an isolated compute room
+              </SectionAnchorHeading>
               <p className="hidden md:block text-xs text-[#64748B]">
                 Create a room on your Coordinator. This prints your{" "}
                 <code className="font-mono text-[#101828]">ROOM_ID</code>,{" "}
@@ -511,11 +584,18 @@ pnpm --filter @sharedots/tui dev`;
             </div>
 
             {/* Step 3 */}
-            <div className="relative min-w-0 space-y-2.5">
+            <div id="help-step-3-worker" className="scroll-mt-4 relative min-w-0 space-y-2.5">
               <span className="absolute -left-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-[#E2E8F0] bg-white font-mono text-[11px] font-extrabold text-[#101828] shadow-xs">
                 3
               </span>
-              <h3 className="text-sm font-extrabold text-[#101828]">Join &amp; start your worker node</h3>
+              <SectionAnchorHeading
+                id="help-step-3-worker"
+                nav="help"
+                shareTitle="Step 3: Join & start your worker node"
+                as="h3"
+              >
+                Join &amp; start your worker node
+              </SectionAnchorHeading>
               <p className="hidden md:block text-xs text-[#64748B]">
                 Paste the invite code printed in Step 2 (or join with explicit room flags) and enforce CPU/RAM guardrails.
               </p>
@@ -526,11 +606,18 @@ pnpm --filter @sharedots/tui dev`;
             </div>
 
             {/* Step 4 */}
-            <div className="relative min-w-0 space-y-2.5">
+            <div id="help-step-4-tui" className="scroll-mt-4 relative min-w-0 space-y-2.5">
               <span className="absolute -left-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-[#E2E8F0] bg-white font-mono text-[11px] font-extrabold text-[#101828] shadow-xs">
                 4
               </span>
-              <h3 className="text-sm font-extrabold text-[#101828]">Launch the Terminal UI (Ink TUI)</h3>
+              <SectionAnchorHeading
+                id="help-step-4-tui"
+                nav="help"
+                shareTitle="Step 4: Launch the Terminal UI (Ink TUI)"
+                as="h3"
+              >
+                Launch the Terminal UI (Ink TUI)
+              </SectionAnchorHeading>
               <p className="hidden md:block text-xs text-[#64748B]">
                 Monitor connected peers, tune CPU/RAM limits live, scan QR onboarding codes, and launch preset jobs directly from your shell.
               </p>
@@ -541,11 +628,18 @@ pnpm --filter @sharedots/tui dev`;
             </div>
 
             {/* Step 5 */}
-            <div className="relative min-w-0 space-y-2.5">
+            <div id="help-step-5-workload" className="scroll-mt-4 relative min-w-0 space-y-2.5">
               <span className="absolute -left-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-[#E2E8F0] bg-white font-mono text-[11px] font-extrabold text-[#101828] shadow-xs">
                 5
               </span>
-              <h3 className="text-sm font-extrabold text-[#101828]">Run your first distributed workload</h3>
+              <SectionAnchorHeading
+                id="help-step-5-workload"
+                nav="help"
+                shareTitle="Step 5: Run your first distributed workload"
+                as="h3"
+              >
+                Run your first distributed workload
+              </SectionAnchorHeading>
               <p className="hidden md:block text-xs text-[#64748B]">
                 Partition a Python script across connected workers or run the built-in matrix multiplication benchmark.
               </p>
@@ -561,9 +655,13 @@ pnpm --filter @sharedots/tui dev`;
 
         {/* SDK Installation */}
         <section id="help-sdks" className="scroll-mt-4 space-y-3">
-          <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+          <SectionAnchorHeading
+            id="help-sdks"
+            nav="help"
+            shareTitle="Python & TypeScript SDKs"
+          >
             Python &amp; TypeScript SDKs
-          </h2>
+          </SectionAnchorHeading>
           <p className="hidden md:block text-xs text-[#64748B]">
             Call distributed functions directly from your application code using{" "}
             <code className="font-mono text-[#101828]">@client.remote</code> in Python or{" "}
@@ -657,9 +755,13 @@ const result = await job.result();`}
         <section id="help-local-dev" className="scroll-mt-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+              <SectionAnchorHeading
+                id="help-local-dev"
+                nav="help"
+                shareTitle="Local Monorepo & TUI Testing"
+              >
                 Local Monorepo &amp; TUI Testing
-              </h2>
+              </SectionAnchorHeading>
               <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
                 Developing directly from your local Sharedots monorepo checkout? Start the local Coordinator and Ink TUI from source:
               </p>
@@ -680,12 +782,14 @@ const result = await job.result();`}
         <section id="help-reference" className="scroll-mt-4 space-y-6">
           {/* CLI Commands Clean Docs Table */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-[#153026]" />
-              <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
-                CLI Reference
-              </h2>
-            </div>
+            <SectionAnchorHeading
+              id="help-reference"
+              nav="help"
+              shareTitle="CLI Reference"
+              icon={<Terminal className="h-4 w-4 text-[#153026]" />}
+            >
+              CLI Reference
+            </SectionAnchorHeading>
             <p className="hidden md:block text-xs text-[#64748B]">
               Common <code className="font-mono text-[#101828]">sharedots</code> subcommands for rooms, worker daemons, TUI, and distributed jobs.
             </p>
@@ -733,13 +837,15 @@ const result = await job.result();`}
           </div>
 
           {/* TUI Shortcuts Clean Balanced Strip */}
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Keyboard className="h-4 w-4 text-[#153026]" />
-              <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
-                Ink TUI Keyboard Shortcuts
-              </h2>
-            </div>
+          <div id="help-tui-shortcuts" className="scroll-mt-4 space-y-2.5">
+            <SectionAnchorHeading
+              id="help-tui-shortcuts"
+              nav="help"
+              shareTitle="Ink TUI Keyboard Shortcuts"
+              icon={<Keyboard className="h-4 w-4 text-[#153026]" />}
+            >
+              Ink TUI Keyboard Shortcuts
+            </SectionAnchorHeading>
 
             <div className="grid grid-cols-1 divide-y divide-[#E2E8F0] overflow-hidden rounded-xl border border-[#E2E8F0] bg-white sm:grid-cols-2 sm:divide-y-0">
               {TUI_SHORTCUTS.map((s, idx) => (
@@ -766,9 +872,13 @@ const result = await job.result();`}
         {/* Alerts vs Logs & Troubleshooting FAQ */}
         <section id="help-troubleshooting" className="scroll-mt-4 space-y-3 pb-4">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+            <SectionAnchorHeading
+              id="help-troubleshooting"
+              nav="help"
+              shareTitle="Notifications vs Live Logs & Troubleshooting"
+            >
               Notifications vs Live Logs &amp; Troubleshooting
-            </h2>
+            </SectionAnchorHeading>
             <p className="hidden md:block text-xs text-[#64748B] mt-1">
               Quick answers for monitoring alerts, daemon loops, and room authentication.
             </p>

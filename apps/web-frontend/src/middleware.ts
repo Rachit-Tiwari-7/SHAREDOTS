@@ -61,10 +61,12 @@ export function resolveMiddlewareDecision(options: {
   const isDashboardRoute =
     pathname === APP_ROUTES.dashboard || pathname.startsWith(`${APP_ROUTES.dashboard}/`);
   if (isDashboardRoute && requireDashboardAuth && !hasAccessToken && !isDemoMode) {
+    const navParam = searchParams.get("nav");
+    const isPublicDocsNav = navParam === "help" || navParam === "workspace-guide";
     const hasBridgeParams =
       Boolean(searchParams.get("room") || searchParams.get("roomId")) &&
       Boolean(searchParams.get("token") || searchParams.get("secret"));
-    if (!hasBridgeParams) {
+    if (!hasBridgeParams && !isPublicDocsNav) {
       return { action: "redirect", destination: APP_ROUTES.login };
     }
   }

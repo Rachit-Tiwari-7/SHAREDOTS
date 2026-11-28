@@ -118,6 +118,24 @@ describe("Web Frontend Route Middleware", () => {
         requireDashboardAuth: true,
       }),
     ).toEqual({ action: "redirect", destination: APP_ROUTES.login });
+
+    expect(
+      resolveMiddlewareDecision({
+        pathname: "/dashboard",
+        searchParams: new URLSearchParams("nav=help&section=help-ml-workspace"),
+        hasAccessToken: false,
+        requireDashboardAuth: true,
+      }),
+    ).toEqual({ action: "next" });
+
+    expect(
+      resolveMiddlewareDecision({
+        pathname: "/dashboard",
+        searchParams: new URLSearchParams("nav=workspace-guide&section=ws-guide-kaggle"),
+        hasAccessToken: false,
+        requireDashboardAuth: true,
+      }),
+    ).toEqual({ action: "next" });
   });
 
   it("redirects authenticated users away from auth routes to /dashboard", () => {
