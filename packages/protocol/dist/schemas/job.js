@@ -26,7 +26,7 @@ export const TaskSpecSchema = z.object({
     metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export const AggregationSpecSchema = z.object({
-    type: z.enum(["none", "concat-npy-rows", "collect-json"]).default("none"),
+    type: z.enum(["none", "concat-npy-rows", "collect-json", "fedavg-json"]).default("none"),
     outputFilename: z.string().optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
 });

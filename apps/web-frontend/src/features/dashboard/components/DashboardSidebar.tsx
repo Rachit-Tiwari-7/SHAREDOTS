@@ -492,8 +492,8 @@ export function DashboardSidebar({
       </aside>
       <LogoutDialog isOpen={logoutOpen} setIsOpen={setLogoutOpen} />
 
-      {/* Column 2: Server List Rail (hidden on ML Workspace or <lg screens) */}
-      {sidebarNav !== "workspace" && sidebarNav !== "workspace-guide" && (
+      {/* Column 2: Server List Rail (hidden on Notebook IDE or <lg screens) */}
+      {sidebarNav !== "workspace" && (
         <section className="hidden lg:flex w-[290px] shrink-0 flex-col border-r border-[#D8DCE3] bg-[#F7F8FA]">
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           <div>

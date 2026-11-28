@@ -2,7 +2,7 @@ import { z } from "zod";
 export declare const PROTOCOL_VERSION: 1;
 export declare const SUPPORTED_PROTOCOL_VERSIONS: readonly [1];
 export declare const MAX_CONTROL_FRAME_BYTES: number;
-export declare const SUPPORTED_RUNTIMES: readonly ["python", "wasm", "container"];
+export declare const SUPPORTED_RUNTIMES: readonly ["python", "wasm", "container", "gpu"];
 export declare const ALL_RUNTIMES: readonly ["python", "container", "wasm", "gpu", "pytorch", "tensorflow", "jax"];
 export declare const SUPPORTED_STRATEGIES: readonly ["task-parallel", "remote"];
 export declare const ALL_STRATEGIES: readonly ["task-parallel", "remote", "data-parallel", "model-parallel", "pipeline-parallel"];

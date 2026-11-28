@@ -2,7 +2,7 @@ import { z } from "zod";
 export const PROTOCOL_VERSION = 1;
 export const SUPPORTED_PROTOCOL_VERSIONS = [1];
 export const MAX_CONTROL_FRAME_BYTES = 256 * 1024; // 256 KB
-export const SUPPORTED_RUNTIMES = ["python", "wasm", "container"];
+export const SUPPORTED_RUNTIMES = ["python", "wasm", "container", "gpu"];
 export const ALL_RUNTIMES = [
     "python",
     "container",

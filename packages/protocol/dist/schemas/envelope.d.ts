@@ -1268,15 +1268,15 @@ export declare const PAYLOAD_SCHEMAS: {
                 metadata?: Record<string, unknown> | undefined;
             }>, "many">>;
             aggregation: z.ZodOptional<z.ZodObject<{
-                type: z.ZodDefault<z.ZodEnum<["none", "concat-npy-rows", "collect-json"]>>;
+                type: z.ZodDefault<z.ZodEnum<["none", "concat-npy-rows", "collect-json", "fedavg-json"]>>;
                 outputFilename: z.ZodOptional<z.ZodString>;
                 metadata: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
             }, "strip", z.ZodTypeAny, {
-                type: "none" | "concat-npy-rows" | "collect-json";
+                type: "none" | "concat-npy-rows" | "collect-json" | "fedavg-json";
                 outputFilename?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             }, {
-                type?: "none" | "concat-npy-rows" | "collect-json" | undefined;
+                type?: "none" | "concat-npy-rows" | "collect-json" | "fedavg-json" | undefined;
                 outputFilename?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             }>>;
@@ -1338,7 +1338,7 @@ export declare const PAYLOAD_SCHEMAS: {
                 metadata?: Record<string, unknown> | undefined;
             }[] | undefined;
             aggregation?: {
-                type: "none" | "concat-npy-rows" | "collect-json";
+                type: "none" | "concat-npy-rows" | "collect-json" | "fedavg-json";
                 outputFilename?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             } | undefined;
@@ -1400,7 +1400,7 @@ export declare const PAYLOAD_SCHEMAS: {
                 metadata?: Record<string, unknown> | undefined;
             }[] | undefined;
             aggregation?: {
-                type?: "none" | "concat-npy-rows" | "collect-json" | undefined;
+                type?: "none" | "concat-npy-rows" | "collect-json" | "fedavg-json" | undefined;
                 outputFilename?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             } | undefined;
@@ -1465,7 +1465,7 @@ export declare const PAYLOAD_SCHEMAS: {
                 metadata?: Record<string, unknown> | undefined;
             }[] | undefined;
             aggregation?: {
-                type: "none" | "concat-npy-rows" | "collect-json";
+                type: "none" | "concat-npy-rows" | "collect-json" | "fedavg-json";
                 outputFilename?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             } | undefined;
@@ -1530,7 +1530,7 @@ export declare const PAYLOAD_SCHEMAS: {
                 metadata?: Record<string, unknown> | undefined;
             }[] | undefined;
             aggregation?: {
-                type?: "none" | "concat-npy-rows" | "collect-json" | undefined;
+                type?: "none" | "concat-npy-rows" | "collect-json" | "fedavg-json" | undefined;
                 outputFilename?: string | undefined;
                 metadata?: Record<string, unknown> | undefined;
             } | undefined;
