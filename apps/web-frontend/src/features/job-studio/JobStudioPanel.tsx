@@ -111,8 +111,8 @@ export function JobStudioPanel({
           setJobLogs(logsList);
           const fallbackLog = logsList.find(
             (l) =>
-              l.message?.includes("PyTorch not installed") ||
-              l.message?.includes("reverted to NumPy fallback"),
+              l.line?.includes("PyTorch not installed") ||
+              l.line?.includes("reverted to NumPy fallback"),
           );
           if (fallbackLog) {
             pushAppNotification({
@@ -121,7 +121,7 @@ export function JobStudioPanel({
               dedupKey: `ml-numpy-fallback-${activeJobId}`,
               toastable: true,
               title: "PyTorch not installed — reverted to NumPy fallback",
-              detail: fallbackLog.message,
+              detail: fallbackLog.line,
               actionLabel: "Jobs",
               actionTarget: { type: "tab", tab: "jobs" },
             });
