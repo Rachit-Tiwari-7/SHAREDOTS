@@ -320,18 +320,21 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
           )}
 
           {!isLoading && isDemoMode && !user && !(cliRoomId && cliToken) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs text-[#334155]">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs text-[#334155]">
+              <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                  className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                     isJudgeMode
                       ? "bg-violet-100 text-violet-800"
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {isJudgeMode ? "Judge Mode" : "Guest Demo"}
+                  {isJudgeMode ? "Judge" : "Demo"}
                 </span>
-                <span>
+                <span className="sm:hidden truncate text-[11px] text-[#475467]">
+                  {isJudgeMode ? "Judge preview" : "Sample preview"}
+                </span>
+                <span className="hidden sm:inline truncate">
                   {isJudgeMode ? (
                     <>
                       Signed in via Judge Bypass as <strong>Judge</strong>. Sign in with an account for saved rooms, keys, and 2FA.
@@ -349,7 +352,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                   clearJudgeModeCookie();
                   router.push(APP_ROUTES.login);
                 }}
-                className="rounded-md bg-[#153026] px-3 py-1 font-semibold text-[#B9F046] hover:bg-[#1e4235] cursor-pointer"
+                className="shrink-0 whitespace-nowrap rounded-md bg-[#153026] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-[#B9F046] hover:bg-[#1e4235] cursor-pointer"
               >
                 Sign in
               </button>
