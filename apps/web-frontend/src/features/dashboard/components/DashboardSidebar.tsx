@@ -11,6 +11,7 @@ import { useNotificationsSnapshot } from "@/lib/notificationsStore";
 import { APP_ROUTES } from "@/lib/routes";
 import {
   Bell,
+  BookOpen,
   Code2,
   ChevronDown,
   CreditCard,
@@ -39,6 +40,7 @@ export type SidebarNav =
   | "reports"
   | "backups"
   | "workspace"
+  | "workspace-guide"
   | "notifications"
   | "finances"
   | "settings"
@@ -79,6 +81,9 @@ export function DashboardSidebar({
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [accountExpanded, setAccountExpanded] = useState(
     sidebarNav === "account" || sidebarNav === "sessions",
+  );
+  const [workspaceExpanded, setWorkspaceExpanded] = useState(
+    sidebarNav === "workspace" || sidebarNav === "workspace-guide",
   );
   const {
     user,
@@ -287,22 +292,68 @@ export function DashboardSidebar({
               <span>Job Shards</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                onSelectSidebar("workspace");
-                onSelectTopTab("workspace");
-                closeMobile();
-              }}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
-                sidebarNav === "workspace"
-                  ? "bg-[#B9F046] text-[#0A0B0D]"
-                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
-              }`}
-            >
-              <Code2 className="h-4 w-4" />
-              <span>ML Workspace</span>
-            </button>
+            <div className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceExpanded((v) => !v);
+                  if (sidebarNav !== "workspace" && sidebarNav !== "workspace-guide") {
+                    onSelectSidebar("workspace");
+                    onSelectTopTab("workspace");
+                  }
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                  sidebarNav === "workspace" || sidebarNav === "workspace-guide"
+                    ? "bg-[#1C1F23] text-white"
+                    : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Code2 className="h-4 w-4" />
+                  <span>ML Workspace</span>
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-[#6B7280] transition-transform ${
+                    workspaceExpanded || sidebarNav === "workspace" || sidebarNav === "workspace-guide"
+                      ? "rotate-180"
+                      : ""
+                  }`}
+                />
+              </button>
+
+              {(workspaceExpanded || sidebarNav === "workspace" || sidebarNav === "workspace-guide") && (
+                <div className="ml-5 border-l border-[#262B31] pl-2.5 py-0.5 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectSidebar("workspace");
+                      onSelectTopTab("workspace");
+                      closeMobile();
+                    }}
+                    className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
+                      sidebarNav === "workspace"
+                        ? "bg-[#B9F046] text-[#0A0B0D] font-extrabold"
+                        : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+                    }`}
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    <span>Notebook IDE</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSidebar("workspace-guide")}
+                    className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
+                      sidebarNav === "workspace-guide"
+                        ? "bg-[#B9F046] text-[#0A0B0D] font-extrabold"
+                        : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+                    }`}
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>How to Use &amp; Kaggle</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
@@ -442,7 +493,7 @@ export function DashboardSidebar({
       <LogoutDialog isOpen={logoutOpen} setIsOpen={setLogoutOpen} />
 
       {/* Column 2: Server List Rail (hidden on ML Workspace or <lg screens) */}
-      {sidebarNav !== "workspace" && (
+      {sidebarNav !== "workspace" && sidebarNav !== "workspace-guide" && (
         <section className="hidden lg:flex w-[290px] shrink-0 flex-col border-r border-[#D8DCE3] bg-[#F7F8FA]">
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           <div>

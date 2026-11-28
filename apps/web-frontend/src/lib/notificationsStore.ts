@@ -15,7 +15,18 @@ export type NotificationCategory =
 
 export type NotificationNavTarget =
   | { type: "tab"; tab: "overview" | "processes" | "firewall" | "jobs" | "workspace" | "benchmarks" | "logs" }
-  | { type: "sidebar"; nav: "account" | "sessions" | "finances" | "settings" | "help" | "notifications" | "workspace" };
+  | {
+      type: "sidebar";
+      nav:
+        | "account"
+        | "sessions"
+        | "finances"
+        | "settings"
+        | "help"
+        | "notifications"
+        | "workspace"
+        | "workspace-guide";
+    };
 
 export interface AppNotification {
   id: string;

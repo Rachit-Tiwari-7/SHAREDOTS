@@ -45,6 +45,11 @@ const WorkspacePanel = dynamic(
   { loading: () => <PanelLoadingFallback label="ML workspace" /> },
 );
 
+const WorkspaceGuidePanel = dynamic(
+  () => import("@/features/workspace").then((m) => m.WorkspaceGuidePanel),
+  { loading: () => <PanelLoadingFallback label="ML workspace user guide" /> },
+);
+
 const BenchmarksPanel = dynamic(
   () => import("@/features/benchmarks").then((m) => m.BenchmarksPanel),
   { loading: () => <PanelLoadingFallback label="benchmarks" /> },
@@ -276,7 +281,8 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
               sidebarNav === "notifications" ||
               sidebarNav === "finances" ||
               sidebarNav === "settings" ||
-              sidebarNav === "help"
+              sidebarNav === "help" ||
+              sidebarNav === "workspace-guide"
                 ? null
                 : topTab
             }
@@ -458,7 +464,8 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
               sidebarNav === "settings" ||
               sidebarNav === "finances" ||
               sidebarNav === "notifications" ||
-              sidebarNav === "workspace"
+              sidebarNav === "workspace" ||
+              sidebarNav === "workspace-guide"
                 ? "flex-1 bg-white"
                 : "flex-1 p-3 sm:p-4 lg:p-6"
             }
@@ -495,6 +502,13 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                 cliRoomId={cliRoomId}
                 cliToken={cliToken}
                 cliCoordinator={cliCoordinator}
+              />
+            ) : sidebarNav === "workspace-guide" ? (
+              <WorkspaceGuidePanel
+                cliRoomId={cliRoomId}
+                cliToken={cliToken}
+                cliCoordinator={cliCoordinator}
+                onOpenNotebook={() => navigateDashboard("workspace", "workspace")}
               />
             ) : (
               <>

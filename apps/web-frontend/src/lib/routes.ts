@@ -42,6 +42,7 @@ export const VALID_SIDEBAR_NAVS = [
   "reports",
   "backups",
   "workspace",
+  "workspace-guide",
   "notifications",
   "finances",
   "settings",
