@@ -328,6 +328,14 @@ def _bootstrap_pip():
   const kaggleBootstrap =
     combinedDirectives.kaggleDatasets.length > 0 || combinedDirectives.kaggleCompetitions.length > 0
       ? `
+def _ensure_pkg(mod_name: str, pip_name: str = None):
+    try:
+        __import__(mod_name)
+    except ImportError:
+        pkg = pip_name or mod_name
+        print(f"[workspace] Installing missing {pkg}...", flush=True)
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", pkg])
+
 def _bootstrap_kaggle():
     datasets = ${JSON.stringify(combinedDirectives.kaggleDatasets)}
     competitions = ${JSON.stringify(combinedDirectives.kaggleCompetitions)}
@@ -335,17 +343,20 @@ def _bootstrap_kaggle():
     for ds in datasets:
         print(f"[kaggle] Pulling dataset: {ds}", flush=True)
         try:
+            _ensure_pkg("kagglehub")
             import kagglehub
             path = kagglehub.dataset_download(ds)
             os.environ["SHAREDOTS_DATASET_DIR"] = path
             print(f"[kaggle] Dataset staged at: {path}", flush=True)
         except Exception as exc:
-            print(f"[kaggle] kagglehub notice ({exc}); trying kaggle CLI...", flush=True)
-            subprocess.call(["kaggle", "datasets", "download", "-d", ds, "-p", "./data", "--unzip"])
+            print(f"[kaggle] kagglehub notice ({exc}); trying python -m kaggle...", flush=True)
+            _ensure_pkg("kaggle")
+            subprocess.call([sys.executable, "-m", "kaggle", "datasets", "download", "-d", ds, "-p", "./data", "--unzip"])
             os.environ["SHAREDOTS_DATASET_DIR"] = os.path.abspath("./data")
     for comp in competitions:
         print(f"[kaggle] Pulling competition: {comp}", flush=True)
-        subprocess.call(["kaggle", "competitions", "download", "-c", comp, "-p", "./data"])
+        _ensure_pkg("kaggle")
+        subprocess.call([sys.executable, "-m", "kaggle", "competitions", "download", "-c", comp, "-p", "./data"])
         os.environ["SHAREDOTS_DATASET_DIR"] = os.path.abspath("./data")
 `
       : `
