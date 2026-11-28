@@ -61,7 +61,7 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     expect(frame).toContain("LOCAL WORKER DAEMON SUPERVISOR");
   });
 
-  it("allows keys 1..4 on Tab 4 (JobStudioView) to select presets without kicking user to Tabs 1..4", async () => {
+  it("uses arrow keys for presets on Tab 4 (JobStudioView) while preserving 1..5 tab navigation", async () => {
     // Start directly on Tab 4 (Job Studio)
     const { lastFrame, stdin } = render(
       <App initialTab={4} />,
@@ -73,8 +73,8 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     // Initially preset 1 (Matrix Multiplication) is selected
     expect(frame).toContain("Distributed Matrix Multiplication");
 
-    // Press '2' to select preset 2 (Monte Carlo Sweep)
-    stdin.write("2");
+    // Press Down arrow to select preset 2 (Monte Carlo Sweep)
+    stdin.write("\u001b[B");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     // MUST remain on Tab 4!
@@ -83,16 +83,18 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     // Preset 2 details must be shown
     expect(frame).toContain("Total Trials");
 
-    // Press '3' to select preset 3 (WASM)
-    stdin.write("3");
+    // Press Down arrow to select preset 3 (WASM)
+    stdin.write("\u001b[B");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).toContain("INTERACTIVE JOB & TASK DISPATCH STUDIO");
     expect(frame).not.toContain("FLEET TOPOLOGY");
     expect(frame).toContain("WebAssembly");
 
-    // Press '1' to select preset 1 (Matrix Mult)
-    stdin.write("1");
+    // Press Up arrows back to preset 1 (Matrix Mult)
+    stdin.write("\u001b[A");
+    await new Promise((r) => setTimeout(r, 60));
+    stdin.write("\u001b[A");
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).toContain("INTERACTIVE JOB & TASK DISPATCH STUDIO");
@@ -104,6 +106,12 @@ describe("TUI Keyboard Collision & Jitter Fixes", () => {
     await new Promise((r) => setTimeout(r, 60));
     frame = lastFrame() || "";
     expect(frame).toContain("MULTI-STREAM LOG STREAMER");
+
+    // Press '4' to switch back to Tab 4 (Jobs)
+    stdin.write("4");
+    await new Promise((r) => setTimeout(r, 60));
+    frame = lastFrame() || "";
+    expect(frame).toContain("INTERACTIVE JOB & TASK DISPATCH STUDIO");
   });
 
   it("Tab cycling wraps cyclically through all tabs without freezing or tearing", async () => {
