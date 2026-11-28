@@ -131,12 +131,12 @@ export function NotebookCellCard({
 
   return (
     <div
-      className={`group flex gap-3 py-2.5 px-2 rounded-lg transition-colors ${
+      className={`group flex flex-col sm:flex-row sm:gap-3 gap-1.5 py-2 sm:py-2.5 px-1 sm:px-2 rounded-lg transition-colors ${
         cell.status === "running" ? "bg-[#F8FAFC] ring-1 ring-[#153026]/20" : "hover:bg-[#FAFBFC]"
       }`}
     >
-      {/* Left Colab Execution Gutter */}
-      <div className="flex w-11 shrink-0 flex-col items-center pt-1 gap-1">
+      {/* Desktop Left Colab Execution Gutter (sm+) */}
+      <div className="hidden sm:flex w-11 shrink-0 flex-col items-center pt-1 gap-1">
         {cell.kind === "code" ? (
           <button
             type="button"
@@ -163,9 +163,33 @@ export function NotebookCellCard({
 
       {/* Main Cell Content */}
       <div className="min-w-0 flex-1 space-y-1.5">
-        {/* Inline hover toolbar + magic indicators */}
-        <div className="flex items-center justify-between gap-2 min-h-[20px]">
+        {/* Inline Header / Mobile Gutter + Action Icons */}
+        <div className="flex items-center justify-between gap-2 min-h-[24px]">
           <div className="flex flex-wrap items-center gap-1.5">
+            {/* Compact Mobile Play Button (< sm) */}
+            {cell.kind === "code" ? (
+              <div className="flex sm:hidden items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={isAnyRunning}
+                  onClick={() => onRunCell(cell.id)}
+                  title="Run cell on Mesh GPUs"
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-[#153026] text-[#B9F046] disabled:opacity-50 cursor-pointer"
+                >
+                  {cell.status === "running" ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Play className="h-2.5 w-2.5 fill-current" />
+                  )}
+                </button>
+                <span className="font-mono text-[10px] font-semibold text-[#94A3B8]">
+                  [{cell.executionCount ?? " "}]
+                </span>
+              </div>
+            ) : (
+              <span className="sm:hidden font-mono text-[10px] font-bold text-[#94A3B8]">MD</span>
+            )}
+
             {directives && directives.pipPackages.length > 0 && (
               <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700">
                 !pip ({directives.pipPackages.length})

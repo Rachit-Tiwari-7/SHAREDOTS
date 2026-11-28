@@ -462,12 +462,46 @@ export function WorkspacePanel({
         </div>
       )}
 
-      {/* Full-Height Colab Body: Slim Icon Rail + Optional Full-Height Drawer + Seamless Notebook Flow */}
-      <div className="flex flex-1 min-h-0">
-        {/* Authentic Colab Slim Left Activity Strip */}
+      {/* Mobile Horizontal Quick-Drawer Strip (< md) */}
+      <div className="flex md:hidden items-center gap-1 border-b border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1.5">
+        <button
+          type="button"
+          onClick={() => toggleDrawer("kaggle")}
+          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 text-[11px] font-bold cursor-pointer ${
+            activeDrawer === "kaggle" ? "bg-[#153026] text-[#B9F046]" : "text-[#475467] bg-white border border-[#E2E8F0]"
+          }`}
+        >
+          <Database className="h-3.5 w-3.5" />
+          <span>Kaggle</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleDrawer("gpus")}
+          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 text-[11px] font-bold cursor-pointer ${
+            activeDrawer === "gpus" ? "bg-[#153026] text-[#B9F046]" : "text-[#475467] bg-white border border-[#E2E8F0]"
+          }`}
+        >
+          <Cpu className="h-3.5 w-3.5" />
+          <span>GPUs ({onlineWorkers.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleDrawer("files")}
+          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 text-[11px] font-bold cursor-pointer ${
+            activeDrawer === "files" ? "bg-[#153026] text-[#B9F046]" : "text-[#475467] bg-white border border-[#E2E8F0]"
+          }`}
+        >
+          <FolderOutput className="h-3.5 w-3.5" />
+          <span>Files ({exportedArtifacts.length})</span>
+        </button>
+      </div>
+
+      {/* Responsive Colab Body: Slim Icon Rail on md+, Docked Top Sheet on mobile or Left Drawer on md+ */}
+      <div className="flex flex-1 flex-col md:flex-row min-h-0">
+        {/* Authentic Colab Slim Left Activity Strip (desktop md+ only) */}
         <nav
           aria-label="Workspace sidebar"
-          className="flex w-11 shrink-0 flex-col items-center gap-2 border-r border-[#E5E7EB] bg-[#F8FAFC] py-3"
+          className="hidden md:flex w-11 shrink-0 flex-col items-center gap-2 border-r border-[#E5E7EB] bg-[#F8FAFC] py-3"
         >
           <button
             type="button"
@@ -507,9 +541,9 @@ export function WorkspacePanel({
           </button>
         </nav>
 
-        {/* Optional Docked Drawer (stretches full height cleanly with shared border-right) */}
+        {/* Optional Docked Drawer (full-width sheet on mobile, 290px rail on md+) */}
         {activeDrawer && (
-          <div className="flex w-[290px] shrink-0 flex-col border-r border-[#E5E7EB] bg-[#FAFBFC]">
+          <div className="flex w-full md:w-[290px] shrink-0 flex-col border-b md:border-b-0 md:border-r border-[#E5E7EB] bg-[#FAFBFC] max-h-[340px] md:max-h-none">
             <div className="flex items-center justify-between border-b border-[#E5E7EB] px-3.5 py-2 text-xs font-extrabold text-[#101828]">
               <span>
                 {activeDrawer === "kaggle"
@@ -566,7 +600,7 @@ export function WorkspacePanel({
         )}
 
         {/* Seamless Notebook Document Flow */}
-        <div className="min-w-0 flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2 bg-white">
+        <div className="min-w-0 flex-1 overflow-y-auto px-2.5 sm:px-6 py-3 sm:py-4 space-y-2 bg-white">
           <div className="mx-auto max-w-[1040px] space-y-1">
             {cells.map((cell, index) => (
               <NotebookCellCard
