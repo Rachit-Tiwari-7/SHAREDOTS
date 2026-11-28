@@ -205,7 +205,7 @@ pnpm --filter @sharedots/tui dev`;
             <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
               Using the ML Workspace (Colab Mesh) &amp; Kaggle Datasets
             </h2>
-            <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+            <p className="hidden md:block text-xs text-[#64748B] mt-1 leading-relaxed">
               ML Workspace works like Google Colab inside your dashboard — except instead of running on Google&apos;s private cloud server, it transpiles your cells (<code className="font-mono text-[#101828]">.ipynb</code>, <code className="font-mono text-[#101828]">!pip</code>, <code className="font-mono text-[#101828]">!kaggle</code>, PyTorch/NumPy) and distributes training shards simultaneously across every GPU machine connected to your room, then averages checkpoints via FedAvg into one downloadable &amp; testable model.
             </p>
           </div>

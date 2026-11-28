@@ -60,14 +60,14 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
       <div className="w-full max-w-4xl min-w-0 space-y-9">
         {/* Clean Editorial Header matching Help Section */}
         <div className="space-y-5 border-b border-[#E2E8F0] pb-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <CircuitLogoSvg size="38px" />
               <div className="min-w-0">
-                <h1 className="text-xl font-bold text-[#101828] tracking-tight">
+                <h1 className="text-lg sm:text-xl font-bold text-[#101828] tracking-tight">
                   ML Workspace &amp; Kaggle User Guide
                 </h1>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <p className="hidden md:block text-xs text-[#64748B] mt-0.5">
                   Step-by-step guide to running Google Colab notebooks, pulling Kaggle datasets, and pooling mesh GPUs for ML training.
                 </p>
               </div>
@@ -77,7 +77,7 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
               <button
                 type="button"
                 onClick={onOpenNotebook}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#153026] px-3.5 py-2 text-xs font-extrabold text-[#B9F046] hover:bg-[#1E4235] transition-colors cursor-pointer shrink-0"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#153026] px-3.5 py-2 text-xs font-extrabold text-[#B9F046] hover:bg-[#1E4235] transition-colors cursor-pointer shrink-0"
               >
                 <span>Open Notebook IDE</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -105,7 +105,7 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
             <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
               How Sharedots Colab Mesh Works
             </h2>
-            <p className="text-xs text-[#64748B] mt-1">
+            <p className="hidden md:block text-xs text-[#64748B] mt-1">
               Instead of renting a private Google Colab server, ML Workspace executes your Python cells across every GPU machine connected to your Sharedots room.
             </p>
           </div>
