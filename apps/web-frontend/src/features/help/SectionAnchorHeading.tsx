@@ -1,12 +1,8 @@
 "use client";
 
-import { Check, Link2, Share2 } from "lucide-react";
+import { Check, Link2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import {
-  buildSectionSharePath,
-  buildWhatsAppShareUrl,
-  type DocsNavKind,
-} from "./docsSectionMeta";
+import { buildSectionSharePath, type DocsNavKind } from "./docsSectionMeta";
 
 interface SectionAnchorHeadingProps {
   id: string;
@@ -43,7 +39,7 @@ export function useSectionDeepLink() {
 }
 
 /**
- * Editorial heading with a subtle copyable anchor link icon at the start and a Share/WhatsApp trigger.
+ * Clean heading with hidden-at-rest right-side `🔗 [Copy]` pill revealed only on hover or heading click/tap.
  */
 export function SectionAnchorHeading({
   id,
@@ -55,37 +51,26 @@ export function SectionAnchorHeading({
   children,
 }: SectionAnchorHeadingProps) {
   const [copied, setCopied] = useState(false);
-
-  const getAbsoluteUrl = () => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return `${origin}${buildSectionSharePath(nav, id)}`;
-  };
+  const [revealed, setRevealed] = useState(false);
 
   const handleCopyLink = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    const url = getAbsoluteUrl();
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", buildSectionSharePath(nav, id));
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      void navigator.clipboard?.writeText(url);
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  };
+    e.stopPropagation();
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const path = buildSectionSharePath(nav, id);
+    const fullUrl = `${origin}${path}`;
 
-  const handleShare = async (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const url = getAbsoluteUrl();
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      e.preventDefault();
-      try {
-        await navigator.share({ title: `${shareTitle} — Sharedots`, text: shareTitle, url });
-      } catch {
-        // User dismissed native share sheet cleanly
-      }
-    } else {
-      // Desktop fallback updates href directly so WhatsApp Web opens cleanly
-      e.currentTarget.href = buildWhatsAppShareUrl(url, `${shareTitle} — Sharedots Docs`);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", path);
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      void navigator.clipboard?.writeText(fullUrl);
     }
+
+    setCopied(true);
+    setRevealed(true);
+    window.setTimeout(() => {
+      setCopied(false);
+    }, 1600);
   };
 
   const Tag = as;
@@ -95,44 +80,58 @@ export function SectionAnchorHeading({
       ? "text-sm font-extrabold text-[#101828]"
       : "text-base font-extrabold tracking-tight text-[#101828]");
 
+  const isVisible = revealed || copied;
+
   return (
-    <div className="group flex flex-wrap items-center gap-1.5 min-w-0">
+    <div
+      onMouseLeave={() => setRevealed(false)}
+      className="group inline-flex max-w-full flex-wrap items-center gap-2 min-w-0"
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setRevealed((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setRevealed((v) => !v);
+          }
+        }}
+        className="inline-flex min-w-0 items-center gap-2 cursor-pointer select-text"
+      >
+        {icon && <span className="shrink-0 flex items-center">{icon}</span>}
+        <Tag className={`${headingCls} min-w-0`}>{children}</Tag>
+      </div>
+
       <button
         type="button"
         onClick={handleCopyLink}
-        title={copied ? "Section link copied" : `Copy direct link to "${shareTitle}"`}
+        title={copied ? "Section link copied" : `Copy link to "${shareTitle}"`}
         aria-label={`Copy link to ${shareTitle}`}
-        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer ${
-          copied
-            ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-            : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:border-[#153026]/40 hover:bg-white hover:text-[#153026]"
+        className={`inline-flex items-center gap-1.5 cursor-pointer transition-opacity duration-150 ${
+          isVisible
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
         }`}
       >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-      </button>
-
-      {icon && <span className="shrink-0 flex items-center">{icon}</span>}
-
-      <Tag className={`${headingCls} min-w-0`}>{children}</Tag>
-
-      <a
-        href={`#${id}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={handleShare}
-        title={`Share "${shareTitle}" on WhatsApp / Apps`}
-        aria-label={`Share ${shareTitle}`}
-        className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold text-[#64748B] opacity-80 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-[#F1F5F9] hover:text-[#153026] transition-all shrink-0"
-      >
-        <Share2 className="h-3 w-3" />
-        <span className="hidden sm:inline">{copied ? "Copied!" : "Share"}</span>
-      </a>
-
-      {copied && (
-        <span className="sm:hidden rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 shrink-0">
-          Copied!
+        <Link2 className={`h-3.5 w-3.5 ${copied ? "text-emerald-600" : "text-[#1E293B]"}`} />
+        <span
+          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+            copied
+              ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+              : "border-[#D0DCE8] bg-[#E6F1FA] text-[#1E293B] hover:border-[#94A3B8] hover:bg-[#DCEAF7]"
+          }`}
+        >
+          {copied ? (
+            <>
+              <Check className="h-3 w-3" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <span>Copy</span>
+          )}
         </span>
-      )}
+      </button>
     </div>
   );
 }
