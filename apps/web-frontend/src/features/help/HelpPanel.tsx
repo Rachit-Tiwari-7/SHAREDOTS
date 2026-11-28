@@ -15,6 +15,7 @@ import {
   type SdkTab,
 } from "./helpCatalog";
 import { CopyIconButton, MacTerminalBlock, highlightLine } from "./HelpCodeBlocks";
+import { FaqAccordion, type FaqAccordionItem } from "./FaqAccordion";
 import { MermaidDiagram } from "@/features/workspace/MermaidDiagram";
 import { DEFAULT_COORDINATOR_URL, LOCAL_COORDINATOR_URL } from "@/lib/siteConfig";
 
@@ -24,6 +25,40 @@ const HELP_WORKSPACE_MERMAID = `flowchart LR
     B -->|"Shard 1"| G2["GPU Worker B\\nCUDA / MPS / NumPy"]
     G1 & G2 -->|"Weights & Metrics"| C["3. FedAvg Reducer\\n(merged_model.json)"]
     C --> D["4. Export & Test\\n(.json / .py Inference)"]`;
+
+const HELP_TROUBLESHOOTING_FAQS: FaqAccordionItem[] = [
+  {
+    id: "notif-vs-logs",
+    question: "Notifications vs >_ Logs — What goes where?",
+    answer: (
+      <>
+        <strong>Notifications</strong> only surface high-signal alerts: Coordinator outages, worker disconnects, high host RAM/CPU guardrails (&ge;92%), job completions/failures, and account/room changes. Raw daemon startup traces, WebSocket heartbeats, and console streams belong exclusively in the{" "}
+        <code className="font-mono text-[#101828]">&gt;_ Logs</code> tab so your alert inbox stays quiet and actionable.
+      </>
+    ),
+  },
+  {
+    id: "daemon-backoff",
+    question: "Why does a worker show “Connection failed; backing off” repeatedly?",
+    answer: (
+      <>
+        By design, <code className="font-mono text-[#101828]">sharedots-daemon</code> retries WebSocket handshakes with exponential backoff until the Coordinator accepts the room &amp; token (or until stopped). If you switched rooms and left an older detached daemon running in the background, stop stale workers with{" "}
+        <code className="font-mono text-[#101828]">sharedots worker stop</code> (or check <code className="font-mono text-[#101828]">sharedots worker status</code>).
+      </>
+    ),
+  },
+  {
+    id: "hmac-signature",
+    question: "Seeing HMAC-SHA256 signature errors when submitting jobs?",
+    answer: (
+      <>
+        Every job dispatch signs requests with your room&apos;s secret token. Launch the dashboard directly from the TUI by pressing{" "}
+        <kbd className="rounded border border-[#D0D5DD] bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#101828]">w</kbd>{" "}
+        (which attaches <code className="font-mono text-[#101828]">?room=...&amp;token=...</code> automatically), or paste your Room Authentication Secret inside <strong>Settings</strong>.
+      </>
+    ),
+  },
+];
 
 interface Props {
   cliRoomId?: string | null;
@@ -729,7 +764,7 @@ const result = await job.result();`}
         <hr className="border-[#F1F5F9]" />
 
         {/* Alerts vs Logs & Troubleshooting FAQ */}
-        <section id="help-troubleshooting" className="scroll-mt-4 space-y-4 pb-4">
+        <section id="help-troubleshooting" className="scroll-mt-4 space-y-3 pb-4">
           <div>
             <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
               Notifications vs Live Logs &amp; Troubleshooting
@@ -739,38 +774,7 @@ const result = await job.result();`}
             </p>
           </div>
 
-          <div className="divide-y divide-[#F1F5F9] rounded-xl border border-[#E2E8F0] bg-[#FAFAFC]">
-            <div className="p-4 space-y-1">
-              <h3 className="text-xs font-extrabold text-[#101828]">
-                Notifications vs &gt;_ Logs — What goes where?
-              </h3>
-              <p className="text-xs text-[#475467] leading-relaxed">
-                <strong>Notifications</strong> only surface high-signal alerts: Coordinator outages, worker disconnects, high host RAM/CPU guardrails (&ge;92%), job completions/failures, and account/room changes. Raw daemon startup traces, WebSocket heartbeats, and console streams belong exclusively in the{" "}
-                <code className="font-mono text-[#101828]">&gt;_ Logs</code> tab so your alert inbox stays quiet and actionable.
-              </p>
-            </div>
-
-            <div className="p-4 space-y-1">
-              <h3 className="text-xs font-extrabold text-[#101828]">
-                Why does a worker show &ldquo;Connection failed; backing off&rdquo; repeatedly?
-              </h3>
-              <p className="text-xs text-[#475467] leading-relaxed">
-                By design, <code className="font-mono text-[#101828]">sharedots-daemon</code> retries WebSocket handshakes with exponential backoff until the Coordinator accepts the room &amp; token (or until stopped). If you switched rooms and left an older detached daemon running in the background, stop stale workers with{" "}
-                <code className="font-mono text-[#101828]">sharedots worker stop</code> (or check <code className="font-mono text-[#101828]">sharedots worker status</code>).
-              </p>
-            </div>
-
-            <div className="p-4 space-y-1">
-              <h3 className="text-xs font-extrabold text-[#101828]">
-                Seeing HMAC-SHA256 signature errors when submitting jobs?
-              </h3>
-              <p className="text-xs text-[#475467] leading-relaxed">
-                Every job dispatch signs requests with your room&apos;s secret token. Launch the dashboard directly from the TUI by pressing{" "}
-                <kbd className="rounded border border-[#D0D5DD] bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#101828]">w</kbd>{" "}
-                (which attaches <code className="font-mono text-[#101828]">?room=...&amp;token=...</code> automatically), or paste your Room Authentication Secret inside <strong>Settings</strong>.
-              </p>
-            </div>
-          </div>
+          <FaqAccordion items={HELP_TROUBLESHOOTING_FAQS} />
         </section>
       </div>
       </div>

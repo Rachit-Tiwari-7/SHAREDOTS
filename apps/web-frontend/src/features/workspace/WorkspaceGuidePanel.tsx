@@ -4,6 +4,7 @@ import { CircuitLogoSvg } from "@/components/logo";
 import { ArrowRight, BookOpen, Cpu, Database, Download, FlaskConical, Layers } from "lucide-react";
 import React from "react";
 import { MacTerminalBlock } from "@/features/help/HelpCodeBlocks";
+import { FaqAccordion, type FaqAccordionItem } from "@/features/help/FaqAccordion";
 import { LOCAL_COORDINATOR_URL } from "@/lib/siteConfig";
 import { MermaidDiagram } from "./MermaidDiagram";
 
@@ -28,6 +29,36 @@ const GUIDE_JUMP_LINKS = [
   { id: "ws-guide-notebook", label: "3. Colab Magic & Cells" },
   { id: "ws-guide-export", label: "4. Export & Test Model" },
   { id: "ws-guide-faq", label: "Tips & FAQ" },
+];
+
+const WORKSPACE_GUIDE_FAQS: FaqAccordionItem[] = [
+  {
+    id: "torch-fallback",
+    question: "PyTorch vs. NumPy Fallback — what if a node has no CUDA GPU?",
+    answer: (
+      <>
+        If a worker has <code className="font-mono text-[#101828]">torch</code> with CUDA/MPS installed, training runs on its GPU automatically; otherwise it falls back seamlessly to vectorized NumPy so jobs never fail on CPU-only laptops.
+      </>
+    ),
+  },
+  {
+    id: "kaggle-rules",
+    question: "Competition Datasets on Kaggle — why does a competition download return 403?",
+    answer: (
+      <>
+        Kaggle requires accepting a competition&apos;s rules once on <code className="font-mono text-[#101828]">kaggle.com</code> before the API will permit downloading that competition&apos;s files.
+      </>
+    ),
+  },
+  {
+    id: "csv-schema",
+    question: "Custom CSV Schemas — how do I load multi-class labels or custom columns?",
+    answer: (
+      <>
+        The default starter template expects numeric feature columns with a binary label in the last column; for multi-class labels or custom tabular schemas, adjust <code className="font-mono text-[#101828]">_load_or_generate_shard()</code> inside Cell 2.
+      </>
+    ),
+  },
 ];
 
 /** Help-styled step-by-step guide explaining how to use ML Workspace, Kaggle API, and multi-GPU training. */
@@ -282,17 +313,7 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
               Practical Notes &amp; Troubleshooting
             </h2>
           </div>
-          <ul className="list-disc pl-5 space-y-2 text-xs leading-relaxed text-[#475467]">
-            <li>
-              <strong>PyTorch vs. NumPy Fallback:</strong> If a worker has <code className="font-mono text-[#101828]">torch</code> with CUDA/MPS installed, training runs on its GPU automatically; otherwise it falls back seamlessly to vectorized NumPy so jobs never fail on CPU-only laptops.
-            </li>
-            <li>
-              <strong>Competition Datasets on Kaggle:</strong> Kaggle requires accepting a competition&apos;s rules once on <code className="font-mono text-[#101828]">kaggle.com</code> before the API will permit downloading that competition&apos;s files.
-            </li>
-            <li>
-              <strong>Custom CSV Schemas:</strong> The default starter template expects numeric feature columns with a binary label in the last column; for multi-class labels or images, adjust <code className="font-mono text-[#101828]">_load_or_generate_shard()</code> cleanly inside Cell 2.
-            </li>
-          </ul>
+          <FaqAccordion items={WORKSPACE_GUIDE_FAQS} />
         </section>
       </div>
     </div>
