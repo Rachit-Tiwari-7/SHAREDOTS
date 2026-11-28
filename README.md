@@ -239,6 +239,22 @@ flowchart LR
    # Or press [w] inside the Ink TUI to launch http://localhost:3000/dashboard pre-authenticated to your room
    ```
 
+### Track C — ML Workspace (Colab Mesh), Kaggle API & Local Quick-Test
+
+See the dedicated guide at [`docs/23_ML_WORKSPACE_COLAB_KAGGLE.md`](docs/23_ML_WORKSPACE_COLAB_KAGGLE.md) for `.ipynb` import/export, `!kaggle` dataset pulls, `fedavg-json` multi-GPU weight averaging, and live inference verification.
+
+#### Open & Test It Yourself Right Now
+
+Your servers are running locally (`:4000` Coordinator, `:8000` Web-Backend with MongoDB, `:3000` Web-Frontend) with room `room-3f6a02c7` already created:
+
+1. Connect 1 or 2 workers in PowerShell (optional `--gpu` to pool RTX 4050 VRAM):
+   ```powershell
+   E:\SHAREDOTS\target\release\sharedots-daemon.exe --coordinator http://127.0.0.1:4000 --room-id room-3f6a02c7 --token d7be6a1f14bd6bfbd9ea0591aa7792d2d3dddadc11f36eeda885945c0dfef7fb --worker-id worker-1 --gpu
+   ```
+2. Open the Workspace directly in Chrome/Edge:
+   `http://localhost:3000/dashboard?tab=workspace&nav=workspace&room=room-3f6a02c7&token=d7be6a1f14bd6bfbd9ea0591aa7792d2d3dddadc11f36eeda885945c0dfef7fb&coordinator=http://127.0.0.1:4000`
+3. Click **`Run All`** (or use **`Kaggle API`** in the top bar / left database icon to pull a Kaggle dataset or upload a `.csv`), then use **`Export Weights (.json)`**, **`Export Python Runner (.py)`**, and **`Test Exported Model`** at the bottom once training finishes.
+
 ---
 
 ## 🏛️ Core Compute Mesh Architecture
@@ -1586,9 +1602,10 @@ Baseline hardware & toolchain verification recorded in [`docs/14_VERIFICATION.md
 | [`docs/02_SETUP.md`](docs/02_SETUP.md) | Multi-device join & UI walkthrough | [`docs/13_TESTING.md`](docs/13_TESTING.md) | Workspace test suite & E2E verification |
 | [`docs/05_ARCHITECTURE.md`](docs/05_ARCHITECTURE.md) | Core platform & service separation | [`docs/19_AUDIT_1.md`](docs/19_AUDIT_1.md) | System audit scorecard & security checklist |
 | [`docs/06_PROTOCOL.md`](docs/06_PROTOCOL.md) | MsgPack frames, work-stealing & HMAC | [`docs/22_SEO.md`](docs/22_SEO.md) | Google Search Console, sitemap & robots guide |
-| [`docs/07_SCHEDULING.md`](docs/07_SCHEDULING.md) | Resource scoring, reservations & leases | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branching model, conventions & PR workflow |
-| [`docs/08_WRITING_WORKLOADS.md`](docs/08_WRITING_WORKLOADS.md) | Python, WASI WASM & OCI authoring | [`SECURITY.md`](SECURITY.md) | Coordinated vulnerability disclosure policy |
-| [`docs/10_REMOTEDOTS_AI_GUIDE.md`](docs/10_REMOTEDOTS_AI_GUIDE.md) | RemoteDots AI desktop/mobile setup & rebuilds | [`PRIVACY.md`](PRIVACY.md) | Telemetry inventory & operator privacy guide |
+| [`docs/07_SCHEDULING.md`](docs/07_SCHEDULING.md) | Resource scoring, reservations & leases | [`docs/23_ML_WORKSPACE_COLAB_KAGGLE.md`](docs/23_ML_WORKSPACE_COLAB_KAGGLE.md) | Colab ML Workspace, Kaggle API & multi-GPU quick-test |
+| [`docs/08_WRITING_WORKLOADS.md`](docs/08_WRITING_WORKLOADS.md) | Python, WASI WASM & OCI authoring | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branching model, conventions & PR workflow |
+| [`docs/10_REMOTEDOTS_AI_GUIDE.md`](docs/10_REMOTEDOTS_AI_GUIDE.md) | RemoteDots AI desktop/mobile setup & rebuilds | [`SECURITY.md`](SECURITY.md) | Coordinated vulnerability disclosure policy |
+| [`docs/11_SECURITY.md`](docs/11_SECURITY.md) | Trust boundaries, sandboxing, 2FA & proxy rules | [`PRIVACY.md`](PRIVACY.md) | Telemetry inventory & operator privacy guide |
 
 ### 3. Core Maintainers & Contributors
 
