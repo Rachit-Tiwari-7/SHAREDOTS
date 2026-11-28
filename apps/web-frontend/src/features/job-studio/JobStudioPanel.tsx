@@ -3,6 +3,7 @@
 import {
   AlertCircle,
   Box,
+  Brain,
   Calculator,
   Cpu,
   Download,
@@ -54,6 +55,7 @@ export function JobStudioPanel({
 
   // Preset parameters
   const [stressDuration, setStressDuration] = useState<number>(30);
+  const [mlEpochs, setMlEpochs] = useState<number>(15);
   const [matrixDim, setMatrixDim] = useState<number>(2048);
   const [samplesCount, setSamplesCount] = useState<number>(20000000);
   const [financePaths, setFinancePaths] = useState<number>(10000000);
@@ -105,7 +107,25 @@ export function JobStudioPanel({
         }
         if (logsRes.ok && active) {
           const data = (await logsRes.json()) as { logs: LiveJobLog[] };
-          setJobLogs(data.logs ?? []);
+          const logsList = data.logs ?? [];
+          setJobLogs(logsList);
+          const fallbackLog = logsList.find(
+            (l) =>
+              l.message?.includes("PyTorch not installed") ||
+              l.message?.includes("reverted to NumPy fallback"),
+          );
+          if (fallbackLog) {
+            pushAppNotification({
+              kind: "warning",
+              category: "job",
+              dedupKey: `ml-numpy-fallback-${activeJobId}`,
+              toastable: true,
+              title: "PyTorch not installed — reverted to NumPy fallback",
+              detail: fallbackLog.message,
+              actionLabel: "Jobs",
+              actionTarget: { type: "tab", tab: "jobs" },
+            });
+          }
         }
       } catch {
         // ignore poll errors
@@ -166,6 +186,7 @@ export function JobStudioPanel({
         cpuReq,
         memReqMb,
         stressDuration,
+        mlEpochs,
         financePaths,
         matrixDim,
         samplesCount,
@@ -312,6 +333,7 @@ export function JobStudioPanel({
             [
               { id: "python", label: "Custom Python", icon: Terminal },
               { id: "stress", label: "Sustained Stress", icon: Flame },
+              { id: "ml_train", label: "ML Training", icon: Brain },
               { id: "finance", label: "Financial Risk", icon: Zap },
               { id: "matmul", label: "Matrix MatMul", icon: Grid },
               { id: "pi", label: "Monte Carlo Pi", icon: Calculator },
@@ -368,6 +390,21 @@ export function JobStudioPanel({
                   { value: 30, label: "30s", tag: "Rec" },
                   { value: 45, label: "45s" },
                   { value: 60, label: "60s" },
+                ]}
+              />
+            )}
+
+            {preset === "ml_train" && (
+              <SegmentedControl
+                label="Training Epochs"
+                hint="PyTorch -> NumPy fallback"
+                value={mlEpochs}
+                onChange={setMlEpochs}
+                options={[
+                  { value: 10, label: "10" },
+                  { value: 15, label: "15", tag: "Rec" },
+                  { value: 25, label: "25" },
+                  { value: 40, label: "40" },
                 ]}
               />
             )}

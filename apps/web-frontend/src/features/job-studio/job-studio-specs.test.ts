@@ -81,4 +81,28 @@ describe("Job Studio Presets Spec Validation", () => {
       expect(parsed.data.resources.gpu).toBe("optional");
     }
   });
+
+  it("validates ml_train job spec with PyTorch/NumPy fallback script", () => {
+    const { scriptFilename, scriptCode } = getJobStudioScriptTemplate("ml_train", "");
+    expect(scriptCode).toContain("PyTorch not installed on worker");
+    const spec = buildJobStudioSpec({
+      preset: "ml_train",
+      partitions: 3,
+      cpuReq: 1,
+      memReqMb: 512,
+      stressDuration: 30,
+      mlEpochs: 15,
+      financePaths: 10_000_000,
+      matrixDim: 2048,
+      samplesCount: 20_000_000,
+      scriptFilename,
+    });
+
+    const parsed = JobSpecSchema.safeParse(spec);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.tasks).toHaveLength(3);
+      expect(parsed.data.resources.gpu).toBe("optional");
+    }
+  });
 });

@@ -6,6 +6,7 @@ import {
   AVAILABLE_PRESETS,
   buildCustomPythonJobSpec,
   buildMatrixMultJobSpec,
+  buildMlTrainJobSpec,
   buildMonteCarloJobSpec,
   buildStressTestJobSpec,
   buildWasmJobSpec,
@@ -45,6 +46,8 @@ export const JobStudioView: React.FC = () => {
       spec = buildWasmJobSpec({ partitions });
     } else if (preset?.id === "stress_test") {
       spec = buildStressTestJobSpec({ durationSec: stressDurationSec, partitions });
+    } else if (preset?.id === "ml_train") {
+      spec = buildMlTrainJobSpec({ epochs: 15, partitions });
     } else {
       spec = buildCustomPythonJobSpec({
         scriptPath: "workload.py",
@@ -153,6 +156,11 @@ export const JobStudioView: React.FC = () => {
               {AVAILABLE_PRESETS[selectedPresetIdx]?.id === "stress_test" && (
                 <Text>
                   {chalk.dim("Stress Window:  ")} {chalk.whiteBright(`${stressDurationSec}s (all cores + GPU)`)}
+                </Text>
+              )}
+              {AVAILABLE_PRESETS[selectedPresetIdx]?.id === "ml_train" && (
+                <Text>
+                  {chalk.dim("ML Config:      ")} {chalk.whiteBright("15 epochs (PyTorch -> NumPy fallback)")}
                 </Text>
               )}
               <Text>

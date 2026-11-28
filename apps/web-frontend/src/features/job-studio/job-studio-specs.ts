@@ -1,4 +1,4 @@
-export type JobStudioPresetType = "stress" | "finance" | "matmul" | "pi" | "python" | "wasm";
+export type JobStudioPresetType = "stress" | "ml_train" | "finance" | "matmul" | "pi" | "python" | "wasm";
 
 export interface SharedArtifactInput {
   artifactId: string;
@@ -13,6 +13,7 @@ export interface JobStudioSpecOptions {
   cpuReq: number;
   memReqMb: number;
   stressDuration: number;
+  mlEpochs?: number;
   financePaths: number;
   matrixDim: number;
   samplesCount: number;
@@ -318,6 +319,120 @@ if __name__ == "__main__":
     main()
 `;
 
+const ML_TRAIN_SCRIPT = `import argparse, csv, json, math, os, random, sys, time, urllib.request
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+if hasattr(sys.stderr, "reconfigure"):
+    try:
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+HYPERPARAM_GRID = [
+    {"lr": 0.05, "hidden_dim": 32, "l2": 0.0001},
+    {"lr": 0.02, "hidden_dim": 64, "l2": 0.0005},
+    {"lr": 0.01, "hidden_dim": 48, "l2": 0.001},
+    {"lr": 0.08, "hidden_dim": 24, "l2": 0.0002},
+    {"lr": 0.03, "hidden_dim": 96, "l2": 0.0005},
+    {"lr": 0.015, "hidden_dim": 64, "l2": 0.002},
+]
+def _load_dataset(args):
+    rng = random.Random(42)
+    n_samples = max(200, args.samples)
+    x_data, y_data = [], []
+    for _ in range(n_samples):
+        row = [rng.gauss(0.0, 1.0) for _ in range(16)]
+        sig = 0.9 * row[0] - 0.7 * row[1] + 0.5 * (row[2] * row[3]) + 0.4 * math.sin(row[4]) - 0.3 * row[5] + rng.gauss(0.0, 0.35)
+        x_data.append(row)
+        y_data.append(1.0 if sig > 0.0 else 0.0)
+    return x_data, y_data, "synthetic-tabular-16f"
+def _train_with_torch(x_train, y_train, x_val, y_val, epochs, hp):
+    import torch, torch.nn as nn
+    device = torch.device("cuda" if torch.cuda.is_available() else ("mps" if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available() else "cpu"))
+    backend = f"torch-cuda ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else f"torch-{device.type}"
+    xt = torch.tensor(x_train, dtype=torch.float32, device=device)
+    yt = torch.tensor(y_train, dtype=torch.float32, device=device).unsqueeze(1)
+    xv = torch.tensor(x_val, dtype=torch.float32, device=device)
+    yv = torch.tensor(y_val, dtype=torch.float32, device=device).unsqueeze(1)
+    model = nn.Sequential(nn.Linear(len(x_train[0]), hp["hidden_dim"]), nn.ReLU(), nn.Linear(hp["hidden_dim"], 1)).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=hp["lr"], weight_decay=hp["l2"])
+    loss_fn = nn.BCEWithLogitsLoss()
+    train_loss = 0.0
+    for ep in range(1, epochs + 1):
+        opt.zero_grad()
+        loss = loss_fn(model(xt), yt)
+        loss.backward()
+        opt.step()
+        train_loss = float(loss.item())
+        if ep == 1 or ep == epochs or ep % max(1, epochs // 3) == 0:
+            print(f"  [Epoch {ep}/{epochs}] loss={train_loss:.4f} ({backend})", flush=True)
+    with torch.no_grad():
+        vl = model(xv)
+        val_loss = float(loss_fn(vl, yv).item())
+        val_acc = float(((torch.sigmoid(vl) >= 0.5).float() == yv).float().mean().item())
+    return backend, None, train_loss, val_loss, val_acc
+def _train_with_numpy(x_train, y_train, x_val, y_val, epochs, hp):
+    import numpy as np
+    notice = "PyTorch not installed on worker — reverted to NumPy fallback."
+    print(f"[NOTICE] {notice}", flush=True)
+    rng = np.random.default_rng(100)
+    xt = np.asarray(x_train, dtype=np.float32)
+    yt = np.asarray(y_train, dtype=np.float32).reshape(-1, 1)
+    xv = np.asarray(x_val, dtype=np.float32)
+    yv = np.asarray(y_val, dtype=np.float32).reshape(-1, 1)
+    in_dim, h_dim, lr, l2 = xt.shape[1], hp["hidden_dim"], hp["lr"], hp["l2"]
+    w1 = rng.normal(0.0, math.sqrt(2.0 / in_dim), size=(in_dim, h_dim)).astype(np.float32)
+    b1 = np.zeros((1, h_dim), dtype=np.float32)
+    w2 = rng.normal(0.0, math.sqrt(1.0 / h_dim), size=(h_dim, 1)).astype(np.float32)
+    b2 = np.zeros((1, 1), dtype=np.float32)
+    n, train_loss = xt.shape[0], 0.0
+    for ep in range(1, epochs + 1):
+        z1 = xt @ w1 + b1
+        a1 = np.maximum(0.0, z1)
+        z2 = np.clip(a1 @ w2 + b2, -30.0, 30.0)
+        p = 1.0 / (1.0 + np.exp(-z2))
+        train_loss = float(-np.mean(yt * np.log(p + 1e-6) + (1.0 - yt) * np.log(1.0 - p + 1e-6)))
+        dz2 = (p - yt) / n
+        w2 -= lr * (a1.T @ dz2 + l2 * w2); b2 -= lr * np.sum(dz2, axis=0, keepdims=True)
+        dz1 = (dz2 @ w2.T) * (z1 > 0.0)
+        w1 -= lr * (xt.T @ dz1 + l2 * w1); b1 -= lr * np.sum(dz1, axis=0, keepdims=True)
+        if ep == 1 or ep == epochs or ep % max(1, epochs // 3) == 0:
+            print(f"  [Epoch {ep}/{epochs}] loss={train_loss:.4f} (numpy-fallback)", flush=True)
+    vz2 = np.clip(np.maximum(0.0, xv @ w1 + b1) @ w2 + b2, -30.0, 30.0)
+    vp = 1.0 / (1.0 + np.exp(-vz2))
+    val_loss = float(-np.mean(yv * np.log(vp + 1e-6) + (1.0 - yv) * np.log(1.0 - vp + 1e-6)))
+    val_acc = float(np.mean((vp >= 0.5).astype(np.float32) == yv))
+    return "numpy-fallback", notice, train_loss, val_loss, val_acc
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--epochs", type=int, default=15)
+    parser.add_argument("--samples", type=int, default=6000)
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--total-shards", type=int, default=4)
+    args, _ = parser.parse_known_args()
+    hp = HYPERPARAM_GRID[args.shard % len(HYPERPARAM_GRID)]
+    print(f"[ML TRAINING] Shard {args.shard+1}/{args.total_shards} | epochs={args.epochs} lr={hp['lr']}", flush=True)
+    t0 = time.perf_counter()
+    x_all, y_all, ds = _load_dataset(args)
+    split = max(1, int(len(x_all) * 0.8))
+    try:
+        backend, notice, tr_l, va_l, va_a = _train_with_torch(x_all[:split], y_all[:split], x_all[split:], y_all[split:], args.epochs, hp)
+    except ImportError:
+        backend, notice, tr_l, va_l, va_a = _train_with_numpy(x_all[:split], y_all[:split], x_all[split:], y_all[split:], args.epochs, hp)
+    out = {"shard": args.shard, "total_shards": args.total_shards, "backend": backend, "notice": notice, "dataset_source": ds, "epochs": args.epochs, "hyperparams": hp, "train_loss": round(tr_l, 4), "val_loss": round(va_l, 4), "val_accuracy": round(va_a, 4), "elapsed_sec": round(time.perf_counter() - t0, 4)}
+    out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")
+    try:
+        with open(out_p, "w", encoding="utf-8") as f:
+            json.dump(out, f)
+    except Exception:
+        pass
+    print(json.dumps(out), flush=True)
+if __name__ == "__main__":
+    main()
+`;
+
 /** Return the script filename and body to upload for a Job Studio preset. */
 export function getJobStudioScriptTemplate(
   preset: JobStudioPresetType,
@@ -326,6 +441,8 @@ export function getJobStudioScriptTemplate(
   switch (preset) {
     case "stress":
       return { scriptFilename: "stress_worker.py", scriptCode: STRESS_SCRIPT };
+    case "ml_train":
+      return { scriptFilename: "ml_train.py", scriptCode: ML_TRAIN_SCRIPT };
     case "finance":
       return { scriptFilename: "finance_worker.py", scriptCode: FINANCE_SCRIPT };
     case "matmul":
@@ -347,6 +464,7 @@ export function buildJobStudioSpec(options: JobStudioSpecOptions) {
     cpuReq,
     memReqMb,
     stressDuration,
+    mlEpochs = 15,
     financePaths,
     matrixDim,
     samplesCount,
@@ -374,6 +492,29 @@ export function buildJobStudioSpec(options: JobStudioSpecOptions) {
         outputFilename: `stress_part_${idx}.json`,
       })),
       timeoutSec: Math.max(300, stressDuration + 60),
+    };
+  }
+
+  if (preset === "ml_train") {
+    return {
+      specVersion: 1 as const,
+      name: `ml-hyperparam-sweep-${mlEpochs}ep`,
+      runtime: "python" as const,
+      execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
+      resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "optional" as const },
+      entrypoint: scriptFilename,
+      args: ["--epochs", String(mlEpochs), "--total-shards", String(partitions)],
+      sharedArtifacts,
+      tasks: Array.from({ length: partitions }, (_, idx) => ({
+        index: idx,
+        name: `ml-train-shard-${idx + 1}`,
+        entrypoint: scriptFilename,
+        args: ["--epochs", String(mlEpochs), "--shard", String(idx), "--total-shards", String(partitions)],
+        env: { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
+        inputs: sharedArtifacts,
+        outputFilename: `ml_part_${idx}.json`,
+      })),
+      timeoutSec: 300,
     };
   }
 

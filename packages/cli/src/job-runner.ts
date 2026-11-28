@@ -1,5 +1,6 @@
 export {
   buildPresetMatrixMultSpec,
+  buildPresetMlTrainSpec,
   buildPresetMonteCarloSpec,
   buildPresetStressTestSpec,
   buildPresetWasmSpec,

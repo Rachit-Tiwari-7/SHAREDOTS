@@ -3,6 +3,7 @@ import { basename, resolve } from "node:path";
 import {
   MONTE_CARLO_SCRIPT,
   buildPresetMatrixMultSpec,
+  buildPresetMlTrainSpec,
   buildPresetMonteCarloSpec,
   buildPresetStressTestSpec,
   buildPresetWasmSpec,
@@ -29,8 +30,9 @@ export async function runInteractiveJobRunner(options: {
       console.log(`  [2] Matrix Multiplication (Distributed block matrix mult)`);
       console.log(`  [3] Custom Python (Execute custom Python script)`);
       console.log(`  [4] WASM (WebAssembly compute execution)`);
-      console.log(`  [5] All-Core CPU + GPU Stress Test (Max utilization benchmark)\n`);
-      presetChoice = await promptUser(`Select preset [1-5] (default 1): `);
+      console.log(`  [5] All-Core CPU + GPU Stress Test (Max utilization benchmark)`);
+      console.log(`  [6] Distributed ML Training (PyTorch with NumPy fallback)\n`);
+      presetChoice = await promptUser(`Select preset [1-6] (default 1): `);
     } else {
       presetChoice = "1";
     }
@@ -107,6 +109,15 @@ export async function runInteractiveJobRunner(options: {
     const stressPath = ensurePresetScriptFile("stress_test.py");
     const artifact = await room.uploadArtifact(stressPath, "stress_test.py", { shared: true });
     spec = buildPresetStressTestSpec({ durationSec, partitions, artifact });
+  } else if (presetChoice === "6") {
+    let epochs = 15;
+    if (process.stdin.isTTY) {
+      const eAns = await promptUser(`Training epochs (default 15): `);
+      epochs = parseInt(eAns, 10) || 15;
+    }
+    const mlPath = ensurePresetScriptFile("ml_train.py");
+    const artifact = await room.uploadArtifact(mlPath, "ml_train.py", { shared: true });
+    spec = buildPresetMlTrainSpec({ epochs, partitions, artifact });
   } else {
     let trials = 20000;
     if (process.stdin.isTTY) {
@@ -135,8 +146,12 @@ export async function runInteractiveJobRunner(options: {
     console.log(`Result Artifact ID: ${result.resultArtifactId}`);
     try {
       const outBuffer = await room.downloadArtifact(result.resultArtifactId);
+      const rawText = outBuffer.toString("utf8");
+      if (rawText.includes("PyTorch not installed") || rawText.includes("reverted to NumPy fallback")) {
+        console.log(`\n\x1b[33m[Notice] PyTorch not installed on worker — reverted to NumPy fallback.\x1b[0m`);
+      }
       console.log(`\n\x1b[1m--- Simulation Results ---\x1b[0m`);
-      console.log(outBuffer.toString("utf8"));
+      console.log(rawText);
     } catch {
       // preview unavailable
     }

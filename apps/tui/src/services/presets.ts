@@ -2,6 +2,7 @@ import {
   AVAILABLE_PRESETS,
   buildCustomPythonJobSpec,
   buildPresetMatrixMultSpec,
+  buildPresetMlTrainSpec,
   buildPresetMonteCarloSpec,
   buildPresetStressTestSpec,
   buildPresetWasmSpec,
@@ -19,6 +20,7 @@ export function buildMatrixMultJobSpec(
   });
 }
 
+export const buildMlTrainJobSpec = buildPresetMlTrainSpec;
 export const buildMonteCarloJobSpec = buildPresetMonteCarloSpec;
 export const buildStressTestJobSpec = buildPresetStressTestSpec;
 export const buildWasmJobSpec = buildPresetWasmSpec;
