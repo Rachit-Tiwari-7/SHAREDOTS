@@ -2,7 +2,9 @@ import {
   AVAILABLE_PRESETS,
   buildCustomPythonJobSpec,
   buildPresetMatrixMultSpec,
+  buildPresetMlTrainSpec,
   buildPresetMonteCarloSpec,
+  buildPresetStressTestSpec,
   buildPresetWasmSpec,
   type PresetConfig,
 } from "@sharedots/presets";
@@ -18,5 +20,7 @@ export function buildMatrixMultJobSpec(
   });
 }
 
+export const buildMlTrainJobSpec = buildPresetMlTrainSpec;
 export const buildMonteCarloJobSpec = buildPresetMonteCarloSpec;
+export const buildStressTestJobSpec = buildPresetStressTestSpec;
 export const buildWasmJobSpec = buildPresetWasmSpec;

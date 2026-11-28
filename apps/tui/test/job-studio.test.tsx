@@ -33,21 +33,23 @@ describe("JobStudioView Component", () => {
     expect(frame).toContain("Custom Python Script Workload");
   });
 
-  it("switches presets using number keys 1-4 and updates description", async () => {
+  it("switches presets using up/down arrow keys and updates description", async () => {
     const { lastFrame, stdin } = renderWithProviders();
     await new Promise((r) => setTimeout(r, 50));
 
-    stdin.write("2");
+    stdin.write("\u001b[B"); // Down -> Monte Carlo
     await new Promise((r) => setTimeout(r, 50));
     let frame = lastFrame() || "";
     expect(frame).toContain("Total Trials");
 
-    stdin.write("3");
+    stdin.write("\u001b[B"); // Down -> WebAssembly
     await new Promise((r) => setTimeout(r, 50));
     frame = lastFrame() || "";
     expect(frame).toContain("WebAssembly");
 
-    stdin.write("1");
+    stdin.write("\u001b[A"); // Up -> Monte Carlo
+    await new Promise((r) => setTimeout(r, 50));
+    stdin.write("\u001b[A"); // Up -> Matrix Multiplication
     await new Promise((r) => setTimeout(r, 50));
     frame = lastFrame() || "";
     expect(frame).toContain("Matrix Size");

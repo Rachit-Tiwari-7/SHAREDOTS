@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import type { ArtifactRef, JobSpecInput, TaskSpec } from "@sharedots/protocol";
 
 export interface PresetConfig {
-  id: "matrix_mult" | "monte_carlo" | "wasm_wasi" | "custom_python";
+  id: "matrix_mult" | "monte_carlo" | "wasm_wasi" | "custom_python" | "stress_test" | "ml_train";
   name: string;
   description: string;
   runtime: "python" | "wasm" | "container";
@@ -37,6 +37,20 @@ export const AVAILABLE_PRESETS: PresetConfig[] = [
     description: "Executes custom Python script across nodes with custom arguments and data artifacts",
     runtime: "python",
     defaultPartitions: 2,
+  },
+  {
+    id: "stress_test",
+    name: "All-Core CPU + GPU Stress Test",
+    description: "Saturates all logical CPU cores via multiprocessing and exercises GPU compute (CUDA/MPS/DirectML/OpenCL) when available",
+    runtime: "python",
+    defaultPartitions: 1,
+  },
+  {
+    id: "ml_train",
+    name: "Distributed ML Training (PyTorch / NumPy)",
+    description: "Trains neural classifier shards across hyperparameter configs using PyTorch (GPU/CPU) with automatic NumPy fallback",
+    runtime: "python",
+    defaultPartitions: 4,
   },
 ];
 
@@ -310,6 +324,127 @@ export function buildCustomPythonJobSpec(options: {
     aggregation: {
       type: "collect-json",
       outputFilename: "aggregated_output.json",
+    },
+  };
+}
+
+export function buildPresetStressTestSpec(options: {
+  durationSec?: number;
+  partitions?: number;
+  cpuPerTask?: number;
+  gpu?: boolean;
+  artifact?: ArtifactRef;
+} = {}): JobSpecInput {
+  const durationSec = Math.max(1, options.durationSec ?? 30);
+  const partitions = options.partitions && options.partitions > 0 ? options.partitions : 1;
+
+  const tasks: TaskSpec[] = [];
+  for (let i = 0; i < partitions; i++) {
+    tasks.push({
+      index: i,
+      name: `stress-test-shard-${i + 1}`,
+      entrypoint: "stress_test.py",
+      args: [
+        "--seconds",
+        String(durationSec),
+        "--partition",
+        String(i),
+        "--partitions",
+        String(partitions),
+      ],
+      env: { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
+      inputs: options.artifact ? [options.artifact] : [],
+      outputFilename: `stress_part_${i}.json`,
+      metadata: { durationSec, partition: i, partitions },
+    });
+  }
+
+  return {
+    specVersion: 1,
+    name: `all-core-stress-${durationSec}s`,
+    runtime: "python",
+    execution: {
+      strategy: "task-parallel",
+      workers: "auto",
+      partitions,
+    },
+    resources: {
+      cpu: options.cpuPerTask ?? 1,
+      memory: "512MB",
+      gpu: options.gpu ? "required" : "optional",
+    },
+    timeoutSec: Math.max(300, durationSec + 60),
+    retry: { maxAttempts: 1 },
+    priority: 75,
+    sharedArtifacts: options.artifact ? [options.artifact] : [],
+    tasks,
+    aggregation: {
+      type: "collect-json",
+      outputFilename: "stress_summary.json",
+    },
+  };
+}
+
+export function buildPresetMlTrainSpec(options: {
+  epochs?: number;
+  samples?: number;
+  partitions?: number;
+  datasetUrl?: string;
+  kaggleDataset?: string;
+  cpuPerTask?: number;
+  gpu?: boolean;
+  artifact?: ArtifactRef;
+} = {}): JobSpecInput {
+  const epochs = Math.max(1, options.epochs ?? 15);
+  const samples = Math.max(200, options.samples ?? 6000);
+  const partitions = options.partitions && options.partitions > 0 ? options.partitions : 4;
+
+  const extraArgs: string[] = ["--epochs", String(epochs), "--samples", String(samples)];
+  if (options.datasetUrl) extraArgs.push("--dataset-url", options.datasetUrl);
+  if (options.kaggleDataset) extraArgs.push("--kaggle-dataset", options.kaggleDataset);
+
+  const tasks: TaskSpec[] = [];
+  for (let i = 0; i < partitions; i++) {
+    tasks.push({
+      index: i,
+      name: `ml-train-shard-${i + 1}`,
+      entrypoint: "ml_train.py",
+      args: [
+        ...extraArgs,
+        "--partition",
+        String(i),
+        "--partitions",
+        String(partitions),
+      ],
+      env: { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
+      inputs: options.artifact ? [options.artifact] : [],
+      outputFilename: `ml_part_${i}.json`,
+      metadata: { epochs, samples, partition: i, partitions },
+    });
+  }
+
+  return {
+    specVersion: 1,
+    name: `ml-hyperparam-sweep-${epochs}ep`,
+    runtime: "python",
+    execution: {
+      strategy: "task-parallel",
+      workers: "auto",
+      partitions,
+    },
+    resources: {
+      cpu: options.cpuPerTask ?? 1,
+      memory: "512MB",
+      gpu: options.gpu ? "required" : "optional",
+    },
+    timeoutSec: 300,
+    retry: { maxAttempts: 2 },
+    priority: 70,
+    sharedArtifacts: options.artifact ? [options.artifact] : [],
+    tasks,
+    aggregation: {
+      type: "collect-json",
+      outputFilename: "ml_training_summary.json",
     },
   };
 }
