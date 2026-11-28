@@ -191,6 +191,82 @@ pnpm --filter @sharedots/tui dev`;
 
         <hr className="border-[#F1F5F9]" />
 
+        {/* ML Workspace (Colab Mesh) & Kaggle Step-by-Step Guide (Positioned Near Top) */}
+        <section id="help-ml-workspace" className="scroll-mt-4 space-y-5">
+          <div>
+            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
+              Using the ML Workspace (Colab Mesh) &amp; Kaggle Datasets
+            </h2>
+            <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+              ML Workspace works like Google Colab inside your dashboard — except instead of running on Google&apos;s private cloud server, it transpiles your cells (<code className="font-mono text-[#101828]">.ipynb</code>, <code className="font-mono text-[#101828]">!pip</code>, <code className="font-mono text-[#101828]">!kaggle</code>, PyTorch/NumPy) and distributes training shards simultaneously across every GPU machine connected to your room, then averages checkpoints via FedAvg into one downloadable &amp; testable model.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
+            <strong className="text-[#101828]">How It Works Under the Hood:</strong>{" "}
+            <span className="font-mono text-[11px]">
+              1. Notebook Cells → 2. Artifact Upload (/api/artifacts/upload) → 3. ResourceScheduler GPU Spread (Shard 0 Worker A + Shard 1 Worker B) → 4. Live __SD_METRIC__ Curve Stream → 5. FedAvg Weight Sync (merged_model.json) → 6. Live Export &amp; Inference Test
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-3 text-xs text-[#475467]">
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
+                  1
+                </span>
+                <p className="leading-relaxed">
+                  <strong className="text-[#101828]">Connect GPUs in Real Time:</strong> Start workers with{" "}
+                  <code className="font-mono text-[#101828]">--gpu</code> on each machine (or toggle{" "}
+                  <strong>GPU Acceleration</strong> inside Sharedots Desktop). In <strong>ML Workspace → Notebook IDE</strong>, the top-right hardware chip updates live (e.g.{" "}
+                  <code className="font-mono font-semibold text-emerald-700">2 GPUs · 12.0 GB VRAM</code>).
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
+                  2
+                </span>
+                <p className="leading-relaxed">
+                  <strong className="text-[#101828]">Connect Kaggle API:</strong> Download{" "}
+                  <code className="font-mono text-[#101828]">kaggle.json</code> from{" "}
+                  <strong>kaggle.com → Settings → API → Create New Token</strong>. Click{" "}
+                  <strong>Kaggle API</strong> (or the left database icon) inside ML Workspace, import{" "}
+                  <code className="font-mono text-[#101828]">kaggle.json</code>, enter your dataset slug (e.g.{" "}
+                  <code className="font-mono text-[#101828]">uciml/pima-indians-diabetes-database</code>), and click{" "}
+                  <strong>Insert Cell</strong> — or upload a local CSV under <strong>Local CSV Stage</strong> to replicate it once across all peers.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
+                  3
+                </span>
+                <p className="leading-relaxed">
+                  <strong className="text-[#101828]">Distribute &amp; Merge (FedAvg):</strong> Select{" "}
+                  <strong>Data-Parallel (FedAvg)</strong> + <strong>Pool All GPUs</strong>, set{" "}
+                  <strong>Shards</strong> to match your connected workers (e.g. <code className="font-mono text-[#101828]">2</code>), and click <strong>Run All</strong>. Each GPU worker automatically downloads/reads only its shard (<code className="font-mono text-[#101828]">idx % N == shard</code>), trains via PyTorch CUDA/MPS or NumPy fallback, and uploads weights for Coordinator merging into <code className="font-mono text-[#101828]">merged_model.json</code>.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
+                  4
+                </span>
+                <p className="leading-relaxed">
+                  <strong className="text-[#101828]">Export &amp; Test Live:</strong> Once complete, use{" "}
+                  <strong>Export Weights (.json)</strong>, <strong>Export Python Runner (.py)</strong>, and{" "}
+                  <strong>Test Exported Model</strong> (or <strong>Verify on Mesh GPU</strong>) right below your cells.
+                </p>
+              </div>
+            </div>
+
+            <MacTerminalBlock
+              title="Kaggle + Mesh GPU Training Cell Commands"
+              code={`!pip install torch kagglehub\n!kaggle datasets download -d uciml/pima-indians-diabetes-database\n\n# Start two GPU peers pointing at the room:\nsharedots-daemon --coordinator ${coordinatorUrl} --room-id ${roomId} --token ${token} --worker-id worker-1 --gpu\nsharedots-daemon --coordinator ${coordinatorUrl} --room-id ${roomId} --token ${token} --worker-id worker-2 --gpu`}
+            />
+          </div>
+        </section>
+
+        <hr className="border-[#F1F5F9]" />
+
         {/* Requirements */}
         <section id="help-requirements" className="scroll-mt-4 space-y-3">
           <h2 className="text-base font-extrabold tracking-tight text-[#101828]">Requirements</h2>
@@ -641,75 +717,6 @@ const result = await job.result();`}
                 </div>
               ))}
             </div>
-          </div>
-        </section>
-
-        <hr className="border-[#F1F5F9]" />
-
-        {/* ML Workspace & Kaggle Step-by-Step Guide */}
-        <section id="help-ml-workspace" className="scroll-mt-4 space-y-5">
-          <div>
-            <h2 className="text-base font-extrabold tracking-tight text-[#101828]">
-              ML Workspace (Colab Mesh) &amp; Kaggle Datasets
-            </h2>
-            <p className="hidden md:block text-xs text-[#64748B] mt-1">
-              Train models directly across all connected room GPUs using a Colab-style notebook, pull datasets via Kaggle API, and test exported weights live.
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-3 text-xs text-[#475467]">
-              <div className="flex items-start gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
-                  1
-                </span>
-                <p className="leading-relaxed">
-                  <strong className="text-[#101828]">Connect GPUs in Real Time:</strong> Start workers with{" "}
-                  <code className="font-mono text-[#101828]">--gpu</code> on each machine (or toggle{" "}
-                  <strong>GPU Acceleration</strong> inside Sharedots Desktop). In <strong>ML Workspace → Notebook IDE</strong>, the top-right hardware chip updates live (e.g.{" "}
-                  <code className="font-mono font-semibold text-emerald-700">2 GPUs · 12.0 GB VRAM</code>).
-                </p>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
-                  2
-                </span>
-                <p className="leading-relaxed">
-                  <strong className="text-[#101828]">Connect Kaggle API:</strong> Download{" "}
-                  <code className="font-mono text-[#101828]">kaggle.json</code> from{" "}
-                  <strong>kaggle.com → Settings → API → Create New Token</strong>. Click{" "}
-                  <strong>Kaggle API</strong> (or the left database icon) inside ML Workspace, import{" "}
-                  <code className="font-mono text-[#101828]">kaggle.json</code>, enter your dataset slug (e.g.{" "}
-                  <code className="font-mono text-[#101828]">uciml/pima-indians-diabetes-database</code>), and click{" "}
-                  <strong>Insert Cell</strong> — or upload a local CSV under <strong>Local CSV Stage</strong> to replicate it once across all peers.
-                </p>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
-                  3
-                </span>
-                <p className="leading-relaxed">
-                  <strong className="text-[#101828]">Distribute &amp; Merge (FedAvg):</strong> Select{" "}
-                  <strong>Data-Parallel (FedAvg)</strong> + <strong>Pool All GPUs</strong>, set{" "}
-                  <strong>Shards</strong> to match your connected workers (e.g. <code className="font-mono text-[#101828]">2</code>), and click <strong>Run All</strong>. Each GPU worker automatically downloads/reads only its shard (<code className="font-mono text-[#101828]">idx % N == shard</code>), trains via PyTorch CUDA/MPS or NumPy fallback, and uploads weights for Coordinator merging into <code className="font-mono text-[#101828]">merged_model.json</code>.
-                </p>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#153026] text-[10px] font-black text-[#B9F046]">
-                  4
-                </span>
-                <p className="leading-relaxed">
-                  <strong className="text-[#101828]">Export &amp; Test Live:</strong> Once complete, use{" "}
-                  <strong>Export Weights (.json)</strong>, <strong>Export Python Runner (.py)</strong>, and{" "}
-                  <strong>Test Exported Model</strong> (or <strong>Verify on Mesh GPU</strong>) right below your cells.
-                </p>
-              </div>
-            </div>
-
-            <MacTerminalBlock
-              title="Kaggle + Mesh GPU Training Cell Commands"
-              code={`!pip install torch kagglehub\n!kaggle datasets download -d uciml/pima-indians-diabetes-database\n\n# Start two GPU peers pointing at the room:\nsharedots-daemon --coordinator ${coordinatorUrl} --room-id ${roomId} --token ${token} --worker-id worker-1 --gpu\nsharedots-daemon --coordinator ${coordinatorUrl} --room-id ${roomId} --token ${token} --worker-id worker-2 --gpu`}
-            />
           </div>
         </section>
 

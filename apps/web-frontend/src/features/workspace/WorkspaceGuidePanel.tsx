@@ -102,6 +102,15 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
             </p>
           </div>
 
+          <div className="rounded-xl border border-[#D8DCE3] bg-white p-4 space-y-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#153026]">
+              End-to-End Pipeline Flow
+            </div>
+            <p className="font-mono text-[11px] leading-relaxed text-[#334155]">
+              [1. Write / Import .ipynb + !kaggle / !pip] → [2. Coordinator Spread Scheduling across GPUs] → [3. Parallel Shard Training + Live Loss Curve] → [4. FedAvg Weight Sync → merged_model.json] → [5. Download (.json / .py) &amp; Test Predictions]
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#101828]">

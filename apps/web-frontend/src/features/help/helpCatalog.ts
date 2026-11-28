@@ -45,11 +45,11 @@ export const TUI_SHORTCUTS = [
 
 export const JUMP_SECTIONS = [
   { id: "help-architecture", label: "How It Works" },
+  { id: "help-ml-workspace", label: "ML Workspace & Kaggle" },
   { id: "help-requirements", label: "Requirements" },
   { id: "help-use-cli", label: "Use the CLI" },
   { id: "help-one-click", label: "1-Click Onboarding" },
   { id: "help-step-by-step", label: "Step-by-Step Setup" },
-  { id: "help-ml-workspace", label: "ML Workspace & Kaggle" },
   { id: "help-sdks", label: "SDKs" },
   { id: "help-local-dev", label: "Local Monorepo" },
   { id: "help-reference", label: "CLI & TUI Reference" },
