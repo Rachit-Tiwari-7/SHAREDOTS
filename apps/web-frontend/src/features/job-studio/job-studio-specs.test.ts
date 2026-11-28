@@ -58,4 +58,27 @@ describe("Job Studio Presets Spec Validation", () => {
     const parsed = JobSpecSchema.safeParse(spec);
     expect(parsed.success).toBe(true);
   });
+
+  it("validates all-core stress test job spec", () => {
+    const { scriptFilename, scriptCode } = getJobStudioScriptTemplate("stress", "");
+    expect(scriptCode).toContain("multiprocessing");
+    expect(scriptCode).toContain("_gpu_stress_worker");
+    const spec = buildJobStudioSpec({
+      preset: "stress",
+      partitions: 2,
+      cpuReq: 1,
+      memReqMb: 512,
+      stressDuration: 15,
+      financePaths: 10_000_000,
+      matrixDim: 2048,
+      samplesCount: 20_000_000,
+      scriptFilename,
+    });
+
+    const parsed = JobSpecSchema.safeParse(spec);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.resources.gpu).toBe("optional");
+    }
+  });
 });

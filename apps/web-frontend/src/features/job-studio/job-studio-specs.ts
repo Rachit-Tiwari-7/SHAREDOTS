@@ -20,7 +20,7 @@ export interface JobStudioSpecOptions {
   sharedArtifacts?: SharedArtifactInput[];
 }
 
-const STRESS_SCRIPT = `import argparse, json, math, os, sys, time
+const STRESS_SCRIPT = `import argparse, json, math, multiprocessing, os, sys, threading, time
 if hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -31,44 +31,136 @@ if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+def _cpu_stress_worker(worker_idx, end_time, queue):
+    ops = 0
+    acc = 0.0
+    batch = 100_000
+    while time.perf_counter() < end_time:
+        for i in range(batch):
+            acc += math.sin(i + worker_idx) * math.cos(i - worker_idx) * math.sqrt(i + 1.0)
+        ops += batch
+    queue.put((ops, acc % 10000.0))
+
+def _gpu_stress_worker(end_time, result):
+    try:
+        import torch
+        device = None
+        backend = None
+        if torch.cuda.is_available():
+            device = torch.device("cuda")
+            backend = f"torch-cuda ({torch.cuda.get_device_name(0)})"
+        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            device = torch.device("mps")
+            backend = "torch-mps"
+        else:
+            try:
+                import torch_directml
+                device = torch_directml.device()
+                backend = "torch-directml"
+            except Exception:
+                device = None
+        if device is not None:
+            a = torch.randn((1536, 1536), device=device, dtype=torch.float32)
+            b = torch.randn((1536, 1536), device=device, dtype=torch.float32)
+            iters = 0
+            while time.perf_counter() < end_time:
+                _ = torch.matmul(a, b)
+                if device.type == "cuda":
+                    torch.cuda.synchronize()
+                iters += 1
+            result["gpu_backend"] = backend
+            result["gpu_ops"] = iters
+            return
+    except Exception:
+        pass
+    try:
+        import cupy as cp
+        a = cp.random.randn(1536, 1536, dtype=cp.float32)
+        b = cp.random.randn(1536, 1536, dtype=cp.float32)
+        iters = 0
+        while time.perf_counter() < end_time:
+            _ = cp.matmul(a, b)
+            cp.cuda.Stream.null.synchronize()
+            iters += 1
+        result["gpu_backend"] = "cupy-cuda"
+        result["gpu_ops"] = iters
+        return
+    except Exception:
+        pass
+    try:
+        import numpy as np, pyopencl as cl
+        devs = []
+        for p in cl.get_platforms():
+            devs.extend(p.get_devices(device_type=cl.device_type.GPU))
+        if devs:
+            ctx = cl.Context([devs[0]])
+            q = cl.CommandQueue(ctx)
+            prg = cl.Program(
+                ctx,
+                "__kernel void fma_burn(__global float* a, __global const float* b) { "
+                "int i = get_global_id(0); float x = a[i]; float y = b[i]; "
+                "for (int k = 0; k < 256; k++) { x = x * 1.000001f + y * 0.999999f; } "
+                "a[i] = x; }",
+            ).build()
+            n = 1024 * 1024
+            mf = cl.mem_flags
+            d_a = cl.Buffer(ctx, mf.READ_WRITE | mf.COPY_HOST_PTR, hostbuf=np.ones(n, dtype=np.float32))
+            d_b = cl.Buffer(ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=np.full(n, 0.5, dtype=np.float32))
+            iters = 0
+            while time.perf_counter() < end_time:
+                prg.fma_burn(q, (n,), None, d_a, d_b)
+                q.finish()
+                iters += 1
+            result["gpu_backend"] = f"pyopencl ({devs[0].name.strip()})"
+            result["gpu_ops"] = iters
+            return
+    except Exception:
+        pass
+    result["gpu_backend"] = "none"
+    result["gpu_ops"] = 0
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seconds", type=int, default=30)
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--total-shards", type=int, default=4)
     args, _ = parser.parse_known_args()
-    target_sec = args.seconds
+    target_sec = max(1, args.seconds)
     shard = args.shard
     total = args.total_shards
     pid = os.getpid()
+    cpu_workers = max(1, os.cpu_count() or 4)
     print("=" * 60, flush=True)
     print(f"[STRESS BENCHMARK] Shard {shard+1}/{total} (PID {pid})", flush=True)
-    print(f"Target Sustained Load: {target_sec} seconds @ 100% CPU utilization", flush=True)
-    print("Mathematical engine: Floating-point sin/cos/sqrt dense tensor", flush=True)
+    print(f"Target Sustained Load: {target_sec}s @ 100% across {cpu_workers} CPU cores + GPU probe", flush=True)
     print("=" * 60, flush=True)
-    start_time = time.time()
-    last_print = start_time
+    start_time = time.perf_counter()
+    end_time = start_time + target_sec
+    gpu_result = {"gpu_backend": "none", "gpu_ops": 0}
+    gpu_thread = threading.Thread(target=_gpu_stress_worker, args=(end_time, gpu_result), daemon=True)
+    gpu_thread.start()
+    ctx = multiprocessing.get_context("spawn")
+    queue = ctx.Queue()
+    procs = [ctx.Process(target=_cpu_stress_worker, args=(idx, end_time, queue)) for idx in range(cpu_workers)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join()
+    gpu_thread.join(timeout=5.0)
     total_ops = 0
     total_val = 0.0
-    batch_size = 200_000
-    while True:
-        now = time.time()
-        elapsed = now - start_time
-        if elapsed >= target_sec:
-            break
-        for i in range(batch_size):
-            total_val += math.sin(i + shard) * math.cos(i - shard) * math.sqrt(i + 1.0)
-        total_ops += batch_size
-        if now - last_print >= 2.5:
-            pct = min(99, int((elapsed / target_sec) * 100))
-            mops = (total_ops / elapsed) / 1e6
-            print(f"  [Shard {shard+1}] {elapsed:.1f}s / {target_sec}s ({pct}%) | {total_ops:,} ops @ {mops:.2f} Mops/s", flush=True)
-            last_print = now
-    total_elapsed = max(0.001, time.time() - start_time)
+    for _ in procs:
+        try:
+            ops, acc = queue.get_nowait()
+            total_ops += ops
+            total_val += acc
+        except Exception:
+            pass
+    total_elapsed = max(0.001, time.perf_counter() - start_time)
     final_mops = (total_ops / total_elapsed) / 1e6
     gflops = final_mops * 12.0 / 1000.0
     print("-" * 60, flush=True)
-    print(f"[OK] SHARD {shard+1} FINISHED IN {total_elapsed:.2f}s!", flush=True)
+    print(f"[OK] SHARD {shard+1} FINISHED IN {total_elapsed:.2f}s! (CPU cores={cpu_workers}, GPU={gpu_result['gpu_backend']})", flush=True)
     print(f"Total Ops: {total_ops:,} | Sustained Compute: {final_mops:.2f} Mops/s ({gflops:.2f} GFLOPS)", flush=True)
     print("-" * 60, flush=True)
     out = {
@@ -76,9 +168,12 @@ def main():
         "total_shards": total,
         "target_seconds": target_sec,
         "elapsed_seconds": total_elapsed,
+        "cpu_workers": cpu_workers,
         "total_ops": total_ops,
         "mops": final_mops,
         "gflops": gflops,
+        "gpu_backend": gpu_result.get("gpu_backend", "none"),
+        "gpu_ops": gpu_result.get("gpu_ops", 0),
         "checksum": round(total_val % 10000, 4),
     }
     out_p = os.environ.get("SHAREDOTS_OUTPUT_PATH", "output.json")
@@ -88,6 +183,7 @@ def main():
     except Exception:
         pass
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     main()
 `;
 
@@ -264,7 +360,7 @@ export function buildJobStudioSpec(options: JobStudioSpecOptions) {
       name: `sustained-cpu-stress-${stressDuration}s`,
       runtime: "python" as const,
       execution: { strategy: "task-parallel" as const, workers: partitions, partitions },
-      resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "none" as const },
+      resources: { cpu: cpuReq, memory: `${memReqMb}MB`, gpu: "optional" as const },
       entrypoint: scriptFilename,
       args: ["--seconds", String(stressDuration), "--partitions", String(partitions)],
       sharedArtifacts,

@@ -6,6 +6,7 @@ import type { ArtifactRef } from "@sharedots/protocol";
 import {
   buildPresetMatrixMultSpec,
   buildPresetMonteCarloSpec,
+  buildPresetStressTestSpec,
   buildPresetWasmSpec,
   buildScriptJobSpec,
   constructDashboardUrl,
@@ -108,6 +109,18 @@ describe("CLI Job Runner & Presets Generator", () => {
     expect(spec.tasks).toHaveLength(3);
     expect(spec.tasks[0]?.args).toContain("--fuel");
     expect(spec.tasks[0]?.args).toContain("5000000");
+  });
+
+  it("buildPresetStressTestSpec generates all-core CPU + GPU stress test job spec", () => {
+    const spec = buildPresetStressTestSpec({ durationSec: 20, partitions: 2 });
+    expect(spec.name).toBe("all-core-stress-20s");
+    expect(spec.runtime).toBe("python");
+    expect(spec.resources.gpu).toBe("optional");
+    expect(spec.tasks).toHaveLength(2);
+    expect(spec.tasks[0]?.entrypoint).toBe("stress_test.py");
+    expect(spec.tasks[0]?.args).toContain("--seconds");
+    expect(spec.tasks[0]?.args).toContain("20");
+    expect(spec.aggregation?.type).toBe("collect-json");
   });
 });
 

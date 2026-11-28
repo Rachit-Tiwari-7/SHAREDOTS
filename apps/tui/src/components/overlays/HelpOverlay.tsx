@@ -60,7 +60,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({ onClose: _onClose }) =
             <Text bold color="white">
               TAB 4 & 5: JOBS & LOGS
             </Text>
-            <Text>{chalk.cyan("  1..4 (in Jobs) ")} Select compute preset</Text>
+            <Text>{chalk.cyan("  ↑ / ↓ (in Jobs)")} Select compute preset</Text>
             <Text>{chalk.cyan("  Enter          ")} Dispatch job across cluster</Text>
             <Text>{chalk.cyan("  a / c / d / t  ")} Filter log stream (All / Coord / Daemon / Tasks)</Text>
             <Text>{chalk.cyan("  l              ")} Cycle log level (ALL / INFO / WARN / ERROR)</Text>

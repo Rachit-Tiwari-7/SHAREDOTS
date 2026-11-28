@@ -1,6 +1,7 @@
 export {
   buildPresetMatrixMultSpec,
   buildPresetMonteCarloSpec,
+  buildPresetStressTestSpec,
   buildPresetWasmSpec,
   buildScriptJobSpec,
 } from "@sharedots/presets";

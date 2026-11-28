@@ -4,6 +4,7 @@ import {
   MONTE_CARLO_SCRIPT,
   buildPresetMatrixMultSpec,
   buildPresetMonteCarloSpec,
+  buildPresetStressTestSpec,
   buildPresetWasmSpec,
   buildScriptJobSpec,
   ensurePresetScriptFile,
@@ -27,8 +28,9 @@ export async function runInteractiveJobRunner(options: {
       console.log(`  [1] Monte Carlo Pi (Distributed stochastic sweep)`);
       console.log(`  [2] Matrix Multiplication (Distributed block matrix mult)`);
       console.log(`  [3] Custom Python (Execute custom Python script)`);
-      console.log(`  [4] WASM (WebAssembly compute execution)\n`);
-      presetChoice = await promptUser(`Select preset [1-4] (default 1): `);
+      console.log(`  [4] WASM (WebAssembly compute execution)`);
+      console.log(`  [5] All-Core CPU + GPU Stress Test (Max utilization benchmark)\n`);
+      presetChoice = await promptUser(`Select preset [1-5] (default 1): `);
     } else {
       presetChoice = "1";
     }
@@ -96,6 +98,15 @@ export async function runInteractiveJobRunner(options: {
       artifact = await room.uploadArtifact(wasmPath, "compute.wasm", { shared: true });
     }
     spec = buildPresetWasmSpec({ fuelLimit: fuel, partitions, artifact });
+  } else if (presetChoice === "5") {
+    let durationSec = 30;
+    if (process.stdin.isTTY) {
+      const dAns = await promptUser(`Stress duration in seconds (default 30): `);
+      durationSec = parseInt(dAns, 10) || 30;
+    }
+    const stressPath = ensurePresetScriptFile("stress_test.py");
+    const artifact = await room.uploadArtifact(stressPath, "stress_test.py", { shared: true });
+    spec = buildPresetStressTestSpec({ durationSec, partitions, artifact });
   } else {
     let trials = 20000;
     if (process.stdin.isTTY) {

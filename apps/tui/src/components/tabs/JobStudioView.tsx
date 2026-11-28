@@ -7,6 +7,7 @@ import {
   buildCustomPythonJobSpec,
   buildMatrixMultJobSpec,
   buildMonteCarloJobSpec,
+  buildStressTestJobSpec,
   buildWasmJobSpec,
 } from "../../services/presets.js";
 import { Badge } from "../common/Badge.js";
@@ -19,6 +20,7 @@ export const JobStudioView: React.FC = () => {
   const [matrixSize] = useState<number>(1000);
   const [partitions, setPartitions] = useState<number>(4);
   const [trials] = useState<number>(10000);
+  const [stressDurationSec] = useState<number>(30);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
 
@@ -41,6 +43,8 @@ export const JobStudioView: React.FC = () => {
       spec = buildMonteCarloJobSpec({ totalTrials: trials, partitions });
     } else if (preset?.id === "wasm_wasi") {
       spec = buildWasmJobSpec({ partitions });
+    } else if (preset?.id === "stress_test") {
+      spec = buildStressTestJobSpec({ durationSec: stressDurationSec, partitions });
     } else {
       spec = buildCustomPythonJobSpec({
         scriptPath: "workload.py",
@@ -63,11 +67,7 @@ export const JobStudioView: React.FC = () => {
       return;
     }
 
-    if (input === "1") setSelectedPresetIdx(0);
-    else if (input === "2") setSelectedPresetIdx(1);
-    else if (input === "3") setSelectedPresetIdx(2);
-    else if (input === "4") setSelectedPresetIdx(3);
-    else if (key.upArrow) {
+    if (key.upArrow) {
       setSelectedPresetIdx((prev) => (prev > 0 ? prev - 1 : AVAILABLE_PRESETS.length - 1));
     } else if (key.downArrow) {
       setSelectedPresetIdx((prev) => (prev < AVAILABLE_PRESETS.length - 1 ? prev + 1 : 0));
@@ -94,7 +94,7 @@ export const JobStudioView: React.FC = () => {
           </Text>
           <Box>
             <Text color="gray">
-              Select Preset: {chalk.cyan("[1..4]")} or {chalk.cyan("[↑/↓]")} │ Partitions:{" "}
+              Select Preset: {chalk.cyan("[↑/↓]")} │ Partitions:{" "}
               {chalk.cyan("[+/-]")}
             </Text>
           </Box>
@@ -112,7 +112,7 @@ export const JobStudioView: React.FC = () => {
                     color={isSelected ? "black" : "white"}
                     backgroundColor={isSelected ? "cyan" : undefined}
                   >
-                    {` [${idx + 1}] ${preset.name} `}
+                    {` ${isSelected ? "▶" : " "} ${preset.name} `}
                   </Text>
                   <Text color="gray"> ({preset.runtime})</Text>
                 </Box>
@@ -148,6 +148,11 @@ export const JobStudioView: React.FC = () => {
               {selectedPresetIdx === 1 && (
                 <Text>
                   {chalk.dim("Total Trials:   ")} {chalk.whiteBright(`${trials.toLocaleString()}`)}
+                </Text>
+              )}
+              {AVAILABLE_PRESETS[selectedPresetIdx]?.id === "stress_test" && (
+                <Text>
+                  {chalk.dim("Stress Window:  ")} {chalk.whiteBright(`${stressDurationSec}s (all cores + GPU)`)}
                 </Text>
               )}
               <Text>

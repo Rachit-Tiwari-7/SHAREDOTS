@@ -166,11 +166,6 @@ const AppContent: React.FC<{ initialTab?: number; onExit?: () => void }> = ({
     }
 
     // Tab hotkeys 1-5
-    // When on Tab 4 (JobStudioView), keys 1..4 are reserved for preset selection inside the view!
-    if (activeTab === 4 && (input === "1" || input === "2" || input === "3" || input === "4")) {
-      return;
-    }
-
     if (input === "1" || isF1 || isAlt1) {
       setActiveTab(1);
     } else if (input === "2" || isF2 || isAlt2) {
