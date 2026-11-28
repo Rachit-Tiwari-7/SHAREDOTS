@@ -15,7 +15,15 @@ import {
   type SdkTab,
 } from "./helpCatalog";
 import { CopyIconButton, MacTerminalBlock, highlightLine } from "./HelpCodeBlocks";
+import { MermaidDiagram } from "@/features/workspace/MermaidDiagram";
 import { DEFAULT_COORDINATOR_URL, LOCAL_COORDINATOR_URL } from "@/lib/siteConfig";
+
+const HELP_WORKSPACE_MERMAID = `flowchart LR
+    A["1. Notebook & Kaggle\\n(.ipynb · !pip · !kaggle)"] --> B["2. Coordinator Stage\\n(Artifacts & GPU Spread)"]
+    B -->|"Shard 0"| G1["GPU Worker A\\nCUDA / MPS / NumPy"]
+    B -->|"Shard 1"| G2["GPU Worker B\\nCUDA / MPS / NumPy"]
+    G1 & G2 -->|"Weights & Metrics"| C["3. FedAvg Reducer\\n(merged_model.json)"]
+    C --> D["4. Export & Test\\n(.json / .py Inference)"]`;
 
 interface Props {
   cliRoomId?: string | null;
@@ -202,12 +210,10 @@ pnpm --filter @sharedots/tui dev`;
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
-            <strong className="text-[#101828]">How It Works Under the Hood:</strong>{" "}
-            <span className="font-mono text-[11px]">
-              1. Notebook Cells → 2. Artifact Upload (/api/artifacts/upload) → 3. ResourceScheduler GPU Spread (Shard 0 Worker A + Shard 1 Worker B) → 4. Live __SD_METRIC__ Curve Stream → 5. FedAvg Weight Sync (merged_model.json) → 6. Live Export &amp; Inference Test
-            </span>
-          </div>
+          <MermaidDiagram
+            caption="How It Works Under the Hood"
+            chart={HELP_WORKSPACE_MERMAID}
+          />
 
           <div className="space-y-4">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFAFC] p-4 space-y-3 text-xs text-[#475467]">

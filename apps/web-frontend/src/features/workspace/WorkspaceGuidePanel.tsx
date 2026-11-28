@@ -5,6 +5,14 @@ import { ArrowRight, BookOpen, Cpu, Database, Download, FlaskConical, Layers } f
 import React from "react";
 import { MacTerminalBlock } from "@/features/help/HelpCodeBlocks";
 import { LOCAL_COORDINATOR_URL } from "@/lib/siteConfig";
+import { MermaidDiagram } from "./MermaidDiagram";
+
+const WORKSPACE_PIPELINE_MERMAID = `flowchart LR
+    A["1. Notebook & Kaggle\\n(.ipynb · !pip · !kaggle)"] --> B["2. Coordinator Stage\\n(Artifacts & GPU Spread)"]
+    B -->|"Shard 0"| G1["GPU Worker A\\nPyTorch CUDA / NumPy"]
+    B -->|"Shard 1"| G2["GPU Worker B\\nPyTorch CUDA / NumPy"]
+    G1 & G2 -->|"Weights & Metrics"| C["3. FedAvg Reducer\\n(merged_model.json)"]
+    C --> D["4. Export & Test\\n(.json / .py Inference)"]`;
 
 interface Props {
   cliRoomId?: string | null;
@@ -102,14 +110,10 @@ print(f"Running Shard {SHAREDOTS_SHARD + 1}/{SHAREDOTS_WORLD_SIZE} on {dev_label
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#D8DCE3] bg-white p-4 space-y-2">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#153026]">
-              End-to-End Pipeline Flow
-            </div>
-            <p className="font-mono text-[11px] leading-relaxed text-[#334155]">
-              [1. Write / Import .ipynb + !kaggle / !pip] → [2. Coordinator Spread Scheduling across GPUs] → [3. Parallel Shard Training + Live Loss Curve] → [4. FedAvg Weight Sync → merged_model.json] → [5. Download (.json / .py) &amp; Test Predictions]
-            </p>
-          </div>
+          <MermaidDiagram
+            caption="End-to-End Pipeline Flow"
+            chart={WORKSPACE_PIPELINE_MERMAID}
+          />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5">
