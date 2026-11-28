@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Link2 } from "lucide-react";
+import { Check, Share2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { buildSectionSharePath, type DocsNavKind } from "./docsSectionMeta";
 
@@ -114,7 +114,7 @@ export function SectionAnchorHeading({
             : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
         }`}
       >
-        <Link2 className={`h-3.5 w-3.5 ${copied ? "text-emerald-600" : "text-[#1E293B]"}`} />
+        <Share2 className={`h-3.5 w-3.5 ${copied ? "text-emerald-600" : "text-[#1E293B]"}`} />
         <span
           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
             copied
