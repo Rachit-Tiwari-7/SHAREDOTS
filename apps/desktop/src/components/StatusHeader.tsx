@@ -1,96 +1,121 @@
-import { Pause, Play, Power, ShieldCheck } from "lucide-react";
+import { Pause, Play, PowerOff, RefreshCw } from "lucide-react";
+import appIcon from "../assets/sharedots-icon.png";
 
 interface Props {
   isRunning: boolean;
   isPaused: boolean;
-  workerId?: string;
-  coordinatorUrl?: string;
   roomId?: string;
+  coordinatorUrl?: string;
   onTogglePause: () => void;
-  onOpenJoin: () => void;
+  onDisconnect: () => void;
+  onOpenSwitchRoom: () => void;
 }
 
 export function StatusHeader({
   isRunning,
   isPaused,
-  workerId,
   roomId,
+  coordinatorUrl,
   onTogglePause,
-  onOpenJoin,
+  onDisconnect,
+  onOpenSwitchRoom,
 }: Props) {
-  let statusBadge = "bg-rose-500/20 text-rose-300 border-rose-500/40";
-  let statusText = "DISCONNECTED";
-  let dotColor = "bg-rose-400";
+  let badgeClass = "border-zinc-700/80 bg-zinc-900/90 text-zinc-400";
+  let dotClass = "bg-zinc-500";
+  let statusLabel = "STANDBY";
 
   if (isRunning) {
     if (isPaused) {
-      statusBadge = "bg-amber-500/20 text-amber-300 border-amber-500/40";
-      statusText = "PAUSED";
-      dotColor = "bg-amber-400";
+      badgeClass = "border-amber-500/30 bg-amber-500/10 text-amber-300";
+      dotClass = "bg-amber-400";
+      statusLabel = "PAUSED";
     } else {
-      statusBadge = "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
-      statusText = "CONTRIBUTING";
-      dotColor = "bg-emerald-400";
+      badgeClass = "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+      dotClass = "bg-emerald-400";
+      statusLabel = "CONTRIBUTING";
     }
   }
 
   return (
-    <div className="border-b border-slate-800 bg-navy-900 px-4 py-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md border border-blue-500/40 bg-blue-500/10 font-mono text-xs font-bold text-blue-400">
-            SD
-          </div>
-          <div>
-            <div className="text-xs font-bold tracking-tight text-white flex items-center gap-1.5">
-              <span>Sharedots Mesh</span>
-              {isRunning && (
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              )}
+    <header className="border-b border-white/[0.08] bg-[#0B0B0E] px-5 py-3.5">
+      <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src={appIcon}
+            alt="Sharedots"
+            className="h-8 w-8 rounded-lg border border-white/10 object-cover shadow-sm"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
+                Sharedots Desktop
+              </h1>
+              <span className="rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                v0.1.0
+              </span>
             </div>
-            <div className="font-mono text-[10px] text-slate-400">
-              {roomId ? `Room: #${roomId}` : "No active room"}
-            </div>
+            <p className="truncate font-mono text-[11px] text-zinc-500">
+              {isRunning && roomId
+                ? `Room #${roomId}${coordinatorUrl ? ` · ${coordinatorUrl.replace(/^https?:\/\//, "")}` : ""}`
+                : "Worker Node Standby · Ready to join a compute room"}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <span
-            className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${statusBadge}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium tracking-wide ${badgeClass}`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${dotColor} ${isRunning && !isPaused ? "animate-pulse" : ""}`}
+              className={`h-1.5 w-1.5 rounded-full ${dotClass} ${
+                isRunning && !isPaused ? "animate-pulse" : ""
+              }`}
             />
-            {statusText}
+            {statusLabel}
           </span>
 
-          {isRunning ? (
-            <button
-              type="button"
-              onClick={onTogglePause}
-              className="flex h-6 w-6 items-center justify-center rounded border border-slate-700 bg-navy-850 text-slate-300 hover:border-slate-500 hover:text-white"
-              title={isPaused ? "Resume Compute" : "Pause Compute"}
-            >
-              {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenJoin}
-              className="flex items-center gap-1 rounded bg-blue-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-blue-500"
-            >
-              <Power className="h-2.5 w-2.5" />
-              Join
-            </button>
+          {isRunning && (
+            <>
+              <button
+                type="button"
+                onClick={onTogglePause}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/[0.09] bg-white/[0.04] px-2.5 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
+              >
+                {isPaused ? (
+                  <>
+                    <Play className="h-3 w-3 text-[#CF9FFF]" />
+                    <span>Resume</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="h-3 w-3 text-amber-300" />
+                    <span>Pause</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenSwitchRoom}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.09] bg-white/[0.04] text-zinc-400 transition hover:border-white/20 hover:text-zinc-100"
+                title="Switch Compute Room"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onDisconnect}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-300 transition hover:border-rose-500/40 hover:bg-rose-500/20"
+                title="Disconnect from Room"
+              >
+                <PowerOff className="h-3 w-3" />
+                <span>Leave</span>
+              </button>
+            </>
           )}
         </div>
       </div>
-
-      {workerId && (
-        <div className="mt-2 text-[10px] font-mono text-slate-500 truncate">
-          Node ID: {workerId}
-        </div>
-      )}
-    </div>
+    </header>
   );
 }

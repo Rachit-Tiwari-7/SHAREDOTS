@@ -26,6 +26,7 @@ pub struct SharedotsWorkerSupervisor {
     is_running: Arc<AtomicBool>,
     is_paused: Arc<AtomicBool>,
     active_config: Arc<Mutex<Option<WorkerConfig>>>,
+    system: Arc<Mutex<System>>,
     metrics_tx: broadcast::Sender<WorkerMetrics>,
 }
 
@@ -38,11 +39,15 @@ impl Default for SharedotsWorkerSupervisor {
 impl SharedotsWorkerSupervisor {
     pub fn new() -> Self {
         let (metrics_tx, _) = broadcast::channel(32);
+        let mut sys = System::new();
+        sys.refresh_cpu_all();
+        sys.refresh_memory();
         Self {
             shutdown_tx: Arc::new(Mutex::new(None)),
             is_running: Arc::new(AtomicBool::new(false)),
             is_paused: Arc::new(AtomicBool::new(false)),
             active_config: Arc::new(Mutex::new(None)),
+            system: Arc::new(Mutex::new(sys)),
             metrics_tx,
         }
     }
@@ -64,9 +69,12 @@ impl SharedotsWorkerSupervisor {
     }
 
     pub async fn get_metrics(&self) -> WorkerMetrics {
-        let mut sys = System::new();
-        sys.refresh_cpu_all();
-        sys.refresh_memory();
+        let (cpu_usage, memory_used_bytes, memory_total_bytes) = {
+            let mut sys = self.system.lock().await;
+            sys.refresh_cpu_all();
+            sys.refresh_memory();
+            (sys.global_cpu_usage(), sys.used_memory(), sys.total_memory())
+        };
 
         let cfg = self.active_config.lock().await;
         let worker_id = cfg.as_ref().map(|c| c.worker_id.clone());
@@ -79,9 +87,9 @@ impl SharedotsWorkerSupervisor {
             worker_id,
             coordinator_url,
             room_id,
-            cpu_usage: sys.global_cpu_usage(),
-            memory_used_bytes: sys.used_memory(),
-            memory_total_bytes: sys.total_memory(),
+            cpu_usage,
+            memory_used_bytes,
+            memory_total_bytes,
         }
     }
 

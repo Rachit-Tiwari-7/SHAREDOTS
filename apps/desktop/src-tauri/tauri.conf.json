@@ -13,9 +13,12 @@
     "windows": [
       {
         "title": "Sharedots Desktop",
-        "width": 380,
-        "height": 560,
-        "resizable": false,
+        "width": 940,
+        "height": 660,
+        "minWidth": 760,
+        "minHeight": 540,
+        "resizable": true,
+        "center": true,
         "decorations": true,
         "transparent": false,
         "visible": true

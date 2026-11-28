@@ -11,14 +11,21 @@ use tauri::Manager;
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            let open_item = MenuItem::with_id(app, "open", "Open Dashboard", true, None::<&str>)?;
-            let pause_item = MenuItem::with_id(app, "pause", "Toggle Pause", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Exit Sharedots", true, None::<&str>)?;
+            let open_item = MenuItem::with_id(app, "open", "Open Sharedots Desktop", true, None::<&str>)?;
+            let pause_item = MenuItem::with_id(app, "pause", "Toggle Compute Pause", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_item, &pause_item, &quit_item])?;
 
-            let _tray = TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
                 .show_menu_on_left_click(false)
+                .tooltip("Sharedots Desktop");
+
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+
+            let _tray = tray_builder
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => {
                         if let Some(window) = app.get_webview_window("main") {
@@ -56,7 +63,6 @@ fn main() {
                         }
                     }
                 })
-                .tooltip("Sharedots Desktop Companion")
                 .build(app)?;
 
             Ok(())
@@ -64,12 +70,12 @@ fn main() {
         .manage(DesktopSupervisorState::new())
         .invoke_handler(tauri::generate_handler![
             commands::get_worker_status,
+            commands::get_host_info,
             commands::join_room,
+            commands::disconnect_room,
             commands::toggle_pause,
             commands::update_limits,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sharedots desktop application");
 }
-
-

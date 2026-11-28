@@ -1,7 +1,24 @@
 use crate::supervisor::DesktopSupervisorState;
+use serde::Serialize;
 use serde_json::Value;
+use sharedots_daemon::hardware::discover_capabilities;
+use sharedots_daemon::protocol::WorkerLimits;
 use sharedots_daemon::supervisor::WorkerMetrics;
 use tauri::State;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct HostInfo {
+    pub hostname: String,
+    pub os: String,
+    pub arch: String,
+    pub cpu_cores: u32,
+    pub cpu_model: String,
+    pub memory_total_bytes: u64,
+    pub gpu_models: Vec<String>,
+    pub supported_runtimes: Vec<String>,
+    pub python_version: Option<String>,
+    pub numpy_version: Option<String>,
+}
 
 fn decode_invite_code(code: &str) -> Option<(String, String, String)> {
     let trimmed = code.trim();
@@ -19,7 +36,6 @@ fn decode_invite_code(code: &str) -> Option<(String, String, String)> {
         return None;
     }
 
-    // Standard / URL-safe base64 decode
     let decoded = base64_url_decode(&b64)?;
     let parsed: Value = serde_json::from_slice(&decoded).ok()?;
 
@@ -35,7 +51,6 @@ fn base64_url_decode(input: &str) -> Option<Vec<u8>> {
     while s.len() % 4 != 0 {
         s.push('=');
     }
-    // Simple custom or standard base64 decoding
     use std::io::Read;
     let mut reader = base64_reader(&s)?;
     let mut out = Vec::new();
@@ -44,7 +59,6 @@ fn base64_url_decode(input: &str) -> Option<Vec<u8>> {
 }
 
 fn base64_reader(s: &str) -> Option<impl std::io::Read> {
-    // Rust standard hex/base64 or simple decode
     let chars: Vec<u8> = s.bytes().collect();
     let mut bytes = Vec::new();
     let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -73,6 +87,32 @@ pub async fn get_worker_status(state: State<'_, DesktopSupervisorState>) -> Resu
 }
 
 #[tauri::command]
+pub async fn get_host_info() -> Result<HostInfo, String> {
+    tokio::task::spawn_blocking(|| {
+        let limits = WorkerLimits {
+            cpu_limit_percent: None,
+            memory_limit_bytes: None,
+            gpu_enabled: true,
+        };
+        let (caps, hw) = discover_capabilities("host-probe", limits, "online", true);
+        HostInfo {
+            hostname: caps.hostname,
+            os: caps.operating_system,
+            arch: caps.architecture,
+            cpu_cores: caps.cpu.cores,
+            cpu_model: caps.cpu.model,
+            memory_total_bytes: caps.memory.total,
+            gpu_models: caps.gpus.into_iter().map(|g| g.model).collect(),
+            supported_runtimes: caps.supported_runtimes,
+            python_version: hw.python_version,
+            numpy_version: hw.numpy_version,
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn join_room(
     state: State<'_, DesktopSupervisorState>,
     invite_code_or_url: String,
@@ -80,7 +120,6 @@ pub async fn join_room(
     let (coordinator, room_id, token) = if let Some(triple) = decode_invite_code(&invite_code_or_url) {
         triple
     } else {
-        // Fallback for bare coordinator URL
         let coord = if invite_code_or_url.trim().is_empty() {
             "https://sharedots.onrender.com".to_string()
         } else {
@@ -94,9 +133,14 @@ pub async fn join_room(
     };
 
     state
-        .join(coordinator, room_id, token, Some(50.0), Some(4096), false)
+        .join(coordinator, room_id, token)
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn disconnect_room(state: State<'_, DesktopSupervisorState>) -> Result<(), String> {
+    state.disconnect().await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -106,13 +150,15 @@ pub fn toggle_pause(state: State<'_, DesktopSupervisorState>, paused: bool) -> R
 }
 
 #[tauri::command]
-pub fn update_limits(
-    _state: State<'_, DesktopSupervisorState>,
-    _cpu_limit: Option<f64>,
-    _memory_limit_mb: Option<u64>,
-    _gpu: Option<bool>,
+pub async fn update_limits(
+    state: State<'_, DesktopSupervisorState>,
+    cpu_limit: Option<f64>,
+    memory_limit_mb: Option<u64>,
+    gpu: Option<bool>,
 ) -> Result<(), String> {
-    // Dynamic limits update in supervisor
+    state
+        .set_limits(cpu_limit, memory_limit_mb, gpu.unwrap_or(false))
+        .await;
     Ok(())
 }
 
@@ -122,7 +168,6 @@ mod tests {
 
     #[test]
     fn test_decode_invite_code_valid() {
-        // {"c":"http://127.0.0.1:4000","r":"room-1","t":"sec-1"} in base64url
         let code = "sd_join_eyJjIjoiaHR0cDovLzEyNy4wLjAuMTo0MDAwIiwiciI6InJvb20tMSIsInQiOiJzZWMtMSJ9";
         let res = decode_invite_code(code).expect("should decode valid invite code");
         assert_eq!(res.0, "http://127.0.0.1:4000");
@@ -146,4 +191,3 @@ mod tests {
         assert!(decode_invite_code("sd_join_invalid_non_json").is_none());
     }
 }
-
