@@ -260,6 +260,9 @@ pub fn discover_capabilities(
     let mut supported_runtimes = Vec::new();
     if python_executable.is_some() {
         supported_runtimes.push("python".to_string());
+        if limits.gpu_enabled && !gpus.is_empty() {
+            supported_runtimes.push("gpu".to_string());
+        }
     }
     if wasm_available {
         supported_runtimes.push("wasm".to_string());

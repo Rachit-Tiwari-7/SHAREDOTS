@@ -59,6 +59,7 @@ impl PythonExecutor {
             &[
                 "PATH",
                 "SYSTEMROOT",
+                "SYSTEMDRIVE",
                 "WINDIR",
                 "COMSPEC",
                 "PATHEXT",
@@ -67,16 +68,50 @@ impl PythonExecutor {
                 "LOCALAPPDATA",
                 "APPDATA",
                 "USERPROFILE",
+                "PROGRAMFILES",
+                "PROGRAMDATA",
                 "NUMBER_OF_PROCESSORS",
                 "PROCESSOR_ARCHITECTURE",
+                "VIRTUAL_ENV",
+                "CONDA_PREFIX",
             ]
         } else {
-            &["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"]
+            &["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "VIRTUAL_ENV", "CONDA_PREFIX"]
         };
         for key in allowlist {
             if let Ok(val) = std::env::var(key) {
                 cmd.env(key, val);
             }
+        }
+
+        // Sandbox ML library & model download caches inside task directory unless overridden below
+        let ml_cache_dir = ctx.work_dir.join(".ml-cache");
+        let _ = std::fs::create_dir_all(&ml_cache_dir);
+        cmd.env("KAGGLEHUB_CACHE", &ml_cache_dir);
+        cmd.env("HF_HOME", ml_cache_dir.join("huggingface"));
+        cmd.env("TORCH_HOME", ml_cache_dir.join("torch"));
+
+        // Propagate or isolate GPU accelerator visibility based on worker contribution policy
+        if ctx.gpu_enabled && manifest.resources.gpu != "none" {
+            cmd.env("SHAREDOTS_GPU_ENABLED", "1");
+            cmd.env("PYTORCH_ENABLE_MPS_FALLBACK", "1");
+            for gpu_key in [
+                "CUDA_VISIBLE_DEVICES",
+                "CUDA_PATH",
+                "CUDA_HOME",
+                "ROCM_PATH",
+                "HIP_VISIBLE_DEVICES",
+                "HSA_OVERRIDE_GFX_VERSION",
+                "NVIDIA_VISIBLE_DEVICES",
+            ] {
+                if let Ok(val) = std::env::var(gpu_key) {
+                    cmd.env(gpu_key, val);
+                }
+            }
+        } else {
+            cmd.env("SHAREDOTS_GPU_ENABLED", "0");
+            cmd.env("CUDA_VISIBLE_DEVICES", "");
+            cmd.env("HIP_VISIBLE_DEVICES", "");
         }
 
         // Constrain BLAS/OpenMP thread pools to task's CPU allocation
@@ -279,5 +314,104 @@ async fn kill_process_tree(pid: Option<u32>) {
             .stderr(Stdio::null())
             .status()
             .await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hardware::probe_python_with_numpy;
+    use crate::protocol::{TaskManifest, TaskResources};
+    use std::collections::BTreeMap;
+    use tokio::sync::{mpsc, watch};
+    use uuid::Uuid;
+
+    #[tokio::test]
+    async fn python_executor_propagates_and_masks_gpu_env() {
+        let (Some(py_exe), _, _) = probe_python_with_numpy() else {
+            return;
+        };
+        let exec = PythonExecutor::new(py_exe);
+        let tmp = std::env::temp_dir().join(format!("sd-py-gpu-test-{}", Uuid::new_v4()));
+        let input_dir = tmp.join("in");
+        let work_dir = tmp.join("work");
+        let output_dir = tmp.join("out");
+        std::fs::create_dir_all(&input_dir).unwrap();
+        std::fs::create_dir_all(&work_dir).unwrap();
+        std::fs::create_dir_all(&output_dir).unwrap();
+
+        let script = r#"import json, os
+with open(os.environ["SHAREDOTS_OUTPUT_PATH"], "w") as f:
+    json.dump({
+        "gpu": os.environ.get("SHAREDOTS_GPU_ENABLED"),
+        "cuda": os.environ.get("CUDA_VISIBLE_DEVICES"),
+    }, f)
+"#;
+        std::fs::write(input_dir.join("check_gpu.py"), script).unwrap();
+
+        let manifest = TaskManifest {
+            job_id: "job-1".to_string(),
+            task_id: "task-1".to_string(),
+            room_id: "room-1".to_string(),
+            attempt: 1,
+            runtime: "python".to_string(),
+            entrypoint: "check_gpu.py".to_string(),
+            args: vec![],
+            env: BTreeMap::new(),
+            inputs: vec![],
+            output_filename: "out.json".to_string(),
+            timeout_sec: 15,
+            resources: TaskResources {
+                cpu: 1.0,
+                memory_bytes: 256 * 1024 * 1024,
+                gpu: "preferred".to_string(),
+            },
+            metadata: None,
+        };
+
+        let (log_tx, _log_rx) = mpsc::unbounded_channel();
+        let (_cancel_tx, cancel_rx) = watch::channel(false);
+        let out_enabled = output_dir.join("enabled.json");
+        exec.execute(
+            &manifest,
+            TaskRunContext {
+                work_dir: work_dir.clone(),
+                input_dir: input_dir.clone(),
+                output_path: out_enabled.clone(),
+                memory_limit_bytes: Some(512 * 1024 * 1024),
+                gpu_enabled: true,
+                log_tx,
+                cancel_rx,
+            },
+        )
+        .await
+        .expect("python task with gpu_enabled=true should pass");
+        let parsed: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&out_enabled).unwrap()).unwrap();
+        assert_eq!(parsed["gpu"], "1");
+
+        let (log_tx2, _log_rx2) = mpsc::unbounded_channel();
+        let (_cancel_tx2, cancel_rx2) = watch::channel(false);
+        let out_disabled = output_dir.join("disabled.json");
+        exec.execute(
+            &manifest,
+            TaskRunContext {
+                work_dir,
+                input_dir,
+                output_path: out_disabled.clone(),
+                memory_limit_bytes: Some(512 * 1024 * 1024),
+                gpu_enabled: false,
+                log_tx: log_tx2,
+                cancel_rx: cancel_rx2,
+            },
+        )
+        .await
+        .expect("python task with gpu_enabled=false should pass");
+        let parsed2: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&out_disabled).unwrap()).unwrap();
+        assert_eq!(parsed2["gpu"], "0");
+        assert_eq!(parsed2["cuda"], "");
+
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

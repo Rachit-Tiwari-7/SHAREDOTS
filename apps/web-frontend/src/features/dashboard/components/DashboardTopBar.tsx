@@ -3,7 +3,14 @@
 import { Globe, KeyRound, Menu, Plus, Settings, Sparkles, Terminal } from "lucide-react";
 import { CircuitLogoSvg } from "@/components/logo";
 
-export type TopSubTab = "overview" | "processes" | "firewall" | "jobs" | "benchmarks" | "logs";
+export type TopSubTab =
+  | "overview"
+  | "processes"
+  | "firewall"
+  | "jobs"
+  | "workspace"
+  | "benchmarks"
+  | "logs";
 
 interface BrowserBarProps {
   cliRoomId: string | null;
@@ -130,6 +137,14 @@ export function DashboardTopNav({
 
         <button type="button" onClick={() => onSelectTab("jobs")} className={tabClass(topTab === "jobs")}>
           DAG Topology
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectTab("workspace")}
+          className={tabClass(topTab === "workspace")}
+        >
+          Workspace
         </button>
 
         <button type="button" onClick={() => onSelectTab("benchmarks")} className={tabClass(topTab === "benchmarks")}>

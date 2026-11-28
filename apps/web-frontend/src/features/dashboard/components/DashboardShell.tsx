@@ -40,6 +40,11 @@ const JobStudioPanel = dynamic(
   { loading: () => <PanelLoadingFallback label="job studio" /> },
 );
 
+const WorkspacePanel = dynamic(
+  () => import("@/features/workspace").then((m) => m.WorkspacePanel),
+  { loading: () => <PanelLoadingFallback label="ML workspace" /> },
+);
+
 const BenchmarksPanel = dynamic(
   () => import("@/features/benchmarks").then((m) => m.BenchmarksPanel),
   { loading: () => <PanelLoadingFallback label="benchmarks" /> },
@@ -277,7 +282,13 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
             }
             onSelectTab={(tab) => {
               const nextNav: SidebarNav =
-                tab === "benchmarks" ? "reports" : tab === "jobs" ? "backups" : "servers";
+                tab === "benchmarks"
+                  ? "reports"
+                  : tab === "jobs"
+                    ? "backups"
+                    : tab === "workspace"
+                      ? "workspace"
+                      : "servers";
               navigateDashboard(nextNav, tab);
             }}
             onOpenSettings={() => setSidebarNav("settings")}
@@ -510,6 +521,16 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
                     initialToken={cliToken || undefined}
                     initialCoordinator={cliCoordinator || undefined}
                     onJobSubmitted={() => setTopTab("processes")}
+                  />
+                )}
+
+                {topTab === "workspace" && (
+                  <WorkspacePanel
+                    rooms={rooms}
+                    workers={workers}
+                    initialRoomId={cliRoomId || undefined}
+                    initialToken={cliToken || undefined}
+                    initialCoordinator={cliCoordinator || undefined}
                   />
                 )}
 

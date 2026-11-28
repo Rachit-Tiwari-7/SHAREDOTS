@@ -26,6 +26,7 @@ pub struct TaskRunContext {
     pub input_dir: PathBuf,
     pub output_path: PathBuf,
     pub memory_limit_bytes: Option<u64>,
+    pub gpu_enabled: bool,
     pub log_tx: mpsc::UnboundedSender<LogEvent>,
     pub cancel_rx: watch::Receiver<bool>,
 }
@@ -93,7 +94,7 @@ impl ExecutorRegistry {
             }
             "wasm" => self.wasm.execute(manifest, ctx).await,
             "container" => self.container.execute(manifest, ctx).await,
-            "gpu" => self.gpu.execute(manifest).await,
+            "gpu" => self.gpu.execute(manifest, ctx, self.python.as_ref()).await,
             other => Err(ExecutorError::NotImplemented(format!(
                 "runtime '{}' is not implemented yet",
                 other

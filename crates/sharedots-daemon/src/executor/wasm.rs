@@ -358,6 +358,7 @@ mod tests {
             input_dir: input_dir.clone(),
             output_path: output_dir.join("out.txt"),
             memory_limit_bytes: Some(128 * 1024 * 1024),
+            gpu_enabled: false,
             log_tx,
             cancel_rx,
         };
@@ -392,6 +393,7 @@ mod tests {
             input_dir,
             output_path: output_dir.join("loop.txt"),
             memory_limit_bytes: Some(64 * 1024 * 1024),
+            gpu_enabled: false,
             log_tx: log_tx2,
             cancel_rx: cancel_rx2,
         };

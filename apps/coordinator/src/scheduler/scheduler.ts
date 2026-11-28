@@ -98,6 +98,11 @@ export class ResourceScheduler {
   select(task: SchedulableTask, workers: SchedulableWorker[]): SchedulableWorker | null {
     const scored: Array<{ worker: SchedulableWorker; score: number }> = [];
 
+    const activeCounts = new Map<string, number>();
+    for (const r of this.reservations.values()) {
+      activeCounts.set(r.workerId, (activeCounts.get(r.workerId) ?? 0) + 1);
+    }
+
     for (const worker of workers) {
       if (worker.status === "offline") continue;
       if (!worker.capabilities.supportedRuntimes.includes(task.runtime)) continue;
@@ -124,23 +129,27 @@ export class ResourceScheduler {
         if (matchingGpus.length === 0) continue;
       }
 
-      // Compute multi-factor score
+      // Compute multi-factor score with explicit GPU spread across peers
       const freeCpuRatio = cap.maxCpu > 0 ? cap.freeCpu / cap.maxCpu : 0;
       const freeMemRatio = cap.maxMemoryBytes > 0 ? cap.freeMemoryBytes / cap.maxMemoryBytes : 0;
+      const freeGpuRatio = cap.maxGpus > 0 ? cap.freeGpus / cap.maxGpus : 0;
+      const activeTasksOnWorker = activeCounts.get(worker.workerId) ?? 0;
+      const spreadPenalty = Math.min(0.45, activeTasksOnWorker * 0.14);
       const liveLoadPenalty = (worker.capabilities.cpu.utilization / 100) * 0.2;
       const totalHistory = worker.completedTasks + worker.failedTasks;
       const failureRate = totalHistory > 0 ? worker.failedTasks / totalHistory : 0;
       const networkPenalty = Math.min(0.15, ((worker.heartbeatJitterMs ?? 0) / 5000) * 0.15);
       const gpuBonus =
-        task.resources.gpu === "optional" && cap.freeGpus > 0 ? 0.1 : 0;
+        task.resources.gpu !== "none" && cap.freeGpus > 0 ? 0.15 + freeGpuRatio * 0.25 : 0;
       const priorityFactor = 1 + (task.priority - 50) / 1000;
 
       // Prefer spreading work across workers with higher free ratio & capacity
       const score =
-        (freeCpuRatio * 0.45 +
-          freeMemRatio * 0.30 +
-          (cap.freeCpu / (cap.freeCpu + 4)) * 0.15 +
+        (freeCpuRatio * 0.40 +
+          freeMemRatio * 0.28 +
+          (cap.freeCpu / (cap.freeCpu + 4)) * 0.12 +
           gpuBonus -
+          spreadPenalty -
           liveLoadPenalty -
           failureRate * 0.35 -
           networkPenalty) *

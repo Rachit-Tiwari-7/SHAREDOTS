@@ -170,6 +170,7 @@ pub fn spawn_task_execution(
             input_dir: input_dir.clone(),
             output_path: output_path.clone(),
             memory_limit_bytes: config.memory_limit_bytes,
+            gpu_enabled: config.gpu_enabled && manifest.resources.gpu != "none",
             log_tx,
             cancel_rx,
         };

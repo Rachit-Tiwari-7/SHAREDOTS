@@ -11,6 +11,7 @@ import { useNotificationsSnapshot } from "@/lib/notificationsStore";
 import { APP_ROUTES } from "@/lib/routes";
 import {
   Bell,
+  Code2,
   ChevronDown,
   CreditCard,
   FileText,
@@ -37,6 +38,7 @@ export type SidebarNav =
   | "servers"
   | "reports"
   | "backups"
+  | "workspace"
   | "notifications"
   | "finances"
   | "settings"
@@ -283,6 +285,23 @@ export function DashboardSidebar({
             >
               <Layers className="h-4 w-4" />
               <span>Job Shards</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectSidebar("workspace");
+                onSelectTopTab("workspace");
+                closeMobile();
+              }}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
+                sidebarNav === "workspace"
+                  ? "bg-[#B9F046] text-[#0A0B0D]"
+                  : "text-[#9CA3AF] hover:bg-[#1C1F23] hover:text-white"
+              }`}
+            >
+              <Code2 className="h-4 w-4" />
+              <span>ML Workspace</span>
             </button>
 
             <button

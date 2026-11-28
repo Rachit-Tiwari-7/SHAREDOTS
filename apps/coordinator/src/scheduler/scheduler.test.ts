@@ -231,4 +231,45 @@ describe("ResourceScheduler", () => {
     const reassigned = scheduler.select(t1, [{ ...w1, status: "offline" }, w2]);
     expect(reassigned?.workerId).toBe("w-2");
   });
+
+  it("spreads multi-shard optional/required GPU jobs evenly across connected GPU nodes", () => {
+    const scheduler = new ResourceScheduler();
+    const makeGpuNode = (id: string) =>
+      makeWorker({
+        workerId: id,
+        capabilities: {
+          workerId: id,
+          hostname: id,
+          operatingSystem: "windows",
+          architecture: "x86_64",
+          cpu: { model: "CPU", cores: 8, utilization: 10 },
+          memory: { total: 32 * 1024 ** 3, available: 24 * 1024 ** 3, utilization: 25 },
+          gpus: [
+            {
+              vendor: "NVIDIA",
+              model: "RTX GPU",
+              memoryTotal: 12 * 1024 ** 3,
+              memoryAvailable: 10 * 1024 ** 3,
+              utilization: 10,
+              supportedBackends: ["cuda"],
+            },
+          ],
+          supportedRuntimes: ["python", "gpu"],
+          status: "online",
+          limits: { gpuEnabled: true },
+        },
+      });
+
+    const gpuA = makeGpuNode("gpu-node-a");
+    const gpuB = makeGpuNode("gpu-node-b");
+
+    const t0 = makeTask({ taskId: "ml-0", resources: { cpu: 1, memoryBytes: 1024 ** 3, gpu: "optional" } });
+    const first = scheduler.select(t0, [gpuA, gpuB]);
+    expect(first?.workerId).toBe("gpu-node-a");
+    scheduler.reserve(t0, first!.workerId);
+
+    const t1 = makeTask({ taskId: "ml-1", resources: { cpu: 1, memoryBytes: 1024 ** 3, gpu: "optional" } });
+    const second = scheduler.select(t1, [gpuA, gpuB]);
+    expect(second?.workerId).toBe("gpu-node-b");
+  });
 });

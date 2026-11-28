@@ -4,7 +4,7 @@ export const PROTOCOL_VERSION = 1 as const;
 export const SUPPORTED_PROTOCOL_VERSIONS = [1] as const;
 export const MAX_CONTROL_FRAME_BYTES = 256 * 1024; // 256 KB
 
-export const SUPPORTED_RUNTIMES = ["python", "wasm", "container"] as const;
+export const SUPPORTED_RUNTIMES = ["python", "wasm", "container", "gpu"] as const;
 export const ALL_RUNTIMES = [
   "python",
   "container",

@@ -41,6 +41,7 @@ export const VALID_SIDEBAR_NAVS = [
   "servers",
   "reports",
   "backups",
+  "workspace",
   "notifications",
   "finances",
   "settings",
@@ -52,6 +53,7 @@ export const VALID_TOP_TABS = [
   "processes",
   "firewall",
   "jobs",
+  "workspace",
   "benchmarks",
   "logs",
 ] as const;
