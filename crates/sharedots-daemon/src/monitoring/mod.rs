@@ -502,7 +502,15 @@ impl ResourceMonitor {
     pub fn sample_with_tasks(&mut self, active_tasks: usize) -> ResourceSnapshot {
         self.sys.refresh_cpu_usage();
         self.sys.refresh_memory();
-        self.sys.refresh_processes(ProcessesToUpdate::All, true);
+
+        let should_probe = self
+            .last_probe_at
+            .map(|t| t.elapsed().as_secs_f64() >= 30.0)
+            .unwrap_or(true);
+
+        if should_probe {
+            self.sys.refresh_processes(ProcessesToUpdate::All, true);
+        }
 
         let cpu_util = (self.sys.global_cpu_usage() as f64).clamp(0.0, 100.0);
         let total = self.sys.total_memory().max(1);
@@ -510,11 +518,6 @@ impl ResourceMonitor {
         let mem_util = (((total - avail) as f64 / total as f64) * 100.0).clamp(0.0, 100.0);
 
         let (net_adapter_name, total_rx, total_tx, rx_kbps, tx_kbps) = self.sample_network_totals();
-
-        let should_probe = self
-            .last_probe_at
-            .map(|t| t.elapsed().as_secs_f64() >= 3.0)
-            .unwrap_or(true);
 
         if should_probe {
             #[cfg(target_os = "windows")]
@@ -547,16 +550,12 @@ impl ResourceMonitor {
         }
 
         let overlay = self.cached_probe.clone().unwrap_or_default();
-        let gpu_adapters = if overlay.gpu_adapters.is_empty() {
-            probe_nvidia_adapters()
-        } else {
-            overlay.gpu_adapters
-        };
+        let gpu_adapters = overlay.gpu_adapters;
 
         let gpu_utilizations = if self.gpu_enabled {
-            discover_all_gpus(total, avail)
-                .into_iter()
-                .map(|g| g.utilization.unwrap_or(0.0))
+            gpu_adapters
+                .iter()
+                .filter_map(|g| g.utilization_pct)
                 .collect()
         } else {
             Vec::new()
