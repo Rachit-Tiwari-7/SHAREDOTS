@@ -11,14 +11,14 @@ const BRAND_BORDER = "#1E2D3D";
 const TEXT_PRIMARY = "#F1F5F9";
 const TEXT_MUTED = "#94A3B8";
 
-/** Map nav kind â†’ short label shown on the card */
+/** Map nav kind -> short label shown on the card */
 const NAV_LABEL: Record<string, string> = {
   help: "Help & Reference",
   "workspace-guide": "ML Workspace Guide",
 };
 
 function truncate(str: string, max: number): string {
-  return str.length <= max ? str : str.slice(0, max - 1) + "â€¦";
+  return str.length <= max ? str : str.slice(0, max - 1) + "\u2026";
 }
 
 export async function GET(req: NextRequest) {
@@ -219,7 +219,7 @@ export async function GET(req: NextRequest) {
               }}
             >
               <span style={{ fontSize: 15, color: BRAND_GREEN, fontWeight: 600 }}>
-                Read the docs â†’
+                {"Read the docs \u2192"}
               </span>
             </div>
           </div>

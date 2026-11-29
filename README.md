@@ -86,6 +86,30 @@
       <br/><sub>Landscape WebRTC + Tailscale mobile overlay with 30fps cursor joystick, L/R drag, and hotkeys</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <b>Auth, OAuth &amp; Judge Bypass (<code>/login</code>)</b><br/><br/>
+      <img src="docs/assets/preview-login.jpg" alt="Sharedots Login and Judge Bypass" width="100%" />
+      <br/><sub>JWT + TOTP 2FA sign-in with Google/Apple OAuth and instant single-click Judge Bypass sandbox</sub>
+    </td>
+    <td align="center" width="50%">
+      <b>RemoteDots AI Split-View (Desktop + Agent)</b><br/><br/>
+      <img src="services/remotedots-ai/media/images/landscape_split_view.jpg" alt="RemoteDots AI Landscape Split View" width="100%" />
+      <br/><sub>Simultaneous live Windows desktop stream over LAN/Tailscale paired with multi-model AI chat</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <b>Dynamic Per-Section Social OG Cards (<code>/api/og</code>)</b><br/><br/>
+      <img src="docs/assets/preview-og-card.png" alt="Sharedots Dynamic Per-Section OG Social Preview" width="100%" />
+      <br/><sub>Auto-generated 1200x630 OpenGraph preview cards tailored to each shared Help &amp; ML Guide section</sub>
+    </td>
+    <td align="center" width="50%">
+      <b>Autonomous AI Session History &amp; Tool Audit</b><br/><br/>
+      <img src="services/remotedots-ai/media/images/session_history_1.jpg" alt="RemoteDots AI Session History and Tool Breakdown" height="270" />
+      <br/><sub>Per-session timeline with tool-call breakdown (GUI, CLI, screen, file edits) and search filters</sub>
+    </td>
+  </tr>
 </table>
 
 ---
