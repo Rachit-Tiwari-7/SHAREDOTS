@@ -130,8 +130,15 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
     [pathname, router, searchParams],
   );
 
+  const sidebarNavRef = useRef<SidebarNav>(sidebarNav);
+  const topTabRef = useRef<TopSubTab>(topTab);
+  sidebarNavRef.current = sidebarNav;
+  topTabRef.current = topTab;
+
   const navigateDashboard = useCallback(
     (nextNav: SidebarNav, nextTab: TopSubTab) => {
+      sidebarNavRef.current = nextNav;
+      topTabRef.current = nextTab;
       setSidebarNavState(nextNav);
       setTopTabState(nextTab);
       syncRouteParams(nextNav, nextTab);
@@ -141,18 +148,20 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
 
   const setSidebarNav = useCallback(
     (nextNav: SidebarNav) => {
+      sidebarNavRef.current = nextNav;
       setSidebarNavState(nextNav);
-      syncRouteParams(nextNav, topTab);
+      syncRouteParams(nextNav, topTabRef.current);
     },
-    [syncRouteParams, topTab],
+    [syncRouteParams],
   );
 
   const setTopTab = useCallback(
     (nextTab: TopSubTab) => {
+      topTabRef.current = nextTab;
       setTopTabState(nextTab);
-      syncRouteParams(sidebarNav, nextTab);
+      syncRouteParams(sidebarNavRef.current, nextTab);
     },
-    [sidebarNav, syncRouteParams],
+    [syncRouteParams],
   );
 
   const lastSyncedSearchRef = useRef<string>(searchParams.toString());
@@ -261,6 +270,7 @@ export function DashboardShell({ initialNav = "servers" }: { initialNav?: Sideba
           sidebarNav={sidebarNav}
           onSelectSidebar={setSidebarNav}
           onSelectTopTab={setTopTab}
+          onNavigate={navigateDashboard}
           workers={workers}
           activeWorkers={activeWorkers}
           shutdownWorkers={shutdownWorkers}

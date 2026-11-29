@@ -50,6 +50,7 @@ interface SidebarProps {
   sidebarNav: SidebarNav;
   onSelectSidebar: (nav: SidebarNav) => void;
   onSelectTopTab: (tab: TopSubTab) => void;
+  onNavigate?: (nav: SidebarNav, tab: TopSubTab) => void;
   workers: LiveWorker[];
   activeWorkers: LiveWorker[];
   shutdownWorkers: LiveWorker[];
@@ -67,6 +68,7 @@ export function DashboardSidebar({
   sidebarNav,
   onSelectSidebar,
   onSelectTopTab,
+  onNavigate,
   workers,
   activeWorkers,
   shutdownWorkers,
@@ -104,6 +106,16 @@ export function DashboardSidebar({
   const handleSelectSidebar = (nav: SidebarNav) => {
     onSelectSidebar(nav);
     closeMobile();
+  };
+
+  const handleNavigate = (nav: SidebarNav, tab: TopSubTab, shouldCloseMobile = true) => {
+    if (onNavigate) {
+      onNavigate(nav, tab);
+    } else {
+      onSelectSidebar(nav);
+      onSelectTopTab(tab);
+    }
+    if (shouldCloseMobile) closeMobile();
   };
 
   return (
@@ -216,11 +228,7 @@ export function DashboardSidebar({
             </div>
 
             <div
-              onClick={() => {
-                onSelectSidebar("servers");
-                onSelectTopTab("overview");
-                closeMobile();
-              }}
+              onClick={() => handleNavigate("servers", "overview")}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                 sidebarNav === "servers"
                   ? "bg-[#B9F046] text-[#0A0B0D] shadow-sm font-extrabold"
@@ -260,11 +268,7 @@ export function DashboardSidebar({
 
             <button
               type="button"
-              onClick={() => {
-                onSelectSidebar("reports");
-                onSelectTopTab("benchmarks");
-                closeMobile();
-              }}
+              onClick={() => handleNavigate("reports", "benchmarks")}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "reports"
                   ? "bg-[#B9F046] text-[#0A0B0D]"
@@ -277,11 +281,7 @@ export function DashboardSidebar({
 
             <button
               type="button"
-              onClick={() => {
-                onSelectSidebar("backups");
-                onSelectTopTab("jobs");
-                closeMobile();
-              }}
+              onClick={() => handleNavigate("backups", "jobs")}
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-bold transition-all ${
                 sidebarNav === "backups"
                   ? "bg-[#B9F046] text-[#0A0B0D]"
@@ -298,8 +298,7 @@ export function DashboardSidebar({
                 onClick={() => {
                   setWorkspaceExpanded((v) => !v);
                   if (sidebarNav !== "workspace" && sidebarNav !== "workspace-guide") {
-                    onSelectSidebar("workspace");
-                    onSelectTopTab("workspace");
+                    handleNavigate("workspace", "workspace", false);
                   }
                 }}
                 className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition-all cursor-pointer ${
@@ -325,11 +324,7 @@ export function DashboardSidebar({
                 <div className="ml-5 border-l border-[#262B31] pl-2.5 py-0.5 space-y-0.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      onSelectSidebar("workspace");
-                      onSelectTopTab("workspace");
-                      closeMobile();
-                    }}
+                    onClick={() => handleNavigate("workspace", "workspace")}
                     className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
                       sidebarNav === "workspace"
                         ? "bg-[#B9F046] text-[#0A0B0D] font-extrabold"
