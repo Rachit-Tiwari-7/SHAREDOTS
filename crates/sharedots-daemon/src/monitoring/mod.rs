@@ -117,13 +117,17 @@ fn parse_nvidia_csv_lines(lines: &[String]) -> Vec<NvidiaCsvRow> {
 }
 
 fn probe_nvidia_adapters() -> Vec<GpuAdapterTelemetry> {
-    let Ok(out) = Command::new("nvidia-smi")
-        .args([
-            "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
-            "--format=csv,noheader,nounits",
-        ])
-        .output()
-    else {
+    let mut cmd = Command::new("nvidia-smi");
+    cmd.args([
+        "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+        "--format=csv,noheader,nounits",
+    ]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    let Ok(out) = cmd.output() else {
         return Vec::new();
     };
     if !out.status.success() {
@@ -229,10 +233,14 @@ $osInfo = Get-CimInstance Win32_OperatingSystem | Select-Object NumberOfProcesse
 } | ConvertTo-Json -Depth 4 -Compress
 "#;
 
-    let out = Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
-        .output()
-        .ok()?;
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    let out = cmd.output().ok()?;
     if !out.status.success() {
         return None;
     }

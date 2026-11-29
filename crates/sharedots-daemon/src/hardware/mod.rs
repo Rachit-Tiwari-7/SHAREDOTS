@@ -31,7 +31,14 @@ pub fn probe_python_with_numpy() -> (Option<PathBuf>, Option<String>, Option<Str
     candidates.push(("py", vec!["-3", "-c", probe_script]));
 
     for (bin, args) in candidates {
-        match Command::new(bin).args(&args).output() {
+        let mut cmd = Command::new(bin);
+        cmd.args(&args);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        match cmd.output() {
             Ok(out) if out.status.success() => {
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 let lines: Vec<&str> = stdout
@@ -76,12 +83,17 @@ pub fn probe_python_with_numpy() -> (Option<PathBuf>, Option<String>, Option<Str
 
 /// Probe NVIDIA GPUs via `nvidia-smi`. Returns empty Vec if absent or unavailable.
 pub fn probe_nvidia_gpus() -> Vec<GpuInfo> {
-    let output = Command::new("nvidia-smi")
-        .args([
-            "--query-gpu=name,memory.total,memory.free,utilization.gpu",
-            "--format=csv,noheader,nounits",
-        ])
-        .output();
+    let mut cmd = Command::new("nvidia-smi");
+    cmd.args([
+        "--query-gpu=name,memory.total,memory.free,utilization.gpu",
+        "--format=csv,noheader,nounits",
+    ]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    let output = cmd.output();
 
     let Ok(out) = output else {
         return Vec::new();

@@ -31,6 +31,7 @@ export function probeSystemSpecs(): SystemSpecs {
       encoding: "utf8",
       stdio: ["pipe", "pipe", "ignore"],
       timeout: 1500,
+      windowsHide: true,
     }).trim();
     if (smi) {
       gpuDetected = true;
@@ -42,7 +43,7 @@ export function probeSystemSpecs(): SystemSpecs {
       try {
         const winGpu = execSync(
           'powershell -NoProfile -Command "(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name)[0]"',
-          { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"], timeout: 1500 },
+          { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"], timeout: 1500, windowsHide: true },
         ).trim();
         if (winGpu && !winGpu.toLowerCase().includes("basic display") && !winGpu.toLowerCase().includes("remote")) {
           gpuDetected = true;

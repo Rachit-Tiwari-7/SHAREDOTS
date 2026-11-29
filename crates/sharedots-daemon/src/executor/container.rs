@@ -16,9 +16,14 @@ pub struct ContainerRuntimeInfo {
 /// Only reports available when the container daemon responds cleanly to `info`.
 pub fn probe_container_runtime() -> Option<ContainerRuntimeInfo> {
     for bin in ["docker", "podman"] {
-        let out = std::process::Command::new(bin)
-            .args(["info", "--format", "{{json .Runtimes}}"])
-            .output();
+        let mut cmd = std::process::Command::new(bin);
+        cmd.args(["info", "--format", "{{json .Runtimes}}"]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        let out = cmd.output();
         if let Ok(res) = out {
             if res.status.success() {
                 let stdout = String::from_utf8_lossy(&res.stdout).to_lowercase();
@@ -97,6 +102,8 @@ impl ContainerExecutor {
         .max(64 * 1024 * 1024);
 
         let mut cmd = Command::new(&rt.binary);
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000);
         cmd.args([
             "run",
             "--rm",
@@ -180,13 +187,21 @@ impl ContainerExecutor {
             }
             _ = &mut sleep_timeout => {
                 warn!(task_id = %manifest.task_id, container = %container_name, "Container timed out; force-removing");
-                let _ = Command::new(&bin_for_kill).args(["rm", "-f", &container_name]).status().await;
+                let mut rm_cmd = Command::new(&bin_for_kill);
+                rm_cmd.args(["rm", "-f", &container_name]);
+                #[cfg(windows)]
+                rm_cmd.creation_flags(0x08000000);
+                let _ = rm_cmd.status().await;
                 let _ = child.kill().await;
                 Err(ExecutorError::Timeout(format!("container exceeded timeout of {}s", manifest.timeout_sec)))
             }
             _ = wait_for_cancel(&mut ctx.cancel_rx) => {
                 warn!(task_id = %manifest.task_id, container = %container_name, "Container cancelled; force-removing");
-                let _ = Command::new(&bin_for_kill).args(["rm", "-f", &container_name]).status().await;
+                let mut rm_cmd = Command::new(&bin_for_kill);
+                rm_cmd.args(["rm", "-f", &container_name]);
+                #[cfg(windows)]
+                rm_cmd.creation_flags(0x08000000);
+                let _ = rm_cmd.status().await;
                 let _ = child.kill().await;
                 Err(ExecutorError::Cancelled("container task cancelled".to_string()))
             }

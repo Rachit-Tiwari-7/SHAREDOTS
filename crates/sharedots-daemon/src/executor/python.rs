@@ -52,6 +52,8 @@ impl PythonExecutor {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000);
 
         // Scrub host environment to avoid leaking host secrets/tokens to task subprocesses
         cmd.env_clear();
@@ -302,6 +304,7 @@ async fn kill_process_tree(pid: Option<u32>) {
             .args(["/F", "/T", "/PID", &pid.to_string()])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
+            .creation_flags(0x08000000)
             .status()
             .await;
     }
