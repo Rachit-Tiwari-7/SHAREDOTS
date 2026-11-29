@@ -15,7 +15,7 @@ describe("Frontend Route Helpers (APP_ROUTES)", () => {
   it("exposes public explainer and GitHub repository routes consistently", () => {
     expect(APP_ROUTES.howItWorks).toBe("/how-it-works");
     expect(APP_ROUTES.animatedExplainer).toBe("/animated-explainer");
-    expect(EXTERNAL_ROUTES.githubRepo).toBe("https://github.com/Rachit-Tiwari-7/SHAREDOTS");
+    expect(EXTERNAL_ROUTES.githubRepo).toBe("https://github.com/Mausam5055/sharedots");
   });
 
   it("keeps protected and auth route lists disjoint", () => {
